@@ -78,7 +78,7 @@ function updateSeatPrompt() {
   seatTarget = seated || seatAnim || actAnim ? null : findTarget();
   const key = seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
   const v = VERBS[key], en = lang === 'en';
-  const label = v ? `<i class="hole"></i><kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // a 荷札 luggage tag (index.html)
+  const label = v ? `<kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // bottom-center action pill (index.html)
   if (label !== seatLabel) { seatLabel = label; seatBtn.innerHTML = label; }
   seatBtn.style.display = label && !seatAnim && !actAnim ? 'block' : 'none';
   document.body.classList.toggle('can-use', !!label && !seated);

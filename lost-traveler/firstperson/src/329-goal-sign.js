@@ -12,30 +12,32 @@ let goalStep = 0;
 const goalEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#goal{position:fixed;z-index:3;top:calc(10px + env(safe-area-inset-top,0px));left:16px;width:300px;font-family:var(--font);color:var(--ink2);pointer-events:none}
-#goal .tab{display:inline-block;margin-left:14px;padding:1px 12px 4px;border:2px solid var(--ink2);border-bottom:0;border-radius:10px 10px 0 0;background:var(--paper);font:700 12px var(--font);position:relative;top:2px}
-#goal .tab rt{font-size:7px;color:var(--tomato)}
-#goal .tab small{font:700 11px var(--latin);letter-spacing:.06em;margin-left:4px}
-#goal .bd{position:relative;background:var(--paper);border:2px solid var(--ink2);border-radius:12px;box-shadow:var(--soft);overflow:hidden;text-align:center;padding:6px 12px 0}
-#goal .num{position:absolute;left:10px;top:10px;width:40px;height:40px;border-radius:50%;border:4px solid var(--matcha);background:var(--paper);display:grid;place-content:center;line-height:1;font:700 15px var(--latin)}
-#goal .num small{font-size:9px;display:block}
-#goal .nm{font:700 30px var(--font);line-height:1.5;min-height:52px;display:flex;align-items:flex-end;justify-content:center}
-#goal .nm rt{font-size:11px;color:var(--tomato);font-weight:700}
-#goal .ro{font:600 12px var(--latin);margin:0 0 6px}
-#goal .ro b{color:var(--ink2);font-weight:600}
-#goal .band{display:flex;justify-content:space-between;margin:0 -12px;padding:3px 12px 4px;background:var(--matcha);border-top:2px solid var(--ink2);font:900 12px var(--font)}
-#goal .band rt{font-size:7px;color:var(--ink2)}
-#goal .stamp{position:absolute;right:-8px;top:14px;width:76px;height:76px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 18px var(--font);transform:rotate(-14deg);opacity:.9;background:rgba(255,244,223,.6)}
+#goal{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:280px;font-family:var(--font);color:#fff;pointer-events:none;animation:uiIn .3s ease-out}
+#goal .bd{position:relative;border-radius:14px;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift)}
+#goal .top{display:flex;align-items:center;gap:6px;padding:7px 12px 0;font:700 11px var(--font);letter-spacing:.06em;color:#C5D0E6}
+#goal .top rt{font-size:6px;color:var(--sun)}
+#goal .top svg{flex:none}
+#goal .mid{display:flex;align-items:center;gap:12px;padding:2px 14px 8px 12px}
+#goal .num{width:42px;height:42px;flex-direction:column;line-height:1;background:var(--matcha);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);font-size:15px}
+#goal .num small{font-size:8px;display:block;letter-spacing:.04em}
+#goal .nm{font:900 28px var(--font);line-height:1.5}
+#goal .nm rt{font-size:10px;color:var(--sun);font-weight:700}
+#goal .ro{font:700 12px var(--font);margin-top:-2px;color:#fff}
+#goal .ro .ro{color:#C5D0E6;font-weight:500}
+#goal .band{display:flex;justify-content:space-between;padding:4px 12px 5px;background:var(--matcha);font:900 12px var(--font);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#goal .band rt{font-size:6px;color:#fff}
+#goal .stamp{position:absolute;right:8px;top:12px;width:70px;height:70px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 17px var(--font);transform:rotate(-14deg);background:rgba(255,248,238,.92)}
 #goal.done .stamp{display:grid;animation:goalStamp .35s ease-out}
 #goal.moved .bd{animation:goalMove .5s ease-out}
-@keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:.9}}
+@keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
 @keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
 body:has(#talk.on) #goal,body:has(#lesson1.on) #goal,body.shot #goal{display:none}
-@media (max-width:620px){#goal{width:220px}#goal .nm{font-size:22px;min-height:42px}#goal .num{width:32px;height:32px;border-width:3px;font-size:12px}}`;
+@media (max-width:620px){#goal{width:210px}#goal .nm{font-size:21px}#goal .num{width:34px;height:34px;font-size:12px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = '<div class="tab"><ruby>今日<rt>きょう</rt></ruby>の<ruby>目標<rt>もくひょう</rt></ruby><small>TODAY</small></div>'
-    + '<div class="bd"><div class="num"><small>D1</small><b></b></div><div class="nm"></div><div class="ro"></div><div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}きょうの もくひょう · TODAY</div>`   // kana: a tiny label can't carry furigana cleanly
+    + '<div class="mid"><span class="num"><small>D1</small><b></b></span><div><div class="nm"></div><div class="ro"></div></div></div>'
+    + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
   document.body.appendChild(el);
   return el;
 })();
