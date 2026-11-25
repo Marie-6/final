@@ -5575,11 +5575,11 @@ const talkEl = (() => {
 #talk .pt.dim{filter:brightness(.55) drop-shadow(0 10px 30px rgba(0,0,0,.35))}
 #talk .dlg{position:absolute;left:0;right:0;bottom:0;padding:64px 6vw calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,rgba(8,12,24,.9),rgba(8,12,24,.66) 58%,transparent);display:grid;grid-template-columns:minmax(150px,16vw) 1fr;gap:2.6vw;align-items:start;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s}
 #talk.show .dlg{opacity:1;transform:none}
-#talk .plate{position:relative;justify-self:start;display:grid;grid-template-columns:auto auto;gap:0 12px;align-items:center;margin-top:10px;padding:6px 20px 6px 6px;border-radius:999px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift)}
-#talk .face{grid-row:span 2;width:54px;height:54px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.95),rgba(214,224,236,.9));box-shadow:0 0 0 2px #fff,0 0 0 5px var(--who),0 4px 10px rgba(0,0,0,.35);margin-left:-2px}
-#talk .face.icon{object-fit:none;background:rgba(255,255,255,.12)}
-#talk .nm{font:900 18px var(--font);letter-spacing:.14em;white-space:nowrap;line-height:1.25;align-self:end}
-#talk .role{font:500 11px var(--font);letter-spacing:.04em;color:#C5D0E6;align-self:start;white-space:nowrap}
+#talk .plate{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-top:.55em}
+#talk .nm{font:900 clamp(18px,2vw,24px) var(--font);letter-spacing:.14em;white-space:nowrap;line-height:1.3;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#talk .nm::after{content:'';display:block;width:24px;height:3px;margin-top:5px;border-radius:2px;background:var(--who)}
+#talk .role{font:500 12px var(--font);letter-spacing:.04em;color:#C5D0E6;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+#talk .nm:empty::after{display:none}
 #talk .dlg[data-by="me"]{--who:var(--sun)}
 #talk .dlg[data-by="narr"] .plate{visibility:hidden}
 #talk .main{position:relative;min-width:0;max-width:min(940px,64vw)}
@@ -5624,7 +5624,7 @@ const talkEl = (() => {
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'talk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Conversation');
   el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
-    + '<div class="dlg"><div class="plate"><img class="face" alt=""><b class="nm"></b><span class="role"></span></div>'
+    + '<div class="dlg"><div class="plate"><b class="nm"></b><span class="role"></span></div>'
     + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
     + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
     + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
@@ -5687,10 +5687,6 @@ function talkShow(line, after) {
   talkQ('.nm').textContent = name;
   const role = by === 'me' ? (lang === 'en' ? 'you' : '你') : by === 'npc' && T.known && TALK_ROLE[S.who] ? TALK_ROLE[S.who][lang] || TALK_ROLE[S.who].en : '';
   talkQ('.role').textContent = role; talkQ('.dlg').dataset.by = by;
-  const face = talkQ('.face'), snap = by === 'npc' ? talkPortraitSnap(S.who) : null;   // the speaker's real 3D face (3665-talk-portrait.js)
-  const faceSrc = snap || 'data:image/svg+xml,' + encodeURIComponent(uiIcon('person', '#ffffff', 26).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-  if (face.dataset.src !== faceSrc) { face.dataset.src = faceSrc; face.src = faceSrc; }
-  face.classList.toggle('icon', !snap);
   if (line.pay) walletPay(line.pay);    // 327-hud.js
   if (line.goal) goalReach(line.goal);  // 329-goal-sign.js
   const pt = talkQ('.pt');
@@ -5940,57 +5936,6 @@ const TANAKA_DAY1 = {
   ],
 };
 addTalkSpot(-20.6, 13.25, 1.4, 'yobu', TANAKA_DAY1, SCH.FL);
-//@src 3665-talk-portrait.js
-// ---------------------------------------------------------------- talk portrait: a real head-and-shoulders photo of a 3D speaker
-// The dialogue nameplate (365-talk-interaction.js) shows the speaker's own 3D model, not a drawing:
-// the first time someone talks, their model is rendered alone (transparent background, the scene's lights)
-// from the player's side of their face into a small image, and cached.
-//   talkPortraitSnap(who) → data URL, or null if there is no 3D person (or rendering fails)
-const talkPortraits = {};
-const TALK_SNAP_LAYER = 7, TALK_SNAP_PX = 160;
-function talkPortraitSnap(who) {
-  if (who in talkPortraits) return talkPortraits[who];
-  const P = people3d[who];
-  if (!P || !P.root) return null;
-  let url = null;
-  const lit = [], prevTarget = renderer.getRenderTarget(), prevAlpha = renderer.getClearAlpha(), prevColor = renderer.getClearColor(new THREE.Color());
-  const prevTone = renderer.toneMapping;
-  try {
-    P.root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(P.root), h = box.max.y - box.min.y;
-    const head = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - h * .12, (box.min.z + box.max.z) / 2);
-    // look from the player's side (people turn their head toward you), level with the face
-    const dir = new THREE.Vector3(camera.position.x - head.x, 0, camera.position.z - head.z);
-    if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1).applyQuaternion(P.root.getWorldQuaternion(new THREE.Quaternion()));
-    dir.normalize();
-    const cam = new THREE.PerspectiveCamera(22, 1, .05, 10);
-    cam.position.copy(head).addScaledVector(dir, h * .52).add(new THREE.Vector3(0, h * .02, 0));   // head and shoulders
-    cam.lookAt(head.x, head.y - h * .035, head.z);
-    cam.layers.set(TALK_SNAP_LAYER);
-    P.root.traverse(o => o.layers.enable(TALK_SNAP_LAYER));
-    scene.traverse(o => { if (o.isLight) { o.layers.enable(TALK_SNAP_LAYER); lit.push(o); } });
-    const rt = new THREE.WebGLRenderTarget(TALK_SNAP_PX, TALK_SNAP_PX, { samples: 4 });
-    rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
-    renderer.render(scene, cam);
-    scene.background = bg; scene.fog = fog;
-    const px = new Uint8Array(TALK_SNAP_PX * TALK_SNAP_PX * 4);
-    renderer.readRenderTargetPixels(rt, 0, 0, TALK_SNAP_PX, TALK_SNAP_PX, px);
-    rt.dispose();
-    const cv = document.createElement('canvas'); cv.width = cv.height = TALK_SNAP_PX;
-    const g = cv.getContext('2d'), img = g.createImageData(TALK_SNAP_PX, TALK_SNAP_PX), row = TALK_SNAP_PX * 4;
-    for (let y = 0; y < TALK_SNAP_PX; y++) img.data.set(px.subarray((TALK_SNAP_PX - 1 - y) * row, (TALK_SNAP_PX - y) * row), y * row);   // WebGL rows are bottom-up
-    g.putImageData(img, 0, 0);
-    url = cv.toDataURL('image/png');
-  } catch (e) { console.warn('talk portrait', e); }
-  finally {
-    P.root.traverse(o => o.layers.disable(TALK_SNAP_LAYER));
-    for (const l of lit) l.layers.disable(TALK_SNAP_LAYER);
-    renderer.setRenderTarget(prevTarget); renderer.setClearColor(prevColor, prevAlpha); renderer.toneMapping = prevTone;
-  }
-  return (talkPortraits[who] = url);
-}
 //@src 367-tanaka-3d.js
 // ---------------------------------------------------------------- 田中先生 in 3D, at the school's 受付 window
 // He works at a desk in the teachers' room (a shape behind the frosted glass). Ring the bell (366) and he walks to the

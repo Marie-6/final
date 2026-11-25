@@ -26,11 +26,11 @@ const talkEl = (() => {
 #talk .pt.dim{filter:brightness(.55) drop-shadow(0 10px 30px rgba(0,0,0,.35))}
 #talk .dlg{position:absolute;left:0;right:0;bottom:0;padding:64px 6vw calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,rgba(8,12,24,.9),rgba(8,12,24,.66) 58%,transparent);display:grid;grid-template-columns:minmax(150px,16vw) 1fr;gap:2.6vw;align-items:start;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s}
 #talk.show .dlg{opacity:1;transform:none}
-#talk .plate{position:relative;justify-self:start;display:grid;grid-template-columns:auto auto;gap:0 12px;align-items:center;margin-top:10px;padding:6px 20px 6px 6px;border-radius:999px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift)}
-#talk .face{grid-row:span 2;width:54px;height:54px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.95),rgba(214,224,236,.9));box-shadow:0 0 0 2px #fff,0 0 0 5px var(--who),0 4px 10px rgba(0,0,0,.35);margin-left:-2px}
-#talk .face.icon{object-fit:none;background:rgba(255,255,255,.12)}
-#talk .nm{font:900 18px var(--font);letter-spacing:.14em;white-space:nowrap;line-height:1.25;align-self:end}
-#talk .role{font:500 11px var(--font);letter-spacing:.04em;color:#C5D0E6;align-self:start;white-space:nowrap}
+#talk .plate{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-top:.55em}
+#talk .nm{font:900 clamp(18px,2vw,24px) var(--font);letter-spacing:.14em;white-space:nowrap;line-height:1.3;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#talk .nm::after{content:'';display:block;width:24px;height:3px;margin-top:5px;border-radius:2px;background:var(--who)}
+#talk .role{font:500 12px var(--font);letter-spacing:.04em;color:#C5D0E6;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+#talk .nm:empty::after{display:none}
 #talk .dlg[data-by="me"]{--who:var(--sun)}
 #talk .dlg[data-by="narr"] .plate{visibility:hidden}
 #talk .main{position:relative;min-width:0;max-width:min(940px,64vw)}
@@ -75,7 +75,7 @@ const talkEl = (() => {
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'talk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Conversation');
   el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
-    + '<div class="dlg"><div class="plate"><img class="face" alt=""><b class="nm"></b><span class="role"></span></div>'
+    + '<div class="dlg"><div class="plate"><b class="nm"></b><span class="role"></span></div>'
     + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
     + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
     + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
@@ -138,10 +138,6 @@ function talkShow(line, after) {
   talkQ('.nm').textContent = name;
   const role = by === 'me' ? (lang === 'en' ? 'you' : '你') : by === 'npc' && T.known && TALK_ROLE[S.who] ? TALK_ROLE[S.who][lang] || TALK_ROLE[S.who].en : '';
   talkQ('.role').textContent = role; talkQ('.dlg').dataset.by = by;
-  const face = talkQ('.face'), snap = by === 'npc' ? talkPortraitSnap(S.who) : null;   // the speaker's real 3D face (3665-talk-portrait.js)
-  const faceSrc = snap || 'data:image/svg+xml,' + encodeURIComponent(uiIcon('person', '#ffffff', 26).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-  if (face.dataset.src !== faceSrc) { face.dataset.src = faceSrc; face.src = faceSrc; }
-  face.classList.toggle('icon', !snap);
   if (line.pay) walletPay(line.pay);    // 327-hud.js
   if (line.goal) goalReach(line.goal);  // 329-goal-sign.js
   const pt = talkQ('.pt');

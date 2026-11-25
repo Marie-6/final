@@ -90,7 +90,7 @@ A glass pill at the bottom center with an amber stripe on the left: the amber E 
 A glass pill above the reply tickets: red dot and moving amber bars while listening (話してください), a green edge when heard (聞こえた！), a sakura edge for try again (もう一回), grey when off.
 
 ### Dialogue
-v1's lower-third band. On the left, a glass nameplate with a stripe in the speaker's color, a round portrait badge, the name and the role. On the right, the line in white with amber furigana, romaji and translation under it, then ♪ replay and the amber つぎへ ticket.
+v1's lower-third band. On the left, the speaker's name as plain text with a short underline in their color (sakura, teal, amber for you) and the role under it. No portrait, no frame. On the right, the line in white with amber furigana, romaji and translation under it, then ♪ replay and the amber つぎへ ticket.
 
 ### Choices: tickets
 Up to three light tickets, numbered 1–3 with navy line badges. Hover slides the ticket right and turns the badge amber. A pick turns green (with a red きこえた stamp when heard by the mic) or sakura with a ? chip for a gentle miss. The others fade.
