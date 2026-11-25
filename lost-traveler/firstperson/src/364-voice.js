@@ -77,7 +77,7 @@ async function sayInworld(text, voiceId, req, rate, onStart) {
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
-function speak(text, who, rate = VOICE_RATE[who] || 1, onStart) {
+function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
   stopVoice();
   const clean = String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
