@@ -46,26 +46,25 @@ const lessonEl = (() => {
 #lesson1 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px dashed rgba(241,244,236,.3);padding-bottom:10px;margin-bottom:14px}
 #lesson1 .head b{font-size:clamp(20px,3.6vw,26px);font-weight:600}
 #lesson1 .head span{font-family:var(--font);font-size:13px;opacity:.75}
-#lesson1 .row{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:16px 4px 6px;padding:14px 16px 12px;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2);border-radius:8px;box-shadow:var(--soft);transform:rotate(-.8deg)}
-#lesson1 .row:nth-child(even){transform:rotate(.8deg)}
-#lesson1 .row::before{content:'';position:absolute;left:50%;top:-11px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--tomato);border:2px solid var(--ink2);box-shadow:0 2px 2px rgba(27,33,64,.3)}
+#lesson1 .row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px dashed rgba(241,244,236,.22)}
+#lesson1 .row::before{content:'';width:6px;align-self:stretch;border-radius:3px;background:var(--sun);opacity:.85}
+#lesson1 .row:nth-child(even)::before{background:var(--pink)}
 #lesson1 .jp{font-size:clamp(22px,4vw,30px);font-weight:600;line-height:1.6}
 #lesson1 .jp.big{font-size:clamp(30px,6vw,44px)}
 #lesson1 .jp rt{font-size:.42em;font-family:var(--font)}
-#lesson1 .row .jp{font-family:var(--font);font-weight:900}
-#lesson1 .row rt{color:var(--tomato)}
-#lesson1 .ro{font-family:var(--latin);font-size:14px}
-#lesson1 .row .ro{color:var(--brown)}
-#lesson1 .tr{font-family:var(--latin);font-size:16px;color:var(--teal);font-weight:600}
+#lesson1 .jp rt{color:var(--sun)}
+#lesson1 .ro{font-family:var(--font);font-size:14px;color:#C5D0E6}
+#lesson1 .tr{font-family:var(--font);font-size:15px;color:var(--amber);font-weight:700}
 #lesson1 .note{font-family:var(--font);margin-top:14px;font-size:15px;line-height:1.55;background:rgba(0,0,0,.18);border-radius:8px;padding:10px 12px}
 #lesson1 .note.zh{border-left:4px solid var(--sakura)}
 #lesson1 .foot{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
-#lesson1 .head span i{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;border-radius:50%;border:2px dashed rgba(241,244,236,.55);font:600 14px var(--chalkfont);font-style:normal}
-#lesson1 .head span i.on{border:2px solid var(--chalk);background:var(--sun);color:var(--ink2)}
-#lesson1 .head span i.done{border-style:solid;opacity:.7}
-#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px}
-#lesson1 .x rt{font-size:8px;color:var(--tomato)}
-#lesson1 .x small{font:500 12px var(--latin);color:var(--brown)}
+#lesson1 .head span i{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:6px;border-radius:50%;border:2px dashed rgba(241,244,236,.5);font:900 12px var(--font);font-style:normal;vertical-align:middle}
+#lesson1 .head span i.on{border:0;background:var(--matcha);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+#lesson1 .head span i.done{border-style:solid;opacity:.6}
+#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;background:var(--glass-hi);border:0!important;box-shadow:var(--keyline),var(--lift)}
+#lesson1 .x rt{font-size:8px;color:var(--sun)}
+#lesson1 .x small{font:500 12px var(--font);color:#C5D0E6}
+#lesson1 .ibtn{color:var(--amber);border-color:rgba(255,201,60,.5)!important}
 #lesson1 .practice{text-align:center;padding:10px 0;font-family:var(--font)}
 #lesson1 .practice .jp{display:block;margin:8px 0}
 #lesson1 .mic{margin-top:10px}

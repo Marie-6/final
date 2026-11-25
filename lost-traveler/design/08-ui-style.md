@@ -2,64 +2,64 @@
 
 These rules keep every screen in the game looking like one set. When a new screen or element is designed, check it against this page.
 
-## 1. The core idea: travel paper
+## 1. The core idea: navy glass, dressed like the street
 
-The player is a traveler who lost their bag, so the interface is made of things a traveler carries: train tickets, luggage tags, a notebook, postcards and station stamps. Everyday UI is calm paper. Only rewards are loud.
+The interface should look like it belongs to the same street as the 3D scene. Its base is dark navy glass with white text, which sits calmly over the world. The details come from the street's own signs (受付, the 駅名標, the café boards): navy and white, Zen Maru Gothic, colored line stripes and round line badges. Everyday UI is calm glass. Only rewards are loud.
 
 | Moment | Style | Feel |
 | --- | --- | --- |
-| Everyday UI (buttons, prompts, dialogue, choices) | Calm travel paper | Quiet, readable, never fights the 3D scene |
-| Rewards (new phrase, saved word, day complete) | Bold stamp and washi tape | Loud for a moment, then gone |
+| Everyday UI (prompt, HUD, dialogue, settings) | Navy glass with sign details | Quiet, readable, never covers what you are looking at |
+| Choices you can pick | Light ticket cards (切符) on the glass | Clearly clickable, the one light surface |
+| Rewards (new phrase, day complete) | Red ink stamp | Loud for a moment, then gone |
+
+> History: v2 "travel paper" (cream stickers, thick ink lines) was tried and dropped because it clashed with the 3D scene.
 
 ## 2. Materials
 
-Every element is made of one of three materials. Do not mix materials inside one element.
-
 | Material | Look | Used for |
 | --- | --- | --- |
-| **Paper** | Cream paper, thin dark outline, soft shadow, slight tilt allowed | Buttons, tickets, tags, cards, dialogue, notebook |
-| **Chalk** | Thin handwritten strokes on the blackboard | Lesson notes, doodles, underlines |
-| **Ink stamp** | Bold red ink, rough circular edge | Station stamps and reward moments only |
+| **Glass** | Navy `rgba(16,24,42,.74)`, background blur, 1px light keyline, soft lift shadow | Prompt, HUD, goal sign, dialogue band and nameplate, mic, settings, sign card, toast |
+| **Light card** | Off-white `#F3F7F4` ticket with side notches and a dashed perforation | Reply tickets, the reward phrase card |
+| **Chalk** | Handwritten strokes on the blackboard | Lesson content only |
+| **Ink stamp** | Red `#D8433F` ring, slightly rotated | Station stamps and reward moments only |
 
-**Rule: paper can be clicked, chalk is only content.** Anything interactive is paper, even when it sits on the blackboard. Chalk is never a button.
+Anything clickable on the blackboard is glass or a light card, never chalk.
 
-## 3. Lines, shadows and shapes
+## 3. Details that come from the street
 
-- **Outlines:** thin and dark on all paper elements. No thick black outlines on everyday UI.
-- **Shadows:** soft and short. No hard offset shadows on everyday UI.
-- **Shapes:** flat paper pieces. Tickets have notches; tags have a punched hole (no string). No slanted cuts or ribbons on everyday UI.
-- **Large world objects** that appear as UI (such as the blackboard frame) may use a heavier outline, because they are part of the scene, not floating panels.
+- **Keyline:** every glass panel has a 1px inner line `rgba(255,255,255,.14)`, like a printed sign border.
+- **Line stripe:** a 4–5px colored stripe on the edge says what a thing is: green = street, goal, place; sakura = a person talking; amber = an action; red = stamp or mic.
+- **Line badges:** numbers (reply 1–3, station number, lesson step) are filled circles with a white numeral, like the station badge on the 駅名標.
+- **Pictograms:** small line icons (purse, flower, book, gear, speaker, sign, pin) in white or amber.
+- **No thick black outlines and no cartoon stickers.** Shadows are soft.
 
 ## 4. Color roles
 
-Colors carry meaning, so each one is used for one job only.
-
 | Color | Meaning | Examples |
 | --- | --- | --- |
-| Cream paper | Base surface | Tickets, cards, dialogue |
-| Navy ink | Main text and outlines | Japanese text, borders |
-| Sun yellow | Primary action, current item | つぎへ button, current lesson page |
-| Matcha green | Heard / correct | 聞こえた！ state, a correct ticket |
-| Soft pink | Gentle miss, try again | もう一回 state, a missed ticket |
-| Sky blue | Hints only | Hint bubble |
-| Teal | Translation text | The help-language line under Japanese |
-| Tomato red | Furigana and stamps | Furigana, station stamps |
+| Navy glass | Base surface | Prompt, HUD, dialogue, panels |
+| White | Main text | Japanese lines, names |
+| Amber `#FFC93C` | Action, current item, furigana on glass | E key, つぎへ, step dots, furigana |
+| Green `#7DB83A` | Street, goal, heard/correct | Goal sign stripe, 聞こえた, a correct ticket |
+| Sakura `#F4A9BE` | People, gentle miss | Nameplate stripe, missed ticket |
+| Sky `#6EC6F0` | Hints only | Hint bubble stripe |
+| Red `#D8433F` | Stamps and the mic | Station stamp, mic dot |
 
-**Never use green, pink or blue for decoration**, because players read them as correct, miss and hint. Numbers on choice tickets use one neutral color.
+**Never use green, sakura or sky for decoration**, because players read them as correct, miss and hint.
 
 ## 5. Typography
 
 | Text | Style |
 | --- | --- |
-| Japanese, main line | Large, bold, rounded |
-| Furigana | Small, tomato red, above the kanji |
-| Romaji (English track only) | Small, muted, under the Japanese |
-| Translation | Medium, teal, under the romaji |
-| Chalk text | Thin handwritten font, blackboard only |
+| Japanese, main line | Zen Maru Gothic 900, large, white on glass |
+| Furigana | Small, amber on glass (orange-red on light cards) |
+| Romaji (English track only) | Small, `#C5D0E6` on glass |
+| Translation | White at 90% on glass, green-teal on light cards |
+| Chalk text | Klee One, blackboard only |
 
-- The Japanese is always the largest text in its element. The eye should land on it first.
-- Fonts must display long vowels correctly (ā ī ū ē ō). Test with "Kōhī o kudasai."
-- The Chinese track needs its own Chinese font (Simplified and Traditional) matched in weight to the Japanese font. Japanese fonts often cannot show Simplified characters such as 热.
+- Zen Maru Gothic is the only UI font, the same one the street's signs are painted with. It shows long vowels correctly (Kōhī, Satō, Tōkyō). Fredoka was dropped because it cannot draw ī.
+- The Japanese is always the largest text in its element.
+- The Chinese track needs its own Chinese font matched in weight to Zen Maru (Japanese fonts often cannot show Simplified characters such as 热).
 
 ## 6. Japanese text display
 
@@ -71,75 +71,52 @@ Colors carry meaning, so each one is used for one job only.
 
 ## 7. Components
 
+### Placement
+Prompt bottom-center (never over the middle of the scene), goal sign top-left, HUD top-right, controls strip bottom-left, dialogue as the lower-third band with replies above it on the left, cards and panels centered.
+
 ### Buttons
 
 | Type | Look | Example |
 | --- | --- | --- |
-| Primary | Sun-yellow ticket with notches and a key hint | つぎへ → [Space] |
-| Primary (buy / confirm) | Sun-yellow ticket | 手帳にはる [E] |
-| Secondary | Plain paper pill with outline | ← もどる |
-| Icon | Small white paper circle with outline | ♪, ▶, ✕ |
-| Key hint | Small, light, quiet keycap | E, Space, Tab, M, 1–3 |
+| Primary | Small amber ticket with notches and a key hint | つぎへ ▼ [Space], 手帳にはる |
+| Secondary | Glass pill with a light outline | ← もどる, OK |
+| Icon | Small glass circle with a pictogram | ♪ replay, ✕, ⚙ |
+| Key hint | Small white keycap | E, Space, Tab, M, 1–3 |
 
-A button looks the same everywhere, including on the blackboard.
+### Action prompt
+A glass pill at the bottom center with an amber stripe on the left: the amber E key, the verb in Japanese with furigana, and the meaning under it. The reticle in the middle gets a small amber ring when something can be used.
 
-### Action prompt: luggage tag (荷札)
+### Microphone
+A glass pill above the reply tickets: red dot and moving amber bars while listening (話してください), a green edge when heard (聞こえた！), a sakura edge for try again (もう一回), grey when off.
 
-A small paper tag pops up under the reticle (no string). It shows the verb in Japanese with furigana, the meaning below, and the key.
-
-| State | Look |
-| --- | --- |
-| Default | Plain paper tag |
-| Hold | The tag fills with sun yellow from left to right |
-| Not yet | Faded tag with the reason, such as "after class" |
-
-Verbs match the player's level. Day 1 uses simple verbs such as 入る and 話す.
-
-### Microphone: soft pill
-
-A small paper label above the choice tickets.
-
-| State | Look |
-| --- | --- |
-| Listening | Red dot and moving sound bars: 話してください |
-| Heard | Matcha green: 聞こえた！ |
-| Try again | Soft pink: もう一回 |
-| Mic off | Plain: マイク オフ, pick with 1–3 |
-
-### Dialogue: ticket (切符)
-
-The dialogue is a long ticket. The stub on the left holds the speaker's portrait, name and role, separated by a dashed perforation. The line sits on the right, with the ♪ replay button and つぎへ.
+### Dialogue
+v1's lower-third band. On the left, a glass nameplate with a stripe in the speaker's color, a round portrait badge, the name and the role. On the right, the line in white with amber furigana, romaji and translation under it, then ♪ replay and the amber つぎへ ticket.
 
 ### Choices: tickets
+Up to three light tickets, numbered 1–3 with navy line badges. Hover slides the ticket right and turns the badge amber. A pick turns green (with a red きこえた stamp when heard by the mic) or sakura with a ? chip for a gentle miss. The others fade.
 
-Up to three tickets, numbered 1–3 in one neutral color. The selected ticket turns green (heard or correct) or pink (gentle miss), and the NPC reacts above their head.
+### HUD
+Glass pills: がま口 wallet (yen), 自信 confidence (five sakura petals, it only grows), 手帳 and 設定 as glass circles. Paying drops a −300円 chip; confidence pops a 自信 +1 chip.
 
 ### Goal tracker: station sign (駅名標)
+A glass card in the 駅名標 layout: a green station badge (D1 · 01), the station name in white with furigana, the task, and a green stripe with the previous and next stops. Hidden during conversations and in class. A クリア stamp lands when the day is done.
 
-The day is shown as a train line: previous stop, current stop, next stop, and a station number.
+### Settings (設定)
+A navy glass panel with a green top stripe: learning help (furigana, romaji, translation and when it shows), voice and mic, time of day, and presets. Tab peeks at hidden translations anywhere.
 
-- Made of the same paper as the tickets: thin outline, soft shadow, medium-weight station name.
-- The green band along the bottom stays, like the line color on a real station sign.
-- The label 今日の目標 sits on a small paper tab, not a slanted ribbon.
-- **Hidden during conversations,** so the screen stays focused on the dialogue.
-
-### Hints: sky-blue bubble
-
-Hints are the only thing that uses sky blue. NPC lines never appear in hint bubbles.
+### Hints
+A glass bubble with a sky stripe. Hints are the only thing that uses sky blue.
 
 ### Diary and letters: postcard (絵はがき)
-
-The bedtime diary and letters from characters use the postcard style, with the speaker as the postage stamp. Postcards mean "written down," so they are not used for live conversation.
+The bedtime diary and letters from characters use the postcard style. Postcards mean "written down", so they are not used for live conversation.
 
 ### Rewards
 
 | Moment | Style |
 | --- | --- |
-| New phrase | A 駅スタンプ slams onto the screen with +1 |
-| Word saved | A note sticks into the notebook with washi tape |
+| New phrase | A red 駅スタンプ slams onto the screen next to a light phrase card, with a "pon" |
+| Word saved | The 手帳 badge counts up |
 | Day complete | クリア stamp on the station sign |
-
-Rewards are the only place where bold outlines and stamps appear.
 
 ### Reactions
 
@@ -153,13 +130,14 @@ NPCs show small icons above their heads: ? when confused, 💧 after a funny mis
 
 ## 9. Checklist for a new screen
 
-- [ ] Only paper, chalk or stamp, and never mixed in one element
-- [ ] Everything clickable is paper; nothing clickable is chalk
-- [ ] Thin outlines and soft shadows (bold only for rewards)
-- [ ] Green, pink and blue only used for their meanings
+- [ ] Glass, light card, chalk or stamp, never mixed in one element
+- [ ] Nothing clickable is chalk
+- [ ] Keyline + soft shadow; no thick black outlines, no stickers
+- [ ] A line stripe or line badge where it helps say what the thing is
+- [ ] Green, sakura and sky only used for their meanings
+- [ ] Zen Maru Gothic only (Klee One on the blackboard)
 - [ ] Every kanji has furigana; no furigana on kana
-- [ ] No romaji on the Chinese track
-- [ ] Long vowels display correctly
-- [ ] Buttons match the standard button set
+- [ ] No romaji on the Chinese track; long vowels display correctly
+- [ ] Nothing covers the middle of the screen while walking
 - [ ] Goal tracker hidden if a conversation is open
 - [ ] Readable on a real in-game screenshot, by day and by night

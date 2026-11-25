@@ -24,41 +24,45 @@ const setEl = (() => {
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
 body.no-trans:not(.peek) .tr{display:none!important}
-#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(27,33,64,.35);font-family:var(--font)}
+#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(10,16,30,.35);font-family:var(--font)}
 #set.on{display:grid}
-#set .pass{width:min(560px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:18px}
-#set .hd{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 22px;background:var(--matcha);border-bottom:2px solid var(--ink2);border-radius:16px 16px 0 0;position:sticky;top:0}
-#set .hd b{font:900 26px var(--font);line-height:1.3}
-#set .hd b rt{font-size:10px;color:var(--ink2)}
-#set .hd small{display:block;font:700 11px var(--latin);letter-spacing:.1em}
-#set .hd small rt{font-size:7px;color:var(--ink2)}
+#set .pass{width:min(540px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:16px;background:var(--glass-hi);animation:uiIn .25s ease-out}
+#set .hd{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 20px;border-top:4px solid var(--matcha);border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;background:rgba(16,24,42,.96);border-radius:16px 16px 0 0;z-index:1}
+#set .hd .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--matcha)}
+#set .hd b{font:900 22px var(--font);line-height:1.4}
+#set .hd small{display:block;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
+#set .hd rt{font-size:8px}
+#set .hd small rt{font-size:6px}
 #set .hd .ibtn{margin-left:auto}
-#set .bd{padding:4px 22px 8px}
-#set h4{margin:14px 0 2px;font:700 12px var(--latin);letter-spacing:.1em;color:var(--brown)}
-#set h4 rt{font-size:7px;color:var(--brown)}
-#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(138,106,74,.4)}
+#set .bd{padding:2px 20px 8px}
+#set h4{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font:700 11px var(--font);letter-spacing:.12em;color:#C5D0E6}
+#set h4::before{content:'';width:4px;height:12px;border-radius:2px;background:var(--sun)}
+#set h4 rt{font-size:6px}
+#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #set .r:last-child{border-bottom:0}
-#set .r b{display:block;font:900 16px var(--font);line-height:1.5}
-#set .r span{display:block;font:500 12px var(--latin);color:var(--brown)}
-#set .sw{width:52px;height:30px;border-radius:15px;background:var(--kraft);border:2px solid var(--ink2)!important;position:relative;padding:0;flex:none}
-#set .sw::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--ink2);box-sizing:border-box;transition:left .15s}
+#set .r b{display:block;font:900 15px var(--font);line-height:1.6}
+#set .r span{display:block;font:500 12px var(--font);color:#C5D0E6}
+#set .sw{width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.16);position:relative;padding:0;flex:none;transition:background .15s}
+#set .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
 #set .sw[aria-checked="true"]{background:var(--matcha)}
-#set .sw[aria-checked="true"]::after{left:24px}
-#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--kraft);border:2px solid var(--ink2);flex:none}
-#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:var(--brown)}
-#set .seg button[aria-pressed="true"]{background:var(--sun);color:var(--ink2)}
-#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 22px 18px;border-top:2px solid var(--ink2)}
-#set .ft > span{font:600 12px var(--latin);color:var(--brown)}
-#set .ft button{padding:5px 11px;border-radius:999px;background:var(--paper);border:1.5px solid var(--ink2)!important;font:700 12px var(--font);color:var(--ink2)}
-#set .ft button.on{background:var(--sun)}
-#set rt{color:var(--tomato)}`;
+#set .sw[aria-checked="true"]::after{left:23px}
+#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);flex:none}
+#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:#C5D0E6}
+#set .seg button[aria-pressed="true"]{background:var(--sun);color:#1D2B4A}
+#set .seg button[aria-pressed="true"] rt{color:#1D2B4A}
+#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
+#set .ft > span{font:700 12px var(--font);color:#C5D0E6}
+#set .ft button{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3)!important;font:700 12px var(--font);color:#fff}
+#set .ft button.on{background:var(--sun);color:#1D2B4A;border-color:var(--sun)!important}
+#set .ft button.on rt{color:#1D2B4A}
+#set rt{color:var(--sun)}`;
   document.head.appendChild(st);
   const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"></button>`;
   const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>`;
   const row = (jp, id, ctl) => `<div class="r"><div><b>${jp}</b><span data-t="${id}"></span></div>${ctl}</div>`;
   const el = document.createElement('div'); el.id = 'set'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Settings');
   el.innerHTML = `<div class="pass paper">
-<div class="hd"><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">✕</button></div>
+<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 20)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
 <div class="bd">
 <h4>ことばのヒント · LEARNING HELP</h4>
 ${row('ふりがな', 'furi', sw('furi'))}

@@ -16,19 +16,20 @@ let talkMicState = '';
 const talkMicEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#talk .mk{display:inline-flex;align-items:center;gap:9px;padding:6px 10px 7px 12px;border-radius:999px;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2)!important;box-shadow:var(--soft);font:700 14px var(--font)}
-#talk .mk .d{width:10px;height:10px;border-radius:50%;background:var(--brown);flex:none}
+#talk .mk{display:inline-flex;align-items:center;gap:9px;padding:6px 10px 6px 12px;border-radius:999px;background:var(--glass-hi);color:#fff;border:0!important;box-shadow:var(--keyline),var(--lift);font:700 13px var(--font)}
+#talk .mk .d{width:9px;height:9px;border-radius:50%;background:#8a8f9c;flex:none}
 #talk .mk.on .d{background:var(--hanko)}
 #talk .mk.live .d{animation:talkMicPulse .8s ease-in-out infinite}
-#talk .mk .bars{display:none;gap:3px;align-items:center;height:18px}
+#talk .mk .bars{display:none;gap:3px;align-items:center;height:16px}
 #talk .mk.live .bars{display:inline-flex}
-#talk .mk .bars b{width:3px;height:6px;border-radius:2px;background:var(--tomato);animation:talkMicBar .9s ease-in-out infinite}
+#talk .mk .bars b{width:3px;height:5px;border-radius:2px;background:var(--sun);animation:talkMicBar .9s ease-in-out infinite}
 #talk .mk .bars b:nth-child(2){animation-delay:-.2s}#talk .mk .bars b:nth-child(3){animation-delay:-.45s}#talk .mk .bars b:nth-child(4){animation-delay:-.6s}#talk .mk .bars b:nth-child(5){animation-delay:-.3s}
-#talk .mk .lb small{font:600 13px var(--latin);margin-left:6px}
-#talk .mk rt{font-size:8px;color:var(--tomato)}
-#talk .mk[data-state="heard"]{background:var(--matcha)}
-#talk .mk[data-state="heard"] .d{background:var(--paper)}
-#talk .mk[data-state="again"]{background:var(--pink)}
+#talk .mk .lb small{font:500 12px var(--font);color:#C5D0E6;margin-left:6px}
+#talk .mk rt{font-size:7px;color:var(--sun)}
+#talk .mk[data-state="heard"]{box-shadow:var(--keyline),var(--lift),inset 0 -3px 0 var(--matcha)}
+#talk .mk[data-state="heard"] .d{background:var(--matcha)}
+#talk .mk[data-state="again"]{box-shadow:var(--keyline),var(--lift),inset 0 -3px 0 var(--pink)}
+#talk .mk[data-state="again"] .d{background:var(--pink)}
 @keyframes talkMicPulse{50%{transform:scale(1.6);opacity:.6}}
 @keyframes talkMicBar{50%{height:17px}}`;
   document.head.appendChild(st);

@@ -4725,50 +4725,68 @@ function moveTo(x, z) {
 }
 
 //@src 326-ui-paper.js
-// ---------------------------------------------------------------- UI: travel paper (design/08-ui-style.md)
-// One look for every interface element: cream paper, a thin ink line, a soft short shadow. Only rewards are loud.
-// Classes used across the game:
-//   .paper           a paper card (dialogue, panels, cards)
-//   .ticket          a 切符: paper with a notch on each side. Its first child must be <span class="tk"></span> (the paper itself).
-//                    --tk-bg sets the paper color (sun = act now, matcha = heard/correct, pink = gentle miss).
-//   .btn             primary button: a small sun-yellow ticket (also needs .ticket and the .tk span)
-//   .btn2            secondary button: a plain paper pill
-//   .ibtn            icon button: a small paper circle
-//   .ro / .tr        romaji (muted) and translation (teal) lines; 328-settings.js can hide them
-//   kbd              a small, quiet keycap
+// ---------------------------------------------------------------- UI kit: navy glass, dressed like the street's own signs (design/08-ui-style.md)
+// The base is v1's dark navy glass with white text. The details come from the signs in the scene (受付, 駅名標, café boards):
+// a thin printed keyline, a colored line stripe that says what a thing is, filled round line badges for numbers,
+// and Zen Maru Gothic everywhere (the same font the signs are painted with).
+//   .glass / .paper  a glass panel (keyline + soft lift)
+//   .ticket          a 切符 with a notch on each side. Its first child must be <span class="tk"></span> (the card itself);
+//                    --tk-bg sets the card color (light card by default; amber, green or sakura for states)
+//   .btn             primary button: a small amber ticket (also needs .ticket and the .tk span)
+//   .btn2            secondary button: a glass pill with an outline
+//   .ibtn            icon button: a small glass circle
+//   .num             a filled round line badge with a white numeral (like the station number on the 駅名標)
+//   .ro / .tr        romaji and translation lines; 328-settings.js can hide them
+//   kbd              v1's small white keycap
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-:root{--paper:#FFF4DF;--kraft:#F1DDB8;--ink2:#1B2140;--sun:#FFC93C;--matcha:#7DC15B;--pink:#FF9FB8;--sky:#6EC6F0;--teal:#2FA59A;--tomato:#E8563A;--hanko:#E0473E;--brown:#8A6A4A;
-  --soft:0 3px 6px rgba(27,33,64,.2);--latin:"Fredoka","Zen Maru Gothic","PingFang SC",system-ui,sans-serif}
+:root{--glass:rgba(16,24,42,.74);--glass-hi:rgba(16,24,42,.88);--keyline:inset 0 0 0 1px rgba(255,255,255,.14);--lift:0 8px 24px rgba(10,16,30,.35);--blur:blur(10px) saturate(1.1);
+  --card:rgba(243,247,244,.96);--paper:#F3F7F4;--kraft:#E4E9EF;--ink2:#1D2B4A;--sun:#FFC93C;--matcha:#7DB83A;--pink:#F4A9BE;--sky:#6EC6F0;--teal:#2E8B7A;--tomato:#E8563A;--hanko:#D8433F;--brown:#5A6782;
+  --soft:var(--lift);--latin:var(--font)}
 ruby{ruby-align:center}
 body:has(#talk.on) .help,body:has(#lesson1.on) .help{display:none}
-kbd{font:600 12px/1.55 var(--latin);background:var(--paper);color:var(--brown);border:1.5px solid var(--brown);border-radius:6px;padding:0 6px;box-shadow:0 2px 0 rgba(138,106,74,.45);display:inline-block;vertical-align:middle;min-width:22px;text-align:center}
-.paper{background:var(--paper);color:var(--ink2);border:2px solid var(--ink2);border-radius:14px;box-shadow:var(--soft)}
-.paper rt,.ticket rt{color:var(--tomato)}
-.tr{color:var(--teal)}
-.ro{color:var(--brown)}
-.ro,.ro *{font-family:"Zen Maru Gothic",var(--font)!important}   /* Fredoka has no ī: romaji must show Kōhī, Satō, Tōkyō */
-.ticket{position:relative;isolation:isolate;--n:9px;--tk-bg:var(--paper);
-  --mi:radial-gradient(circle at 0 50%,#0000 var(--n),#000 calc(var(--n) + .5px)) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 var(--n),#000 calc(var(--n) + .5px)) right/51% 100% no-repeat;
-  --mo:radial-gradient(circle at 2px 50%,#0000 calc(var(--n) - 2px),#000 calc(var(--n) - 1.5px)) left/51% 100% no-repeat,radial-gradient(circle at calc(100% - 2px) 50%,#0000 calc(var(--n) - 2px),#000 calc(var(--n) - 1.5px)) right/51% 100% no-repeat}
-.ticket>.tk{position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(27,33,64,.22))}
-.ticket>.tk::before,.ticket>.tk::after{content:'';position:absolute}
-.ticket>.tk::before{inset:-2px;border-radius:14px;background:var(--ink2);-webkit-mask:var(--mo);mask:var(--mo)}
-.ticket>.tk::after{inset:0;border-radius:12px;background:var(--tk-bg);-webkit-mask:var(--mi);mask:var(--mi);transition:background .15s}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 24px;background:none;border:0;color:var(--ink2);font:900 16px var(--font);cursor:pointer;--n:7px;--tk-bg:var(--sun)}
+kbd{font:700 12px/1.6 var(--font);background:#fff;color:#1D2B4A;border-radius:5px;padding:0 6px;box-shadow:0 2px 0 rgba(29,43,74,.35);display:inline-block;vertical-align:middle;min-width:22px;text-align:center}
+.glass,.paper{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:14px;box-shadow:var(--keyline),var(--lift)}
+.glass rt,.paper rt{color:var(--sun)}
+.ro{color:#C5D0E6}
+.tr{color:rgba(255,255,255,.9)}
+.num{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#1D2B4A;color:#fff;font:900 14px var(--font);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)}
+.ticket{position:relative;isolation:isolate;--n:9px;--tk-bg:var(--card);
+  --mi:radial-gradient(circle at 0 50%,#0000 var(--n),#000 calc(var(--n) + .5px)) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 var(--n),#000 calc(var(--n) + .5px)) right/51% 100% no-repeat}
+.ticket>.tk{position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(10,16,30,.3))}
+.ticket>.tk::after{content:'';position:absolute;inset:0;border-radius:12px;background:var(--tk-bg);-webkit-mask:var(--mi);mask:var(--mi);transition:background .15s}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 22px;background:none;border:0;color:#1D2B4A;font:900 15px var(--font);cursor:pointer;--n:7px;--tk-bg:var(--sun)}
 .btn:hover,.btn:focus-visible{--tk-bg:#FFD866;outline:none}
-.btn2{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2)!important;box-shadow:var(--soft);font:700 15px var(--font);cursor:pointer}
-.btn2:hover{background:#fff}
-.ibtn{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;padding:0;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2)!important;box-shadow:var(--soft);font:700 16px var(--latin);cursor:pointer;flex:none}
-.ibtn:hover{background:#fff}
-.hint{position:fixed;z-index:31;background:var(--sky);color:var(--ink2);border:2px solid var(--ink2);border-radius:14px;box-shadow:var(--soft);padding:8px 14px;font:700 14px var(--font);pointer-events:none}
-.hint rt{color:var(--ink2)}
-.hint small{display:block;font:500 12px var(--latin)}`;
+.btn kbd{box-shadow:0 2px 0 rgba(29,43,74,.25)}
+.btn rt{color:#1D2B4A;font-size:.5em}
+.btn2{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.35)!important;font:700 14px var(--font);cursor:pointer}
+.btn2:hover{background:rgba(255,255,255,.16)}
+.ibtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;padding:0;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)!important;font:900 15px var(--font);cursor:pointer;flex:none}
+.ibtn:hover{background:rgba(255,255,255,.2)}
+.ibtn svg{display:block}
+.hint{position:fixed;z-index:31;background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:12px;box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--sky);padding:8px 14px 8px 18px;font:700 14px var(--font);pointer-events:none}
+.hint rt{color:var(--sun)}
+.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}`;
   document.head.appendChild(st);
 })();
 // <ruby> from [['漢字','かんじ'], ['です','']] pairs (kana never get furigana)
 const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
+// small line icons, drawn like the pictograms on the street's signs
+function uiIcon(name, color = '#fff', size = 18) {
+  const P = {
+    cup: '<path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/>',
+    book: '<path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h11v-4"/><path d="M9 7h5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
+    purse: '<path d="M3 10h18v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M8 10V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0v3"/>',
+    flower: '<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6C10 6 10.5 3 12 3s2 3 0 6.6M14.3 11.2c3.5-2 6.3-1.4 6.6.2s-2.8 2.5-6.6.6M13.4 14.1c2.2 3.4 2 6.4.5 6.9s-2.5-2.4-1.6-6.4M10.6 14.1c-2.2 3.4-2 6.4-.5 6.9s2.5-2.4 1.6-6.4M9.7 11.2C6.2 9.2 3.4 9.8 3.1 11.4s2.8 2.5 6.6.6"/>',
+    speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+    sign: '<rect x="3" y="4" width="18" height="11" rx="2"/><path d="M12 15v6M8 21h8"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+}
 //@src 327-hud.js
 // ---------------------------------------------------------------- HUD: がま口 wallet, 自信 confidence, 手帳 notebook, 設定 settings (top right)
 // One row of paper pieces, all the same height.
@@ -4781,39 +4799,36 @@ const CONF_MAX = 5;
 const hudEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#hud{position:fixed;z-index:22;top:calc(14px + env(safe-area-inset-top,0px));right:16px;display:flex;gap:10px;align-items:center}
-#hud .pill{position:relative;display:flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2);box-shadow:var(--soft)}
+#hud{position:fixed;z-index:22;top:calc(14px + env(safe-area-inset-top,0px));right:16px;display:flex;gap:8px;align-items:center;font-family:var(--font);color:#fff}
+#hud .pill,#hud .hb{position:relative;height:38px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift)}
+#hud .pill{display:flex;align-items:center;gap:7px;padding:0 14px 0 11px;border-radius:999px}
 #hud .pill svg{flex:none}
-#hud .wal b{font:900 18px var(--font)}
-#hud .wal small{font:700 12px var(--font);color:var(--brown)}
-#hud .cf .lb{font:900 13px var(--font);line-height:1}
-#hud .cf rt{font-size:8px;color:var(--tomato)}
-#hud .m{display:flex;gap:3px}
-#hud .m i{width:13px;height:11px;border-radius:4px;background:var(--kraft);border:1.5px solid var(--ink2)}
-#hud .m i.on{background:var(--pink)}
-#hud .m i.new{animation:hudPetal .5s ease-out}
-@keyframes hudPetal{0%{transform:scale(1.8)}100%{transform:none}}
-#hud .ibtn{width:44px;height:44px;position:relative}
-#hud .nb i{position:absolute;top:-7px;right:-8px;min-width:20px;padding:0 5px;border-radius:999px;background:var(--sun);border:2px solid var(--ink2);font:700 11px/16px var(--latin);font-style:normal;color:var(--ink2)}
+#hud .wal b{font:900 17px var(--font);letter-spacing:.02em}
+#hud .wal small{font:700 11px var(--font);color:#C5D0E6}
+#hud .cf .lb{font:900 12px var(--font);line-height:1}
+#hud .cf rt{font-size:7px;color:var(--sun)}
+#hud .m{display:flex;gap:4px;margin-left:2px}
+#hud .m i{width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:rgba(255,255,255,.18)}
+#hud .m i.on{background:var(--pink);box-shadow:0 0 6px rgba(244,169,190,.6)}
+#hud .m i.new{animation:hudPetal .6s ease-out}
+@keyframes hudPetal{0%{transform:rotate(-45deg) scale(2)}100%{transform:rotate(-45deg)}}
+#hud .hb{width:38px;display:grid;place-items:center;border-radius:50%;padding:0;border:0;color:#fff;cursor:pointer}
+#hud .hb:hover{background:var(--glass-hi)}
+#hud .nb i{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--sun);color:#1D2B4A;font:900 11px/18px var(--font);font-style:normal;text-align:center}
 #hud .nb i:empty{display:none}
-#hud .pop{position:absolute;left:50%;top:100%;margin-top:6px;transform:translateX(-50%);white-space:nowrap;padding:2px 9px 3px;border-radius:8px;border:2px solid var(--ink2);box-shadow:var(--soft);font:900 13px var(--font);animation:hudPop 1.6s ease-out forwards;pointer-events:none}
-#hud .pop.pay{background:var(--paper);color:var(--hanko)}
-#hud .pop.up{background:var(--pink);color:var(--ink2)}
-#hud .pop rt{font-size:8px}
-@keyframes hudPop{0%{opacity:0;transform:translate(-50%,-8px) rotate(-4deg)}15%{opacity:1;transform:translate(-50%,0) rotate(-4deg)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,10px) rotate(-4deg)}}
+#hud .pop{position:absolute;left:50%;top:100%;margin-top:8px;transform:translateX(-50%);white-space:nowrap;padding:3px 11px 4px;border-radius:999px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift);font:900 13px var(--font);animation:hudPop 1.6s ease-out forwards;pointer-events:none}
+#hud .pop.pay{color:#FF8A7A}
+#hud .pop.up{color:var(--pink)}
+#hud .pop rt{font-size:7px;color:var(--sun)}
+@keyframes hudPop{0%{opacity:0;transform:translate(-50%,-8px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,8px)}}
 body:has(#lesson1.on) #hud,body.shot #hud{display:none}
 @media (max-width:620px){#hud .cf .lb{display:none}#hud .pill{padding:0 10px 0 8px}}`;
   document.head.appendChild(st);
-  const svg = (w, h, inner) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="#1B2140" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${inner}</svg>`;
-  const purse = svg(26, 24, '<path d="M3 10h20v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#FFC93C"/><path d="M3 10a10 3 0 0 1 20 0"/><path d="M9 10V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0v3"/><circle cx="11" cy="4" r="1.6" fill="#E8563A"/><circle cx="15" cy="4" r="1.6" fill="#E8563A"/>');
-  const bloom = svg(22, 22, '<g fill="#FF9FB8" stroke-width="1.6">' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="11" cy="5.2" rx="3.1" ry="3.9" transform="rotate(${a} 11 11)"/>`).join('') + '</g><circle cx="11" cy="11" r="2.4" fill="#FFC93C" stroke-width="1.6"/>');
-  const book = svg(24, 24, '<path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z" fill="#2FA59A"/><path d="M5 20a2 2 0 0 0 2 2h11v-4" fill="#FFF4DF"/><path d="M9 7h5"/>');
-  const gear = svg(24, 24, '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="#FFC93C"/><circle cx="12" cy="12" r="3" fill="#FFF4DF"/>');
   const el = document.createElement('div'); el.id = 'hud';
-  el.innerHTML = `<div class="pill wal" title="がま口 · wallet">${purse}<b></b><small>円</small></div>`
-    + `<div class="pill cf" title="自信 · confidence">${bloom}<span class="lb"><ruby>自信<rt>じしん</rt></ruby></span><span class="m">${'<i></i>'.repeat(CONF_MAX)}</span></div>`
-    + `<button type="button" class="ibtn nb" title="手帳 · notebook (N)">${book}<i></i></button>`
-    + `<button type="button" class="ibtn gear" title="設定 · settings (Esc)">${gear}</button>`;
+  el.innerHTML = `<div class="pill wal" title="がま口 · wallet">${uiIcon('purse', '#FFC93C', 20)}<b></b><small>円</small></div>`
+    + `<div class="pill cf" title="自信 · confidence">${uiIcon('flower', '#F4A9BE', 20)}<span class="lb"><ruby>自信<rt>じしん</rt></ruby></span><span class="m">${'<i></i>'.repeat(CONF_MAX)}</span></div>`
+    + `<button type="button" class="hb nb" title="手帳 · notebook (N)">${uiIcon('book', '#fff', 19)}<i></i></button>`
+    + `<button type="button" class="hb gear" title="設定 · settings (Esc)">${uiIcon('gear', '#fff', 19)}</button>`;
   document.body.appendChild(el);
   return el;
 })();
@@ -4864,41 +4879,45 @@ const setEl = (() => {
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
 body.no-trans:not(.peek) .tr{display:none!important}
-#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(27,33,64,.35);font-family:var(--font)}
+#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(10,16,30,.35);font-family:var(--font)}
 #set.on{display:grid}
-#set .pass{width:min(560px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:18px}
-#set .hd{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 22px;background:var(--matcha);border-bottom:2px solid var(--ink2);border-radius:16px 16px 0 0;position:sticky;top:0}
-#set .hd b{font:900 26px var(--font);line-height:1.3}
-#set .hd b rt{font-size:10px;color:var(--ink2)}
-#set .hd small{display:block;font:700 11px var(--latin);letter-spacing:.1em}
-#set .hd small rt{font-size:7px;color:var(--ink2)}
+#set .pass{width:min(540px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:16px;background:var(--glass-hi);animation:uiIn .25s ease-out}
+#set .hd{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 20px;border-top:4px solid var(--matcha);border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;background:rgba(16,24,42,.96);border-radius:16px 16px 0 0;z-index:1}
+#set .hd .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--matcha)}
+#set .hd b{font:900 22px var(--font);line-height:1.4}
+#set .hd small{display:block;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
+#set .hd rt{font-size:8px}
+#set .hd small rt{font-size:6px}
 #set .hd .ibtn{margin-left:auto}
-#set .bd{padding:4px 22px 8px}
-#set h4{margin:14px 0 2px;font:700 12px var(--latin);letter-spacing:.1em;color:var(--brown)}
-#set h4 rt{font-size:7px;color:var(--brown)}
-#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(138,106,74,.4)}
+#set .bd{padding:2px 20px 8px}
+#set h4{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font:700 11px var(--font);letter-spacing:.12em;color:#C5D0E6}
+#set h4::before{content:'';width:4px;height:12px;border-radius:2px;background:var(--sun)}
+#set h4 rt{font-size:6px}
+#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #set .r:last-child{border-bottom:0}
-#set .r b{display:block;font:900 16px var(--font);line-height:1.5}
-#set .r span{display:block;font:500 12px var(--latin);color:var(--brown)}
-#set .sw{width:52px;height:30px;border-radius:15px;background:var(--kraft);border:2px solid var(--ink2)!important;position:relative;padding:0;flex:none}
-#set .sw::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--ink2);box-sizing:border-box;transition:left .15s}
+#set .r b{display:block;font:900 15px var(--font);line-height:1.6}
+#set .r span{display:block;font:500 12px var(--font);color:#C5D0E6}
+#set .sw{width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.16);position:relative;padding:0;flex:none;transition:background .15s}
+#set .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
 #set .sw[aria-checked="true"]{background:var(--matcha)}
-#set .sw[aria-checked="true"]::after{left:24px}
-#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--kraft);border:2px solid var(--ink2);flex:none}
-#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:var(--brown)}
-#set .seg button[aria-pressed="true"]{background:var(--sun);color:var(--ink2)}
-#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 22px 18px;border-top:2px solid var(--ink2)}
-#set .ft > span{font:600 12px var(--latin);color:var(--brown)}
-#set .ft button{padding:5px 11px;border-radius:999px;background:var(--paper);border:1.5px solid var(--ink2)!important;font:700 12px var(--font);color:var(--ink2)}
-#set .ft button.on{background:var(--sun)}
-#set rt{color:var(--tomato)}`;
+#set .sw[aria-checked="true"]::after{left:23px}
+#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);flex:none}
+#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:#C5D0E6}
+#set .seg button[aria-pressed="true"]{background:var(--sun);color:#1D2B4A}
+#set .seg button[aria-pressed="true"] rt{color:#1D2B4A}
+#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
+#set .ft > span{font:700 12px var(--font);color:#C5D0E6}
+#set .ft button{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3)!important;font:700 12px var(--font);color:#fff}
+#set .ft button.on{background:var(--sun);color:#1D2B4A;border-color:var(--sun)!important}
+#set .ft button.on rt{color:#1D2B4A}
+#set rt{color:var(--sun)}`;
   document.head.appendChild(st);
   const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"></button>`;
   const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>`;
   const row = (jp, id, ctl) => `<div class="r"><div><b>${jp}</b><span data-t="${id}"></span></div>${ctl}</div>`;
   const el = document.createElement('div'); el.id = 'set'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Settings');
   el.innerHTML = `<div class="pass paper">
-<div class="hd"><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">✕</button></div>
+<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 20)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
 <div class="bd">
 <h4>ことばのヒント · LEARNING HELP</h4>
 ${row('ふりがな', 'furi', sw('furi'))}
@@ -4974,30 +4993,32 @@ let goalStep = 0;
 const goalEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#goal{position:fixed;z-index:3;top:calc(10px + env(safe-area-inset-top,0px));left:16px;width:300px;font-family:var(--font);color:var(--ink2);pointer-events:none}
-#goal .tab{display:inline-block;margin-left:14px;padding:1px 12px 4px;border:2px solid var(--ink2);border-bottom:0;border-radius:10px 10px 0 0;background:var(--paper);font:700 12px var(--font);position:relative;top:2px}
-#goal .tab rt{font-size:7px;color:var(--tomato)}
-#goal .tab small{font:700 11px var(--latin);letter-spacing:.06em;margin-left:4px}
-#goal .bd{position:relative;background:var(--paper);border:2px solid var(--ink2);border-radius:12px;box-shadow:var(--soft);overflow:hidden;text-align:center;padding:6px 12px 0}
-#goal .num{position:absolute;left:10px;top:10px;width:40px;height:40px;border-radius:50%;border:4px solid var(--matcha);background:var(--paper);display:grid;place-content:center;line-height:1;font:700 15px var(--latin)}
-#goal .num small{font-size:9px;display:block}
-#goal .nm{font:700 30px var(--font);line-height:1.5;min-height:52px;display:flex;align-items:flex-end;justify-content:center}
-#goal .nm rt{font-size:11px;color:var(--tomato);font-weight:700}
-#goal .ro{font:600 12px var(--latin);margin:0 0 6px}
-#goal .ro b{color:var(--ink2);font-weight:600}
-#goal .band{display:flex;justify-content:space-between;margin:0 -12px;padding:3px 12px 4px;background:var(--matcha);border-top:2px solid var(--ink2);font:900 12px var(--font)}
-#goal .band rt{font-size:7px;color:var(--ink2)}
-#goal .stamp{position:absolute;right:-8px;top:14px;width:76px;height:76px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 18px var(--font);transform:rotate(-14deg);opacity:.9;background:rgba(255,244,223,.6)}
+#goal{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:280px;font-family:var(--font);color:#fff;pointer-events:none;animation:uiIn .3s ease-out}
+#goal .bd{position:relative;border-radius:14px;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift)}
+#goal .top{display:flex;align-items:center;gap:6px;padding:7px 12px 0;font:700 11px var(--font);letter-spacing:.06em;color:#C5D0E6}
+#goal .top rt{font-size:6px;color:var(--sun)}
+#goal .top svg{flex:none}
+#goal .mid{display:flex;align-items:center;gap:12px;padding:2px 14px 8px 12px}
+#goal .num{width:42px;height:42px;flex-direction:column;line-height:1;background:var(--matcha);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);font-size:15px}
+#goal .num small{font-size:8px;display:block;letter-spacing:.04em}
+#goal .nm{font:900 28px var(--font);line-height:1.5}
+#goal .nm rt{font-size:10px;color:var(--sun);font-weight:700}
+#goal .ro{font:700 12px var(--font);margin-top:-2px;color:#fff}
+#goal .ro .ro{color:#C5D0E6;font-weight:500}
+#goal .band{display:flex;justify-content:space-between;padding:4px 12px 5px;background:var(--matcha);font:900 12px var(--font);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#goal .band rt{font-size:6px;color:#fff}
+#goal .stamp{position:absolute;right:8px;top:12px;width:70px;height:70px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 17px var(--font);transform:rotate(-14deg);background:rgba(255,248,238,.92)}
 #goal.done .stamp{display:grid;animation:goalStamp .35s ease-out}
 #goal.moved .bd{animation:goalMove .5s ease-out}
-@keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:.9}}
+@keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
 @keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
 body:has(#talk.on) #goal,body:has(#lesson1.on) #goal,body.shot #goal{display:none}
-@media (max-width:620px){#goal{width:220px}#goal .nm{font-size:22px;min-height:42px}#goal .num{width:32px;height:32px;border-width:3px;font-size:12px}}`;
+@media (max-width:620px){#goal{width:210px}#goal .nm{font-size:21px}#goal .num{width:34px;height:34px;font-size:12px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = '<div class="tab"><ruby>今日<rt>きょう</rt></ruby>の<ruby>目標<rt>もくひょう</rt></ruby><small>TODAY</small></div>'
-    + '<div class="bd"><div class="num"><small>D1</small><b></b></div><div class="nm"></div><div class="ro"></div><div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}きょうの もくひょう · TODAY</div>`   // kana: a tiny label can't carry furigana cleanly
+    + '<div class="mid"><span class="num"><small>D1</small><b></b></span><div><div class="nm"></div><div class="ro"></div></div></div>'
+    + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
   document.body.appendChild(el);
   return el;
 })();
@@ -5234,7 +5255,7 @@ function updateSeatPrompt() {
   seatTarget = seated || seatAnim || actAnim ? null : findTarget();
   const key = seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
   const v = VERBS[key], en = lang === 'en';
-  const label = v ? `<i class="hole"></i><kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // a 荷札 luggage tag (index.html)
+  const label = v ? `<kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // bottom-center action pill (index.html)
   if (label !== seatLabel) { seatLabel = label; seatBtn.innerHTML = label; }
   seatBtn.style.display = label && !seatAnim && !actAnim ? 'block' : 'none';
   document.body.classList.toggle('can-use', !!label && !seated);
@@ -5289,26 +5310,25 @@ const lessonEl = (() => {
 #lesson1 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px dashed rgba(241,244,236,.3);padding-bottom:10px;margin-bottom:14px}
 #lesson1 .head b{font-size:clamp(20px,3.6vw,26px);font-weight:600}
 #lesson1 .head span{font-family:var(--font);font-size:13px;opacity:.75}
-#lesson1 .row{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:16px 4px 6px;padding:14px 16px 12px;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2);border-radius:8px;box-shadow:var(--soft);transform:rotate(-.8deg)}
-#lesson1 .row:nth-child(even){transform:rotate(.8deg)}
-#lesson1 .row::before{content:'';position:absolute;left:50%;top:-11px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--tomato);border:2px solid var(--ink2);box-shadow:0 2px 2px rgba(27,33,64,.3)}
+#lesson1 .row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px dashed rgba(241,244,236,.22)}
+#lesson1 .row::before{content:'';width:6px;align-self:stretch;border-radius:3px;background:var(--sun);opacity:.85}
+#lesson1 .row:nth-child(even)::before{background:var(--pink)}
 #lesson1 .jp{font-size:clamp(22px,4vw,30px);font-weight:600;line-height:1.6}
 #lesson1 .jp.big{font-size:clamp(30px,6vw,44px)}
 #lesson1 .jp rt{font-size:.42em;font-family:var(--font)}
-#lesson1 .row .jp{font-family:var(--font);font-weight:900}
-#lesson1 .row rt{color:var(--tomato)}
-#lesson1 .ro{font-family:var(--latin);font-size:14px}
-#lesson1 .row .ro{color:var(--brown)}
-#lesson1 .tr{font-family:var(--latin);font-size:16px;color:var(--teal);font-weight:600}
+#lesson1 .jp rt{color:var(--sun)}
+#lesson1 .ro{font-family:var(--font);font-size:14px;color:#C5D0E6}
+#lesson1 .tr{font-family:var(--font);font-size:15px;color:var(--amber);font-weight:700}
 #lesson1 .note{font-family:var(--font);margin-top:14px;font-size:15px;line-height:1.55;background:rgba(0,0,0,.18);border-radius:8px;padding:10px 12px}
 #lesson1 .note.zh{border-left:4px solid var(--sakura)}
 #lesson1 .foot{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
-#lesson1 .head span i{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;border-radius:50%;border:2px dashed rgba(241,244,236,.55);font:600 14px var(--chalkfont);font-style:normal}
-#lesson1 .head span i.on{border:2px solid var(--chalk);background:var(--sun);color:var(--ink2)}
-#lesson1 .head span i.done{border-style:solid;opacity:.7}
-#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px}
-#lesson1 .x rt{font-size:8px;color:var(--tomato)}
-#lesson1 .x small{font:500 12px var(--latin);color:var(--brown)}
+#lesson1 .head span i{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:6px;border-radius:50%;border:2px dashed rgba(241,244,236,.5);font:900 12px var(--font);font-style:normal;vertical-align:middle}
+#lesson1 .head span i.on{border:0;background:var(--matcha);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+#lesson1 .head span i.done{border-style:solid;opacity:.6}
+#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;background:var(--glass-hi);border:0!important;box-shadow:var(--keyline),var(--lift)}
+#lesson1 .x rt{font-size:8px;color:var(--sun)}
+#lesson1 .x small{font:500 12px var(--font);color:#C5D0E6}
+#lesson1 .ibtn{color:var(--amber);border-color:rgba(255,201,60,.5)!important}
 #lesson1 .practice{text-align:center;padding:10px 0;font-family:var(--font)}
 #lesson1 .practice .jp{display:block;margin:8px 0}
 #lesson1 .mic{margin-top:10px}
@@ -5537,82 +5557,79 @@ function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart)
 //             introduce?: true,        → after this line the name shows instead of ？？？
 //             choices?: [{ jp, ro, en, zh, next, miss?: true (a gentle miss: pink ticket), reward?: {…} (3685-stamp-reward.js) }],
 //             next?: 'id',   end?: true,   pay?: 300 (327-hud.js wallet),   goal?: 2 (329-goal-sign.js) }
-// Look (design/08-ui-style.md): the dialogue is a long 切符 ticket (speaker on the stub), replies are tickets numbered 1–3.
+// Look (design/08-ui-style.md): v1's lower-third glass band with a nameplate plate; replies are light 切符 tickets numbered 1–3.
 const talkMet = new Set();
 let talking = null;
 const talkEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#talk{position:fixed;inset:0;z-index:20;display:none;color:var(--ink2);font-family:var(--font);user-select:none;-webkit-user-select:none;--stub-bg:#FFCECE;--hair:#2A2420;--face-bg:var(--sky)}
-#talk[data-who="barista"]{--stub-bg:#C1DCCA;--hair:#3B2A20;--face-bg:var(--pink)}
+#talk{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--font);user-select:none;-webkit-user-select:none;--who:var(--pink);--hair:#2A2420;--face-bg:#6EC6F0}
+#talk[data-who="barista"]{--who:#2E8B7A;--hair:#3B2A20;--face-bg:var(--pink)}
 #talk.on{display:block}
-#talk .bd{position:absolute;inset:0;background:rgba(42,30,20,.18);backdrop-filter:blur(6px) saturate(.85);-webkit-backdrop-filter:blur(6px) saturate(.85);opacity:0;transition:opacity .35s}
+#talk .bd{position:absolute;inset:0;background:rgba(12,18,34,.32);backdrop-filter:blur(7px) saturate(.75) brightness(.72);-webkit-backdrop-filter:blur(7px) saturate(.75) brightness(.72);opacity:0;transition:opacity .35s}
 #talk.show .bd{opacity:1}
-#talk.live .bd{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(42,30,20,.08)}
+#talk.live .bd{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
 #talk .pt{position:absolute;right:5vw;bottom:0;height:min(94vh,1150px);max-width:62vw;object-fit:contain;object-position:bottom right;opacity:0;transform:translateX(48px);transition:opacity .45s,transform .45s,filter .3s;pointer-events:none;filter:drop-shadow(0 10px 30px rgba(0,0,0,.35))}
 #talk .pt.in{opacity:1;transform:none}
 #talk .pt.dim{filter:brightness(.55) drop-shadow(0 10px 30px rgba(0,0,0,.35))}
-#talk .dlg{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:min(1040px,calc(100% - 32px));min-height:176px;display:grid;grid-template-columns:var(--stub) 1fr;
-  --stub:210px;--n:12px;--tk-bg:linear-gradient(90deg,var(--stub-bg) var(--stub),var(--paper) var(--stub));
-  --mi:radial-gradient(circle at var(--stub) 0,#0000 var(--n),#000 calc(var(--n) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at var(--stub) 100%,#0000 var(--n),#000 calc(var(--n) + .5px)) bottom/100% 51% no-repeat;
-  --mo:radial-gradient(circle at calc(var(--stub) + 2px) 2px,#0000 calc(var(--n) - 2px),#000 calc(var(--n) - 1.5px)) top/100% 51% no-repeat,radial-gradient(circle at calc(var(--stub) + 2px) calc(100% - 2px),#0000 calc(var(--n) - 2px),#000 calc(var(--n) - 1.5px)) bottom/100% 51% no-repeat;
-  opacity:0;transform:translate(-50%,16px);transition:opacity .3s,transform .3s}
-#talk.show .dlg{opacity:1;transform:translateX(-50%)}
-#talk .stub{margin:16px 0;padding:2px 14px 2px 22px;border-right:2px dashed rgba(27,33,64,.35);display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
-#talk .stub small{font:700 11px var(--latin);letter-spacing:.14em;color:var(--brown)}
-#talk .face{width:58px;height:58px;border-radius:50%;border:2px solid var(--ink2);background:var(--face-bg);position:relative;overflow:hidden;flex:none}
-#talk .face::before{content:'';position:absolute;left:20%;top:28%;width:60%;height:70%;border-radius:50%;background:#F2D2B0}
+#talk .dlg{position:absolute;left:0;right:0;bottom:0;padding:64px 6vw calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,rgba(8,12,24,.9),rgba(8,12,24,.66) 58%,transparent);display:grid;grid-template-columns:minmax(150px,16vw) 1fr;gap:2.6vw;align-items:start;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s}
+#talk.show .dlg{opacity:1;transform:none}
+#talk .plate{position:relative;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center;padding:10px 14px 10px 16px;border-radius:12px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift);overflow:hidden}
+#talk .plate::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--who)}
+#talk .face{grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--face-bg);position:relative;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+#talk .face::before{content:'';position:absolute;left:20%;top:30%;width:60%;height:70%;border-radius:50%;background:#F2D2B0}
 #talk .face::after{content:'';position:absolute;left:15%;top:14%;width:70%;height:40%;border-radius:50%;background:var(--hair)}
-#talk .dlg[data-by="me"]{--stub-bg:var(--kraft)}
-#talk .dlg[data-by="me"] .face{--face-bg:var(--paper);--hair:#5A4A3A}
-#talk .dlg[data-by="narr"]{--stub-bg:var(--paper)}
-#talk .dlg[data-by="narr"] .stub > *{visibility:hidden}
-#talk .nm{font:900 20px var(--font);line-height:1.3;white-space:nowrap}
-#talk .role{font:500 12px var(--latin);color:var(--brown)}
-#talk .main{padding:20px 26px 16px 28px;display:flex;flex-direction:column;min-width:0}
-#talk .jp{font:900 clamp(22px,2.5vw,34px) var(--font);line-height:1.9;min-height:1.9em}
-#talk .jp rt{font-size:.4em;font-weight:700;color:var(--tomato)}
+#talk .nm{font:900 18px var(--font);letter-spacing:.08em;white-space:nowrap;line-height:1.2;align-self:end}
+#talk .role{font:500 11px var(--font);color:#C5D0E6;align-self:start;white-space:nowrap}
+#talk .dlg[data-by="me"]{--who:var(--sun)}
+#talk .dlg[data-by="me"] .face{--face-bg:rgba(255,255,255,.2);--hair:#5A4A3A}
+#talk .dlg[data-by="narr"] .plate{visibility:hidden}
+#talk .main{position:relative;min-width:0;max-width:min(940px,64vw)}
+#talk .jp{font:900 clamp(21px,2.5vw,34px) var(--font);line-height:2;min-height:2em;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#talk .jp rt{font-size:.42em;font-weight:700;letter-spacing:.05em;color:var(--sun)}
 #talk .sub{min-height:1.4em;opacity:0;transition:opacity .25s}
 #talk .sub.in,body.trans-now #talk .sub{opacity:1}
-#talk .sub .ro{display:block;font:500 15px var(--latin)}
-#talk .sub .tr{display:block;font:600 clamp(16px,1.5vw,19px) var(--latin)}
-#talk .ctl{margin-top:auto;display:flex;justify-content:flex-end;align-items:center;gap:10px;padding-top:8px}
+#talk .sub .ro{display:block;font:500 clamp(13px,1.2vw,15px) var(--font)}
+#talk .sub .tr{display:block;font:700 clamp(14px,1.35vw,17px) var(--font);margin-top:1px}
+#talk .ctl{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:6px}
 #talk .nx{visibility:hidden}
 #talk .nx.in{visibility:visible;animation:talkNx 1.2s ease-in-out infinite}
-@keyframes talkNx{50%{transform:translateY(-3px)}}
-#talk .x{position:absolute;top:-14px;right:-14px;width:34px;height:34px;font-size:14px}
-#talk .ch{position:absolute;left:max(16px,calc(50% - 520px));bottom:calc(var(--dlg-h,180px) + 40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:min(560px,calc(100% - 32px))}
-#talk .ch .rp{display:flex;align-items:center;width:100%;text-align:left;padding:9px 24px 9px 16px;background:none;border:0;color:var(--ink2);font-family:var(--font);transition:transform .15s;--n:10px}
-#talk .ch .rp .no{flex:none;width:36px;height:36px;border-radius:50%;border:3px solid var(--ink2);background:var(--paper);display:grid;place-items:center;font:700 16px var(--latin);margin-right:14px}
-#talk .ch .rp .tx{border-left:2px dashed rgba(27,33,64,.35);padding-left:16px;min-width:0}
+@keyframes talkNx{50%{transform:translateY(3px)}}
+#talk .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:auto;height:auto;padding:6px 14px 6px 10px;border-radius:999px;display:flex;gap:6px;align-items:center;font:700 13px var(--font);background:var(--glass);border:0!important;box-shadow:var(--keyline)}
+#talk .ch{position:absolute;left:6vw;bottom:calc(var(--dlg-h,200px) - 26px);display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:min(540px,calc(100% - 32px))}
+#talk .ch .rp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 22px 10px 16px;background:none;border:0;color:#1D2B4A;font-family:var(--font);transition:transform .15s;--n:9px}
+#talk .ch .rp .num{width:30px;height:30px;box-shadow:none}
+#talk .ch .rp .tx{border-left:2px dashed rgba(29,43,74,.22);padding-left:12px;min-width:0}
 #talk .ch .rp .j{display:block;font:900 clamp(16px,1.6vw,20px) var(--font);line-height:1.8}
-#talk .ch .rp rt{font-size:.45em}
-#talk .ch .rp small{display:block;font:600 13px var(--latin)}
-#talk .ch .rp:hover,#talk .ch .rp:focus-visible{--tk-bg:var(--sun);transform:translateX(8px) rotate(-1deg);outline:none}
-#talk .ch .rp.ok{--tk-bg:var(--matcha);transform:translateX(8px)}
-#talk .ch .rp.miss{--tk-bg:var(--pink);transform:rotate(1.5deg);animation:talkWiggle .4s}
-#talk .ch .rp.dim{opacity:.45;transform:none}
+#talk .ch .rp rt{font-size:.45em;color:#C2410C}
+#talk .ch .rp small{display:block;font:500 13px var(--font);line-height:1.4}
+#talk .ch .rp .ro{color:#5A6782}
+#talk .ch .rp .tr{color:#2E6B5A;font-weight:700}
+#talk .ch .rp:hover,#talk .ch .rp:focus-visible{--tk-bg:#FFF4D2;transform:translateX(6px);outline:none}
+#talk .ch .rp:hover .num{background:var(--sun);color:#1D2B4A}
+#talk .ch .rp.ok{--tk-bg:#D9EFC6;transform:translateX(6px)}
+#talk .ch .rp.ok .num{background:var(--matcha)}
+#talk .ch .rp.miss{--tk-bg:#FBDDE5;animation:talkWiggle .4s}
+#talk .ch .rp.miss .num{background:#C9667F}
+#talk .ch .rp.dim{opacity:.4;transform:none}
 #talk .ch .rp.miss::after,#talk .ch .rp.heard::after{position:absolute;top:50%;display:grid;place-items:center;border-radius:50%}
-#talk .ch .rp.miss::after{content:'?';right:-14px;width:38px;height:38px;margin-top:-19px;background:var(--sun);border:2px solid var(--ink2);font:900 20px var(--latin);transform:rotate(12deg)}
-#talk .ch .rp.heard::after{content:'きこえた';right:-22px;width:66px;height:66px;margin-top:-33px;background:var(--paper);border:4px solid var(--hanko);color:var(--hanko);font:900 12px var(--font);transform:rotate(-14deg);animation:stampSlam .3s}
-@keyframes talkWiggle{25%{transform:rotate(-2deg)}75%{transform:rotate(3deg)}}
+#talk .ch .rp.miss::after{content:'?';right:-12px;width:32px;height:32px;margin-top:-16px;background:var(--sun);color:#1D2B4A;font:900 18px var(--font);box-shadow:var(--lift);transform:rotate(12deg)}
+#talk .ch .rp.heard::after{content:'きこえた';right:-20px;width:62px;height:62px;margin-top:-31px;background:rgba(255,248,238,.95);border:3px solid var(--hanko);color:var(--hanko);font:900 11px var(--font);transform:rotate(-14deg);animation:stampSlam .3s}
+@keyframes talkWiggle{25%{transform:rotate(-1.5deg)}75%{transform:rotate(2deg)}}
 @media (max-width:640px){
   #talk .pt{right:-6vw;max-width:96vw;height:78vh}
-  #talk .dlg{--stub:92px}
-  #talk .stub{padding:2px 8px 2px 12px}
-  #talk .face{width:38px;height:38px}
-  #talk .nm{font-size:15px;white-space:normal}
-  #talk .stub small,#talk .role{display:none}
-  #talk .main{padding:14px 14px 12px 16px}
+  #talk .dlg{grid-template-columns:1fr;gap:8px;padding:40px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  #talk .plate{justify-self:start}
+  #talk .main{max-width:none}
   #talk .ch{left:16px}
 }`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'talk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Conversation');
   el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
-    + '<div class="dlg ticket"><span class="tk"></span><div class="stub"><small>FROM</small><div class="face"></div><b class="nm"></b><span class="role"></span></div>'
+    + '<div class="dlg"><div class="plate"><div class="face"></div><b class="nm"></b><span class="role"></span></div>'
     + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
-    + '<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">♪</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ <kbd>Space</kbd></button></div></div>'
-    + '<button class="x ibtn" type="button" aria-label="Close (Esc)">✕</button></div>';
+    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
+    + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
   document.body.appendChild(el);
   return el;
 })();
@@ -5714,7 +5731,7 @@ function talkFinish() {
   if (line.introduce) T.known = true, talkMet.add(T.script.who);
   if (line.choices && !T.after) {
     // each reply is a 切符 ticket with a neutral number; the mic pill sits on top of them
-    talkQ('.ch').innerHTML = line.choices.map((c, k) => `<button type="button" class="rp ticket" data-k="${k}"><span class="tk"></span><span class="no">${k + 1}</span><span class="tx"><span class="j" lang="ja">${talkRuby(talkTokens(c.jp))}</span>${talkSub(c, 'small')}</span></button>`).join('');
+    talkQ('.ch').innerHTML = line.choices.map((c, k) => `<button type="button" class="rp ticket" data-k="${k}"><span class="tk"></span><span class="num">${k + 1}</span><span class="tx"><span class="j" lang="ja">${talkRuby(talkTokens(c.jp))}</span>${talkSub(c, 'small')}</span></button>`).join('');
     talkQ('.ch').prepend(talkMicEl); talkMicSay('');
     talkEl.style.setProperty('--dlg-h', talkQ('.dlg').offsetHeight + 'px');
     talkMicListen();   // say your reply out loud (3655-talk-mic.js)
@@ -5788,19 +5805,20 @@ let talkMicState = '';
 const talkMicEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#talk .mk{display:inline-flex;align-items:center;gap:9px;padding:6px 10px 7px 12px;border-radius:999px;background:var(--paper);color:var(--ink2);border:2px solid var(--ink2)!important;box-shadow:var(--soft);font:700 14px var(--font)}
-#talk .mk .d{width:10px;height:10px;border-radius:50%;background:var(--brown);flex:none}
+#talk .mk{display:inline-flex;align-items:center;gap:9px;padding:6px 10px 6px 12px;border-radius:999px;background:var(--glass-hi);color:#fff;border:0!important;box-shadow:var(--keyline),var(--lift);font:700 13px var(--font)}
+#talk .mk .d{width:9px;height:9px;border-radius:50%;background:#8a8f9c;flex:none}
 #talk .mk.on .d{background:var(--hanko)}
 #talk .mk.live .d{animation:talkMicPulse .8s ease-in-out infinite}
-#talk .mk .bars{display:none;gap:3px;align-items:center;height:18px}
+#talk .mk .bars{display:none;gap:3px;align-items:center;height:16px}
 #talk .mk.live .bars{display:inline-flex}
-#talk .mk .bars b{width:3px;height:6px;border-radius:2px;background:var(--tomato);animation:talkMicBar .9s ease-in-out infinite}
+#talk .mk .bars b{width:3px;height:5px;border-radius:2px;background:var(--sun);animation:talkMicBar .9s ease-in-out infinite}
 #talk .mk .bars b:nth-child(2){animation-delay:-.2s}#talk .mk .bars b:nth-child(3){animation-delay:-.45s}#talk .mk .bars b:nth-child(4){animation-delay:-.6s}#talk .mk .bars b:nth-child(5){animation-delay:-.3s}
-#talk .mk .lb small{font:600 13px var(--latin);margin-left:6px}
-#talk .mk rt{font-size:8px;color:var(--tomato)}
-#talk .mk[data-state="heard"]{background:var(--matcha)}
-#talk .mk[data-state="heard"] .d{background:var(--paper)}
-#talk .mk[data-state="again"]{background:var(--pink)}
+#talk .mk .lb small{font:500 12px var(--font);color:#C5D0E6;margin-left:6px}
+#talk .mk rt{font-size:7px;color:var(--sun)}
+#talk .mk[data-state="heard"]{box-shadow:var(--keyline),var(--lift),inset 0 -3px 0 var(--matcha)}
+#talk .mk[data-state="heard"] .d{background:var(--matcha)}
+#talk .mk[data-state="again"]{box-shadow:var(--keyline),var(--lift),inset 0 -3px 0 var(--pink)}
+#talk .mk[data-state="again"] .d{background:var(--pink)}
 @keyframes talkMicPulse{50%{transform:scale(1.6);opacity:.6}}
 @keyframes talkMicBar{50%{height:17px}}`;
   document.head.appendChild(st);
