@@ -27,7 +27,7 @@ Every element is made of one of three materials. Do not mix materials inside one
 
 - **Outlines:** thin and dark on all paper elements. No thick black outlines on everyday UI.
 - **Shadows:** soft and short. No hard offset shadows on everyday UI.
-- **Shapes:** flat paper pieces. Tickets have notches; tags have a punched hole and a string. No slanted cuts or ribbons on everyday UI.
+- **Shapes:** flat paper pieces. Tickets have notches; tags have a punched hole (no string). No slanted cuts or ribbons on everyday UI.
 - **Large world objects** that appear as UI (such as the blackboard frame) may use a heavier outline, because they are part of the scene, not floating panels.
 
 ## 4. Color roles
@@ -85,7 +85,7 @@ A button looks the same everywhere, including on the blackboard.
 
 ### Action prompt: luggage tag (荷札)
 
-A small paper tag hangs under the reticle on a string. It shows the verb in Japanese with furigana, the meaning below, and the key.
+A small paper tag pops up under the reticle (no string). It shows the verb in Japanese with furigana, the meaning below, and the key.
 
 | State | Look |
 | --- | --- |
