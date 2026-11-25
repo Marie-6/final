@@ -99,7 +99,13 @@ Up to three light tickets, numbered 1–3 with navy line badges. Hover slides th
 Glass pills: がま口 wallet (yen), 自信 confidence (five sakura petals, it only grows), 手帳 and 設定 as glass circles. Paying drops a −300円 chip; confidence pops a 自信 +1 chip.
 
 ### Goal tracker: station sign (駅名標)
-A glass card in the 駅名標 layout: a green station badge (D1 · 01), the station name in white with furigana, the task, and a green stripe with the previous and next stops. Hidden during conversations and in class. A クリア stamp lands when the day is done.
+A glass card in the 駅名標 layout that says **what** and **where**:
+- Top line: 1日目 · Day 1 · きょうの もくひょう, with progress dots (green = done, amber = now).
+- The place as a big name with furigana and an icon badge (bell 受付, school 教室, cup カフェ), and the task under it.
+- A "where" row: an amber arrow that turns toward the place as you look around, the distance in meters, and a short hint ("Across the street from the school"). Within 3 m it says ここ！
+- A green stripe with the previous and next stops.
+- A small pin floats over the place in the world while it is in front of you.
+Never use codes the player has to decode (no "D1 03"). Hidden during conversations, in class and in settings. A クリア stamp lands when the day is done.
 
 ### Settings (設定)
 A navy glass panel with a green top stripe: learning help (furigana, romaji, translation and when it shows), voice and mic, time of day, and presets. Tab peeks at hidden translations anywhere.
