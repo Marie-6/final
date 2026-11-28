@@ -111,6 +111,7 @@ function startTalk(script) {
   if (locked()) document.exitPointerLock();
   keys.clear(); hold.fwd = hold.back = 0;
   const met = talkMet.has(script.who);
+  script = playerFill(script);   // your name goes into the lines (3275-passport.js)
   talking = { script, i: 0, known: met, typing: null };
   talkEl.dataset.who = script.who;
   talkEl.classList.toggle('live', !!people3d[script.who]);   // 3D people stay sharp in the world (315-people-3d.js)

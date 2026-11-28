@@ -4856,6 +4856,141 @@ hudEl.querySelector('.nb').addEventListener('click', () => toast(`<ruby>手帳<r
 hudEl.querySelector('.gear').addEventListener('click', () => settingsOpen());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n' && !e.repeat && !talking && lessonStep < 0) hudEl.querySelector('.nb').click(); });
 hudPaint();
+//@src 3275-passport.js
+// ---------------------------------------------------------------- passport: your name, asked once before you step into the street
+// A navy-glass パスポート card (same kit as 設定): type your name in letters, the game writes it in katakana
+// (foreign names are written in katakana), and you can fix the kana yourself. Saved in this browser; 設定 → なまえ reopens it.
+// Conversations use it through placeholders in their scripts (365 fills them when a talk starts):
+//   %NAME%  the kana name (マリー)     %RO%  the name in letters (Marie)
+let playerName = { ro: '', kana: '' };
+try { const s = JSON.parse(localStorage.getItem('playerName') || 'null'); if (s && s.kana) playerName = s; } catch (e) {}
+
+// letters → katakana: Hepburn syllables, small っ for double consonants, ン, and a vowel added to a lone consonant (Tom → トム)
+const KANA_TABLE = (() => {
+  const T = {}, V = 'aiueo', K = 'アイウエオ';
+  const rows = { k: 'カキクケコ', g: 'ガギグゲゴ', s: 'サシスセソ', z: 'ザジズゼゾ', t: 'タチツテト', d: 'ダヂヅデド', n: 'ナニヌネノ', h: 'ハヒフヘホ',
+    b: 'バビブベボ', p: 'パピプペポ', m: 'マミムメモ', y: 'ヤイユイェヨ', r: 'ラリルレロ', w: 'ワウィウウェウォ', c: 'カシクセコ', j: 'ジャジジュジェジョ',
+    f: 'ファフィフフェフォ', v: 'ヴァヴィヴヴェヴォ', q: 'クァクィククェクォ' };
+  for (let i = 0; i < 5; i++) T[V[i]] = K[i];
+  for (const [c, s] of Object.entries(rows)) {
+    const parts = s.match(/.[ァィゥェォャュョ]?/g);
+    for (let i = 0; i < 5; i++) T[c + V[i]] = parts[i];
+  }
+  Object.assign(T, { shi: 'シ', chi: 'チ', tsu: 'ツ', fu: 'フ', ti: 'ティ', di: 'ディ', tu: 'トゥ', du: 'ドゥ', ye: 'イェ', wi: 'ウィ', we: 'ウェ', wo: 'ウォ',
+    she: 'シェ', che: 'チェ', je: 'ジェ', sha: 'シャ', shu: 'シュ', sho: 'ショ', cha: 'チャ', chu: 'チュ', cho: 'チョ', ja: 'ジャ', ju: 'ジュ', jo: 'ジョ', ji: 'ジ' });
+  for (const [c, k] of Object.entries({ k: 'キ', g: 'ギ', n: 'ニ', h: 'ヒ', b: 'ビ', p: 'ピ', m: 'ミ', r: 'リ' }))
+    Object.assign(T, { [c + 'ya']: k + 'ャ', [c + 'yu']: k + 'ュ', [c + 'yo']: k + 'ョ' });
+  return T;
+})();
+function toKatakana(s) {
+  s = String(s).normalize('NFKC');
+  if (/[ぁ-ゖァ-ヶ]/.test(s)) return s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[^ァ-ヶー・]/g, '');
+  s = s.toLowerCase().replace(/[^a-z]/g, '').replace(/l/g, 'r').replace(/x/g, 'ks').replace(/th/g, 's').replace(/ph/g, 'f').replace(/ck/g, 'k')
+    .replace(/([aiueo])h(?![aiueo])/g, '$1').replace(/ie$/, 'i-').replace(/ee/g, 'i-').replace(/oo/g, 'u-').replace(/y$/, 'i');   // Marie → マリー, Lee → リー, Amy → アミ
+  let out = '', i = 0;
+  while (i < s.length) {
+    const c = s[i], nx = s[i + 1];
+    if (c === '-') { out += 'ー'; i++; continue; }
+    if (c === nx && !'aeioun'.includes(c)) { out += 'ッ'; i++; continue; }                         // double consonant
+    if (c === 'n' && (!nx || !'aiueoy'.includes(nx))) { out += 'ン'; i++; continue; }               // n before a consonant
+    if (c === 'y' && i > 0 && !'aiueo'.includes(s[i - 1]) && (!nx || !/[aiueo]/.test(nx))) { out += 'イ'; i++; continue; }
+    if (nx === 'y' && !'aiueo'.includes(c) && !/[aiueo]/.test(s[i + 2] || '')) { out += KANA_TABLE[c + 'i'] || ''; i += 2; continue; }   // Emily → エミリ
+    let hit = '';
+    for (const L of [3, 2, 1]) { const k = s.substr(i, L); if (KANA_TABLE[k]) { hit = k; break; } }
+    if (hit) { out += KANA_TABLE[hit]; i += hit.length; continue; }
+    out += KANA_TABLE[c + ('td'.includes(c) ? 'o' : 'u')] || ''; i++;                               // a lone consonant: Tom → トム, Ed → エド
+  }
+  return out;
+}
+const passportEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#passport{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:12px;background:rgba(10,16,30,.45);font-family:var(--font)}
+#passport.on{display:grid}
+#passport .pass{width:min(440px,100%);padding:0;border-radius:16px;background:var(--glass-hi);overflow:hidden;animation:uiIn .25s ease-out}
+#passport .hd{display:flex;align-items:center;gap:12px;padding:14px 20px 12px;border-top:4px solid var(--matcha);border-bottom:1px solid rgba(255,255,255,.12)}
+#passport .hd .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--matcha)}
+#passport .hd b{font:900 22px var(--font);line-height:1.4}
+#passport .hd small{display:block;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
+#passport .bd{padding:14px 20px 18px}
+#passport label{display:flex;align-items:baseline;gap:8px;margin:6px 0 6px;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
+#passport label::before{content:'';align-self:center;width:4px;height:12px;border-radius:2px;background:var(--sun)}
+#passport label rt{font-size:6px;color:var(--sun)}
+#passport input{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 18px var(--font);outline:none}
+#passport input:focus{border-color:var(--sun);background:rgba(255,255,255,.12)}
+#passport input.kana{font:900 26px var(--font);letter-spacing:.06em;color:var(--sun)}
+#passport .tip{margin:8px 0 0;font:500 12px var(--font);color:#C5D0E6;line-height:1.5}
+#passport .say{margin:14px 0 0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);font:700 14px var(--font)}
+#passport .say small{display:block;font:500 11px var(--font);color:#C5D0E6}
+#passport .ft{display:flex;justify-content:flex-end;margin-top:16px}
+#passport .btn[disabled]{opacity:.45;cursor:default}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'passport'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Your name');
+  el.innerHTML = `<div class="pass paper">
+<div class="hd"><span class="ic">${uiIcon('person', '#fff', 20)}</span><div><b>パスポート</b><small>PASSPORT · みなと<ruby>町<rt>まち</rt></ruby>へ ようこそ</small></div></div>
+<div class="bd">
+<label for="ppRo"><span>なまえ · Your name</span></label>
+<input id="ppRo" autocomplete="off" spellcheck="false" maxlength="20" placeholder="Marie">
+<label for="ppKana"><span>カタカナ · In Japanese</span></label>
+<input id="ppKana" class="kana" lang="ja" autocomplete="off" maxlength="12" placeholder="マリー">
+<p class="tip"></p>
+<div class="say"></div>
+<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>しゅっぱつ ▶</button></div>
+</div></div>`;
+  document.body.appendChild(el);
+  return el;
+})();
+const PASS_TEXT = {
+  en: { tip: 'Names from other countries are written in katakana. Fix it if it doesn\'t sound right (e.g. マリエ → マリー).', say: 'You\'ll introduce yourself:' },
+  zh: { tip: '外国人的名字用片假名写。如果读音不对，可以自己改（例：マリエ → マリー）。', say: '你会这样自我介绍：' },
+};
+let passKanaEdited = false;
+const passLang = () => { try { return lang; } catch (e) { return 'en'; } };   // lang is declared later, in 340
+const ppRo = passportEl.querySelector('#ppRo'), ppKana = passportEl.querySelector('#ppKana'), ppGo = passportEl.querySelector('.go');
+function passportPaint() {
+  const T = PASS_TEXT[passLang() === 'zh' ? 'zh' : 'en'], k = ppKana.value.trim();
+  passportEl.querySelector('.tip').textContent = T.tip;
+  passportEl.querySelector('.say').innerHTML = `<small>${T.say}</small>はじめまして。<span style="color:var(--sun)">${talkEscName(k) || '…'}</span>です。`;
+  ppGo.disabled = !k;
+}
+const talkEscName = s => String(s).replace(/[^ァ-ヶー・ぁ-ゖ]/g, '');
+ppRo.addEventListener('input', () => { if (!passKanaEdited) ppKana.value = toKatakana(ppRo.value); passportPaint(); });
+ppKana.addEventListener('input', () => { passKanaEdited = true; if (!ppKana.value.trim()) passKanaEdited = false; passportPaint(); });
+ppKana.addEventListener('change', () => { ppKana.value = toKatakana(ppKana.value) || ppKana.value; passportPaint(); });
+function passportOpen() {
+  if (locked()) document.exitPointerLock();
+  keys.clear();
+  ppRo.value = playerName.ro; ppKana.value = playerName.kana; passKanaEdited = !!playerName.kana && toKatakana(playerName.ro) !== playerName.kana;
+  passportPaint(); passportEl.classList.add('on');
+  setTimeout(() => ppRo.focus(), 50);
+}
+function passportSave() {
+  const kana = talkEscName(toKatakana(ppKana.value) || ppKana.value);
+  if (!kana) return;
+  const ro = ppRo.value.replace(/[^A-Za-z '-]/g, '').trim();
+  playerName = { ro: ro ? ro[0].toUpperCase() + ro.slice(1) : kana, kana };
+  try { localStorage.setItem('playerName', JSON.stringify(playerName)); } catch (e) {}
+  passportEl.classList.remove('on');
+}
+ppGo.addEventListener('click', passportSave);
+// typing your name must not walk you around, and Esc/Tab mustn't open 設定 (this runs before 328's key handler)
+addEventListener('keydown', e => {
+  if (!passportEl.classList.contains('on')) return;
+  e.stopImmediatePropagation();
+  if (e.key === 'Enter') passportSave();
+}, true);
+addEventListener('keyup', e => { if (passportEl.classList.contains('on')) e.stopImmediatePropagation(); }, true);
+// the first time: the card comes up once the street has loaded
+(function passportFirst() {
+  if (playerName.kana || document.body.classList.contains('shot')) return;
+  if (document.getElementById('loading')) return setTimeout(passportFirst, 300);
+  passportOpen();
+})();
+// fill a conversation script with your name (called by startTalk in 365-talk-interaction.js)
+function playerFill(script) {
+  const kana = playerName.kana || 'わたし', ro = playerName.ro || 'Watashi';
+  return JSON.parse(JSON.stringify(script).replace(/%NAME%/g, kana).replace(/%RO%/g, ro));
+}
 //@src 328-settings.js
 // ---------------------------------------------------------------- 設定 settings: a みなと線 定期券 (commuter pass)
 // Help layers live here, not on every dialogue: furigana, romaji, translation and when it shows, mic, voice and text speed,
@@ -4934,6 +5069,7 @@ ${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role
 ${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
 ${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
 <h4>そのほか · OTHER</h4>
+${row('なまえ', 'name', '<button type="button" class="btn2" id="setName"></button>')}
 ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"><button type="button" data-t="asa"><ruby>朝<rt>あさ</rt></ruby></button><button type="button" data-t="hiru"><ruby>昼<rt>ひる</rt></ruby></button><button type="button" data-t="yoru"><ruby>夜<rt>よる</rt></ruby></button></div>')}
 </div>
 <div class="ft"><span>Presets:</span><button type="button" data-p="hajimete">はじめて</button><button type="button" data-p="narete">なれてきた</button><button type="button" data-p="nihongo"><ruby>日本語<rt>にほんご</rt></ruby>だけ</button></div>
@@ -4943,21 +5079,23 @@ ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"
 })();
 const SET_TEXT = {
   en: { furi: 'Readings above kanji', romaji: 'Romaji under each line', trans: 'Translation', lang: 'Translation language', when: 'When the translation shows',
-    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day' },
+    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
   zh: { furi: '汉字上的读音', romaji: '每句下面的罗马字（仅英文）', trans: '翻译', lang: '翻译语言', when: '什么时候显示翻译',
-    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间' },
+    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
 };
 function settingsPaint() {
   const T = SET_TEXT[lang] || SET_TEXT.en;
   setEl.querySelectorAll('[data-t]').forEach(s => { if (s.tagName === 'SPAN') s.textContent = T[s.dataset.t] || ''; });
   setEl.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === 'mic' ? talkMicOn : !!UI_SET[b.dataset.k])));
   setEl.querySelectorAll('.seg[data-k] button').forEach(b => b.setAttribute('aria-pressed', String(UI_SET[b.parentNode.dataset.k] === b.dataset.v)));
+  setEl.querySelector('#setName').textContent = (playerName.kana || '—') + ' ✎';   // 3275-passport.js
   setEl.querySelectorAll('.ft button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
 }
 function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); setEl.classList.add('on'); }
 function settingsClose() { setEl.classList.remove('on'); }
 setEl.addEventListener('click', e => {
   if (e.target === setEl || e.target.closest('.x')) return settingsClose();
+  if (e.target.closest('#setName')) { settingsClose(); return passportOpen(); }
   const s = e.target.closest('.sw');
   if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
@@ -5738,6 +5876,7 @@ function startTalk(script) {
   if (locked()) document.exitPointerLock();
   keys.clear(); hold.fwd = hold.back = 0;
   const met = talkMet.has(script.who);
+  script = playerFill(script);   // your name goes into the lines (3275-passport.js)
   talking = { script, i: 0, known: met, typing: null };
   talkEl.dataset.who = script.who;
   talkEl.classList.toggle('live', !!people3d[script.who]);   // 3D people stay sharp in the world (315-people-3d.js)
@@ -6014,17 +6153,17 @@ const TANAKA_DAY1 = {
     { jp: 'この{学校|がっこう}の {先生|せんせい}です。', ro: 'Kono gakkō no sensei desu.', en: "I'm a teacher at this school.", zh: '我是这所学校的老师。' },
     { id: 'ask', jp: 'あなたは？', ro: 'Anata wa?', en: 'And you?', zh: '你呢？',
       choices: [
-        { jp: 'はじめまして。よろしく おねがいします。', ro: 'Hajimemashite. Yoroshiku onegaishimasu.', en: 'Nice to meet you. Please treat me well.', zh: '初次见面，请多关照。', next: 'good' },
+        { jp: 'はじめまして。%NAME%です。よろしく おねがいします。', ro: 'Hajimemashite. %RO% desu. Yoroshiku onegaishimasu.', en: "Nice to meet you. I'm %RO%. Please treat me well.", zh: '初次见面，我是%RO%。请多关照。', next: 'good' },
         { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye', miss: true },
         { jp: 'ありがとう。', ro: 'Arigatō.', en: 'Thank you.', zh: '谢谢。', next: 'thanks', miss: true },
       ] },
     { id: 'bye', jp: 'えっ？ まだ「さようなら」じゃないですよ。', ro: 'E? Mada "sayōnara" ja nai desu yo.', en: 'Huh? It\'s not "goodbye" yet!', zh: '诶？还不是说"再见"的时候哦。', face: 'surprised', next: 'ask' },
     { id: 'thanks', jp: 'ふふ。ここは「はじめまして」ですね。', ro: 'Fufu. Koko wa "hajimemashite" desu ne.', en: 'Heh. Here you\'d say "hajimemashite".', zh: '呵呵。这里应该说"初次见面"哦。', face: 'smile', next: 'ask' },
-    { id: 'good', jp: 'はい、よろしく おねがいします！', ro: 'Hai, yoroshiku onegaishimasu!', en: 'Yes, nice to meet you too!', zh: '好的，请多关照！', face: 'smile', act: 'bow' },
+    { id: 'good', jp: '%NAME%さんですね。よろしく おねがいします！', ro: '%RO%-san desu ne. Yoroshiku onegaishimasu!', en: "%RO%-san, right? Nice to meet you too!", zh: '是%RO%同学吧。请多关照！', face: 'smile', act: 'bow' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
     { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 1 },
     { id: 'again', by: 'narr', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
-    { jp: 'あ、また {会|あ}いましたね。', ro: 'A, mata aimashita ne.', en: 'Oh, we meet again.', zh: '啊，又见面了。', face: 'smile', act: 'nod', next: 'class' },
+    { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
 addTalkSpot(-20.6, 13.25, 1.4, 'yobu', TANAKA_DAY1, SCH.FL);

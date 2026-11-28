@@ -12,17 +12,17 @@ const TANAKA_DAY1 = {
     { jp: 'この{学校|がっこう}の {先生|せんせい}です。', ro: 'Kono gakkō no sensei desu.', en: "I'm a teacher at this school.", zh: '我是这所学校的老师。' },
     { id: 'ask', jp: 'あなたは？', ro: 'Anata wa?', en: 'And you?', zh: '你呢？',
       choices: [
-        { jp: 'はじめまして。よろしく おねがいします。', ro: 'Hajimemashite. Yoroshiku onegaishimasu.', en: 'Nice to meet you. Please treat me well.', zh: '初次见面，请多关照。', next: 'good' },
+        { jp: 'はじめまして。%NAME%です。よろしく おねがいします。', ro: 'Hajimemashite. %RO% desu. Yoroshiku onegaishimasu.', en: "Nice to meet you. I'm %RO%. Please treat me well.", zh: '初次见面，我是%RO%。请多关照。', next: 'good' },
         { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye', miss: true },
         { jp: 'ありがとう。', ro: 'Arigatō.', en: 'Thank you.', zh: '谢谢。', next: 'thanks', miss: true },
       ] },
     { id: 'bye', jp: 'えっ？ まだ「さようなら」じゃないですよ。', ro: 'E? Mada "sayōnara" ja nai desu yo.', en: 'Huh? It\'s not "goodbye" yet!', zh: '诶？还不是说"再见"的时候哦。', face: 'surprised', next: 'ask' },
     { id: 'thanks', jp: 'ふふ。ここは「はじめまして」ですね。', ro: 'Fufu. Koko wa "hajimemashite" desu ne.', en: 'Heh. Here you\'d say "hajimemashite".', zh: '呵呵。这里应该说"初次见面"哦。', face: 'smile', next: 'ask' },
-    { id: 'good', jp: 'はい、よろしく おねがいします！', ro: 'Hai, yoroshiku onegaishimasu!', en: 'Yes, nice to meet you too!', zh: '好的，请多关照！', face: 'smile', act: 'bow' },
+    { id: 'good', jp: '%NAME%さんですね。よろしく おねがいします！', ro: '%RO%-san desu ne. Yoroshiku onegaishimasu!', en: "%RO%-san, right? Nice to meet you too!", zh: '是%RO%同学吧。请多关照！', face: 'smile', act: 'bow' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
     { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 1 },
     { id: 'again', by: 'narr', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
-    { jp: 'あ、また {会|あ}いましたね。', ro: 'A, mata aimashita ne.', en: 'Oh, we meet again.', zh: '啊，又见面了。', face: 'smile', act: 'nod', next: 'class' },
+    { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
 addTalkSpot(-20.6, 13.25, 1.4, 'yobu', TANAKA_DAY1, SCH.FL);

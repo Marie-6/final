@@ -75,6 +75,7 @@ ${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role
 ${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
 ${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
 <h4>そのほか · OTHER</h4>
+${row('なまえ', 'name', '<button type="button" class="btn2" id="setName"></button>')}
 ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"><button type="button" data-t="asa"><ruby>朝<rt>あさ</rt></ruby></button><button type="button" data-t="hiru"><ruby>昼<rt>ひる</rt></ruby></button><button type="button" data-t="yoru"><ruby>夜<rt>よる</rt></ruby></button></div>')}
 </div>
 <div class="ft"><span>Presets:</span><button type="button" data-p="hajimete">はじめて</button><button type="button" data-p="narete">なれてきた</button><button type="button" data-p="nihongo"><ruby>日本語<rt>にほんご</rt></ruby>だけ</button></div>
@@ -84,21 +85,23 @@ ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"
 })();
 const SET_TEXT = {
   en: { furi: 'Readings above kanji', romaji: 'Romaji under each line', trans: 'Translation', lang: 'Translation language', when: 'When the translation shows',
-    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day' },
+    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
   zh: { furi: '汉字上的读音', romaji: '每句下面的罗马字（仅英文）', trans: '翻译', lang: '翻译语言', when: '什么时候显示翻译',
-    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间' },
+    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
 };
 function settingsPaint() {
   const T = SET_TEXT[lang] || SET_TEXT.en;
   setEl.querySelectorAll('[data-t]').forEach(s => { if (s.tagName === 'SPAN') s.textContent = T[s.dataset.t] || ''; });
   setEl.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === 'mic' ? talkMicOn : !!UI_SET[b.dataset.k])));
   setEl.querySelectorAll('.seg[data-k] button').forEach(b => b.setAttribute('aria-pressed', String(UI_SET[b.parentNode.dataset.k] === b.dataset.v)));
+  setEl.querySelector('#setName').textContent = (playerName.kana || '—') + ' ✎';   // 3275-passport.js
   setEl.querySelectorAll('.ft button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
 }
 function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); setEl.classList.add('on'); }
 function settingsClose() { setEl.classList.remove('on'); }
 setEl.addEventListener('click', e => {
   if (e.target === setEl || e.target.closest('.x')) return settingsClose();
+  if (e.target.closest('#setName')) { settingsClose(); return passportOpen(); }
   const s = e.target.closest('.sw');
   if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
