@@ -5578,31 +5578,46 @@ function sayBuiltIn(text, rate = 1, who, onStart) {
     speechSynthesis.speak(u);
   } catch (e) { onStart && onStart(null); }
 }
-async function sayInworld(text, voiceId, req, rate, onStart) {
+// fetch a line's audio once (the same request is shared while it's on its way)
+function voiceFetch(text, voiceId, rate) {
   const key = voiceId + '|' + rate + '|' + text;
-  let url = voiceCache.get(key);
-  if (!url) {
-    const r = await fetch('https://api.inworld.ai/tts/v1/voice', {
+  let p = voiceCache.get(key);
+  if (!p) {
+    p = fetch('https://api.inworld.ai/tts/v1/voice', {
       method: 'POST',
       headers: { 'Authorization': 'Basic ' + voiceKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voiceId, modelId: INWORLD_MODEL, audioConfig: { audioEncoding: 'MP3', speakingRate: rate } }),
+    }).then(async r => {
+      if (!r.ok) throw new Error('Inworld ' + r.status);
+      return 'data:audio/mpeg;base64,' + (await r.json()).audioContent;
     });
-    if (!r.ok) throw new Error('Inworld ' + r.status);
-    url = 'data:audio/mpeg;base64,' + (await r.json()).audioContent;
-    voiceCache.set(key, url);
+    p.catch(() => voiceCache.delete(key));
+    voiceCache.set(key, p);
   }
+  return p;
+}
+const voiceClean = text => String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+// download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
+function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
+  const clean = voiceClean(text);
+  if (voiceOn && voiceKey && VOICES[who] && clean.trim()) voiceFetch(clean, VOICES[who], rate).catch(() => {});
+}
+async function sayInworld(text, voiceId, req, rate, onStart) {
+  const url = await voiceFetch(text, voiceId, rate);
   if (req !== voiceReq) return;   // something else started or stopped speech meanwhile
   voiceAudio = voiceEl; voiceEl.src = url;
   await voiceEl.play();
   if (onStart && req === voiceReq) onStart(isFinite(voiceEl.duration) ? voiceEl.duration * 1000 : null);
 }
+// how far into the line the voice really is (ms), read from the audio itself; null when no recorded voice is playing
+const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
 function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
   stopVoice();
-  const clean = String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+  const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = VOICES[who];
   if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
@@ -5770,9 +5785,13 @@ function talkShow(line, after) {
   const startTyping = ms => {
     if (talking !== T || T.line !== line || T.done || T.typing) return;
     clearTimeout(T.waitVoice);
+    // the clock is the voice itself (voicePos, 364-voice.js), so the text can never run ahead of the sound
     const span = ms ? ms * .92 : total * 38 * uiTextMul(), t0 = performance.now();
+    let pos = 0;
     T.typing = setInterval(() => {
-      const f = (performance.now() - t0) / span * total;
+      const v = ms ? voicePos() : null;
+      pos = Math.max(pos, v !== null ? v : performance.now() - t0);
+      const f = pos / span * total;
       let k = 0, acc = 0; while (k < toks.length && acc + w[k] <= f) acc += w[k++];
       if (k !== n) { n = k; jp.innerHTML = talkRuby(toks.slice(0, n)); }
       if (n >= toks.length) talkFinish();
@@ -5783,6 +5802,15 @@ function talkShow(line, after) {
     T.waitVoice = setTimeout(() => startTyping(null), 4000);  // the voice never came: type anyway
     speak(line.jp, S.who, undefined, startTyping);
   } else startTyping(null);
+  talkPrefetch(line, after);
+}
+// fetch the voice of the lines that can come next (after this one, or after each reply), so they start without a wait
+function talkPrefetch(line, after) {
+  const T = talking, L = T.script.lines, ids = [];
+  if (after !== undefined) ids.push(after);
+  else if (line.choices) line.choices.forEach(c => ids.push(c.next !== undefined ? c.next : T.i + 1));
+  else if (!line.end) ids.push(line.next !== undefined ? line.next : T.i + 1);
+  ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') === 'npc') voicePrefetch(n.jp, T.script.who); });
 }
 function talkFinish() {
   const T = talking; if (!T || T.done) return;
@@ -6032,7 +6060,7 @@ scene.add(TANAKA3D.root);
       else if (by === 'me') P.face = '';
     }
     P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      (!T.done || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
     P.update(dt, camera.position);
     if (T) people3dFrame(P, SCH.FL + 1.84, -20.75, 13.9, dt);   // your view turns to him; a polite step back
   });
@@ -6217,7 +6245,7 @@ function placeBarista() {
     else if (S.brew === 2 && (S.t += dt) > 2.6) { S.brew = 0; S.served = true; P.goTo(...pickup); talkRelease(); }
     if (!T && S.line) { S.line = null; P.face = ''; S.act = null; S.brew = 0; S.served = false; walk(home); }
     P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      (!T.done || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
     // she looks up at you when you're in the café near the counter
     const d = Math.hypot(player.pos.x - home[0], player.pos.z - home[1]);
     P.update(dt, T || d < 5 ? camera.position : null);

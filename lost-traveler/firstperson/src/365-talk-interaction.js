@@ -158,9 +158,13 @@ function talkShow(line, after) {
   const startTyping = ms => {
     if (talking !== T || T.line !== line || T.done || T.typing) return;
     clearTimeout(T.waitVoice);
+    // the clock is the voice itself (voicePos, 364-voice.js), so the text can never run ahead of the sound
     const span = ms ? ms * .92 : total * 38 * uiTextMul(), t0 = performance.now();
+    let pos = 0;
     T.typing = setInterval(() => {
-      const f = (performance.now() - t0) / span * total;
+      const v = ms ? voicePos() : null;
+      pos = Math.max(pos, v !== null ? v : performance.now() - t0);
+      const f = pos / span * total;
       let k = 0, acc = 0; while (k < toks.length && acc + w[k] <= f) acc += w[k++];
       if (k !== n) { n = k; jp.innerHTML = talkRuby(toks.slice(0, n)); }
       if (n >= toks.length) talkFinish();
@@ -171,6 +175,15 @@ function talkShow(line, after) {
     T.waitVoice = setTimeout(() => startTyping(null), 4000);  // the voice never came: type anyway
     speak(line.jp, S.who, undefined, startTyping);
   } else startTyping(null);
+  talkPrefetch(line, after);
+}
+// fetch the voice of the lines that can come next (after this one, or after each reply), so they start without a wait
+function talkPrefetch(line, after) {
+  const T = talking, L = T.script.lines, ids = [];
+  if (after !== undefined) ids.push(after);
+  else if (line.choices) line.choices.forEach(c => ids.push(c.next !== undefined ? c.next : T.i + 1));
+  else if (!line.end) ids.push(line.next !== undefined ? line.next : T.i + 1);
+  ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') === 'npc') voicePrefetch(n.jp, T.script.who); });
 }
 function talkFinish() {
   const T = talking; if (!T || T.done) return;

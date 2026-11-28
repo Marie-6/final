@@ -56,31 +56,46 @@ function sayBuiltIn(text, rate = 1, who, onStart) {
     speechSynthesis.speak(u);
   } catch (e) { onStart && onStart(null); }
 }
-async function sayInworld(text, voiceId, req, rate, onStart) {
+// fetch a line's audio once (the same request is shared while it's on its way)
+function voiceFetch(text, voiceId, rate) {
   const key = voiceId + '|' + rate + '|' + text;
-  let url = voiceCache.get(key);
-  if (!url) {
-    const r = await fetch('https://api.inworld.ai/tts/v1/voice', {
+  let p = voiceCache.get(key);
+  if (!p) {
+    p = fetch('https://api.inworld.ai/tts/v1/voice', {
       method: 'POST',
       headers: { 'Authorization': 'Basic ' + voiceKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voiceId, modelId: INWORLD_MODEL, audioConfig: { audioEncoding: 'MP3', speakingRate: rate } }),
+    }).then(async r => {
+      if (!r.ok) throw new Error('Inworld ' + r.status);
+      return 'data:audio/mpeg;base64,' + (await r.json()).audioContent;
     });
-    if (!r.ok) throw new Error('Inworld ' + r.status);
-    url = 'data:audio/mpeg;base64,' + (await r.json()).audioContent;
-    voiceCache.set(key, url);
+    p.catch(() => voiceCache.delete(key));
+    voiceCache.set(key, p);
   }
+  return p;
+}
+const voiceClean = text => String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+// download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
+function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
+  const clean = voiceClean(text);
+  if (voiceOn && voiceKey && VOICES[who] && clean.trim()) voiceFetch(clean, VOICES[who], rate).catch(() => {});
+}
+async function sayInworld(text, voiceId, req, rate, onStart) {
+  const url = await voiceFetch(text, voiceId, rate);
   if (req !== voiceReq) return;   // something else started or stopped speech meanwhile
   voiceAudio = voiceEl; voiceEl.src = url;
   await voiceEl.play();
   if (onStart && req === voiceReq) onStart(isFinite(voiceEl.duration) ? voiceEl.duration * 1000 : null);
 }
+// how far into the line the voice really is (ms), read from the audio itself; null when no recorded voice is playing
+const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
 function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
   stopVoice();
-  const clean = String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+  const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = VOICES[who];
   if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
