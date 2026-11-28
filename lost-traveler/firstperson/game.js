@@ -5923,14 +5923,15 @@ function talkMicListen(retry) {
   rec.onresult = e => {
     const alts = [...e.results[0]].map(a => a.transcript), k = talkMicMatch(alts, talking.line.choices);
     if (k < 0) return talkMicSay('again', alts[0]);
-    // you've already said it out loud: the reply turns green and the other person answers (your line isn't typed out again)
+    // you've already said it out loud: the reply turns green and the other person answers (your line is never typed out again)
     // its ticket is stamped きこえた (green, or pink for a gentle miss); speaking earns 自信 +1 (327-hud.js)
     rec.onend = null; talkRec = null; talkMicSay('heard');
     const c = talking.line.choices[k], T = talking;
     T.picked = true; talkMark(k, c.miss ? 'miss' : 'ok');
     const btn = talkQ(`.ch .rp[data-k="${k}"]`); if (btn) btn.classList.add('heard');
     confidenceAdd(1); if (c.reward) stampReward(c.reward);   // 3685-stamp-reward.js
-    setTimeout(() => { if (talking !== T || !talkChoicesUp()) return; c.next !== undefined ? (T.picked = false, talkGo(c.next)) : talkChoose(k, true); }, 900);
+    // a spoken reply never comes back as text: skip the あなた line and go straight to the other person's answer
+    setTimeout(() => { if (talking !== T || !talkChoicesUp()) return; T.picked = false; talkGo(c.next !== undefined ? c.next : T.line.next !== undefined ? T.line.next : T.i + 1); }, 900);
   };
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
