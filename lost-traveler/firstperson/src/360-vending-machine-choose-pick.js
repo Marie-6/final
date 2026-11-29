@@ -39,6 +39,7 @@ function buyDrink(m, it) {
   const yaw = m.g.rotation.y; dm.rotation.set(Math.PI / 2, 0, 0); dm.rotation.order = 'YXZ'; dm.rotation.y = yaw + Math.PI / 2;
   toast(`¥${d.price} … <b>ガコン！</b>`, 1400);
   sfxBuy();   // 3690-sound-effects.js
+  diaryNote('drink', it.id);   // 3406-diary-log.js
   playAnim(2.0, k => {
     const f = seg(k, .15, .4);                                          // it drops into the tray and settles
     dm.visible = k > .15;

@@ -118,6 +118,7 @@ function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
   if (done) toast(lessonT('after'), 3200), goalReach(2);   // 329-goal-sign.js: next stop, the café
+  if (done) diaryNote('class');   // 3406-diary-log.js
 }
 function lessonRender() {
   const c = LESSON1[lessonStep];
