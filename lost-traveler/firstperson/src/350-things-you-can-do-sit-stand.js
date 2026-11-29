@@ -16,11 +16,13 @@ const seatBtn = document.getElementById('seat');
 const angleTo = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));      // b, unwrapped to be near a
 const onSitHooks = [];   // f(seat), called once you've sat down (e.g. 362-class-begins.js)
 function sitDown(s) {
+  sfxSit(s);   // 3690-sound-effects.js
   seated = { seat: s, from: player.pos.clone() };
   setTimeout(() => { if (seated && seated.seat === s) onSitHooks.forEach(f => f(s)); }, 550);
   seatAnim = { t: 0, a: player.pos.clone(), b: new THREE.Vector3(s.x, 0, s.z), ya: eyeY, yb: s.eye, yawA: player.yaw, yawB: angleTo(player.yaw, s.yaw), pA: player.pitch, pB: -.08 };
 }
 function standUp() {
+  sfxStand(seated && seated.seat);
   seatAnim = { t: 0, a: player.pos.clone(), b: seated.from.clone(), ya: eyeY, yb: 1.62, yawA: player.yaw, yawB: player.yaw, pA: player.pitch, pB: player.pitch };
   seated = null;
 }
@@ -28,6 +30,7 @@ function standUp() {
 function playAnim(dur, step, end) { actAnim = { t: 0, dur, step, end }; }
 function pourWater() {
   const W = water, g = W.glass, p = W.pitcher, spot = W.spot, home = W.home, gh = W.glassHome;
+  sfxPour();
   const pourAt = new THREE.Vector3(spot.x, spot.y + .165, spot.z - .3);
   const lerp = (a, b, k) => a + (b - a) * k, ss = k => k * k * (3 - 2 * k), seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
   playAnim(3.0, k => {
@@ -55,6 +58,7 @@ function holdGlass() {
 }
 function drink() {
   const H = holding; if (!H) return;
+  sfxDrink(!!H.drink);   // a can or bottle opens first
   playAnim(1.6, k => {
     const up = Math.min(1, k / .3), down = Math.max(0, (k - .8) / .2);
     H.g.position.set(.2 - up * .2, -.2 + up * .12 - down * .3, -.45 + up * .18);

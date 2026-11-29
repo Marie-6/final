@@ -4,7 +4,7 @@ let vendOpen = null, toastTimer = 0;
 const rubyHTML = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
 function toast(html, ms = 1800) { toastEl.innerHTML = html; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.style.display = 'none', ms); }
 function openVend(m) {
-  vendOpen = m; if (locked()) document.exitPointerLock();
+  vendOpen = m; sfxVendOpen(); if (locked()) document.exitPointerLock();
   const en = lang === 'en', seen = new Set(), items = [];
   for (const row of m.th.lineup) for (const it of row) { const k = it.id + it.hot; if (!seen.has(k)) { seen.add(k); items.push(it); } }
   m.items = items.slice(0, 9 * 2);
@@ -38,6 +38,7 @@ function buyDrink(m, it) {
   const ss = k => k * k * (3 - 2 * k), seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
   const yaw = m.g.rotation.y; dm.rotation.set(Math.PI / 2, 0, 0); dm.rotation.order = 'YXZ'; dm.rotation.y = yaw + Math.PI / 2;
   toast(`¥${d.price} … <b>ガコン！</b>`, 1400);
+  sfxBuy();   // 3690-sound-effects.js
   playAnim(2.0, k => {
     const f = seg(k, .15, .4);                                          // it drops into the tray and settles
     dm.visible = k > .15;

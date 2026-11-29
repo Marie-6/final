@@ -5,7 +5,7 @@ VERBS.yobu = { r: [['呼', 'よ'], ['び', ''], ['鈴', 'りん'], ['を', ''], 
 const TANAKA_DAY1 = {
   who: 'tanaka', name: '田中先生', again: 'again',
   lines: [
-    { by: 'narr', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
+    { by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
     { jp: 'はーい！', ro: 'Hāi!', en: 'Coming!', zh: '来了！', face: 'surprised' },
     { jp: 'こんにちは。{日本語|にほんご}{学校|がっこう}へ ようこそ。', ro: 'Konnichiwa. Nihongo gakkō e yōkoso.', en: 'Hello. Welcome to the Japanese school.', zh: '你好。欢迎来到日语学校。', face: 'smile' },
     { jp: 'はじめまして。{田中|たなか}です。', ro: 'Hajimemashite. Tanaka desu.', en: "Nice to meet you. I'm Tanaka.", zh: '初次见面。我是田中。', introduce: true, act: 'bow' },
@@ -21,7 +21,7 @@ const TANAKA_DAY1 = {
     { id: 'good', jp: '%NAME%さんですね。よろしく おねがいします！', ro: '%RO%-san desu ne. Yoroshiku onegaishimasu!', en: "%RO%-san, right? Nice to meet you too!", zh: '是%RO%同学吧。请多关照！', face: 'smile', act: 'bow' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
     { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 1 },
-    { id: 'again', by: 'narr', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
+    { id: 'again', by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
