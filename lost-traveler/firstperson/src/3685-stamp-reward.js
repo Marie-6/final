@@ -47,7 +47,7 @@ function stampReward(r) {
   stampEl.querySelector('.nt').innerHTML = (lang === 'en' ? 'used in real life' : '在真实生活中用上了') + ' · <ruby>手帳<rt>てちょう</rt></ruby> +1';
   stampEl.classList.remove('on', 'out'); void stampEl.offsetWidth; stampEl.classList.add('on');
   stampPon();
-  notebook.add(r.ro); hudWords(notebook.size);
+  notebookSave({ kind: 'phrase', jp: r.jp, ro: r.ro, en: r.en, zh: r.zh, place: r.place });   // 3405-notebook-panel.js
   setTimeout(() => confidenceAdd(2), 350);
   clearTimeout(stampTimer);
   stampTimer = setTimeout(() => { stampEl.classList.add('out'); setTimeout(() => stampEl.classList.remove('on', 'out'), 400); }, 2600);

@@ -4767,10 +4767,16 @@ kbd{font:700 12px/1.6 var(--font);background:#fff;color:#1D2B4A;border-radius:5p
 .ibtn svg{display:block}
 .hint{position:fixed;z-index:31;background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:12px;box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--sky);padding:8px 14px 8px 18px;font:700 14px var(--font);pointer-events:none}
 .hint rt{color:var(--sun)}
-.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}`;
+.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}
+.bl{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2}
+.bl small{font:700 10.5px var(--font);letter-spacing:.03em;color:inherit;opacity:.72;margin-top:1px}
+.bl i{font-style:normal}
+body:not(.zh) .bl .zh,body.zh .bl .en{display:none}`;
   document.head.appendChild(st);
 })();
 // <ruby> from [['漢字','かんじ'], ['です','']] pairs (kana never get furigana)
+// a button label: Japanese with a small translation under it, EN or 中文 by body.zh (340); 328's translation switch hides it (.tr)
+const uiBtnLabel = (jp, en, zh) => `<span class="bl"><span>${jp}</span><small class="tr"><i class="en">${en}</i><i class="zh">${zh}</i></small></span>`;
 const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
 // small line icons, drawn like the pictograms on the street's signs
 function uiIcon(name, color = '#fff', size = 18) {
@@ -4852,7 +4858,7 @@ function confidenceAdd(n) {
   confidence += add; hudPaint(add); hudPop('.cf', `<ruby>自信<rt>じしん</rt></ruby> +${add}`, 'up');
 }
 function hudWords(n) { hudWordCount = n; hudPaint(); }
-hudEl.querySelector('.nb').addEventListener('click', () => toast(`<ruby>手帳<rt>てちょう</rt></ruby> · ${hudWordCount} ${lang === 'en' ? 'words saved' : '个词'}`, 1800));
+hudEl.querySelector('.nb').addEventListener('click', () => notebookOpen());   // the panel is in 3405-notebook-panel.js
 hudEl.querySelector('.gear').addEventListener('click', () => settingsOpen());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n' && !e.repeat && !talking && lessonStep < 0) hudEl.querySelector('.nb').click(); });
 hudPaint();
@@ -5061,7 +5067,7 @@ const passportEl = (() => {
 <div class="spot"><span class="sh">ここに<br>スタンプ<small data-t="here"></small></span><div class="stamp"><small>MINATO</small><big>みなと</big>入国 · 1日目<small>${issued}</small></div></div>
 <div class="say"></div>
 </div>
-<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>しゅっぱつ ▶</button></div>
+<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>${uiBtnLabel('しゅっぱつ ▶', "Let's go", '出发')}</button></div>
 </div>
 </div>`;
   document.body.appendChild(el);
@@ -5257,7 +5263,7 @@ setEl.addEventListener('click', e => {
 addEventListener('keydown', e => {
   if (setEl.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') settingsClose(); return; }
   if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
-  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block') settingsOpen();
+  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
 }, true);
 addEventListener('keyup', e => { if (e.key === 'Tab') document.body.classList.remove('peek'); });
 addEventListener('blur', () => document.body.classList.remove('peek'));
@@ -5410,6 +5416,12 @@ const TOUR_STEPS = [
     zh: { h: '钱（日元）', p: '你一开始有 2,000 日元。买东西（比如咖啡）会花掉。省着点用！' } },
   { at: '#hud .cf', title: '<ruby>自信<rt>じしん</rt></ruby>', en: { h: 'Confidence', p: 'A petal fills each time you finish a conversation or say Japanese out loud. It never goes down, so mistakes are OK!' },
     zh: { h: '自信', p: '每完成一次对话、或开口说日语，就多一片花瓣。它不会减少，所以别怕说错！' } },
+  { at: '#hud .nb', title: '<ruby>手帳<rt>てちょう</rt></ruby>', en: { h: 'Your notebook', p: 'Words you save from signs and phrases you use in real conversations go here. The number shows how many you have. Press <kbd>N</kbd> to check.' },
+    zh: { h: '你的手帐', p: '从招牌上存下的词、在对话里真正用上的句子都会记在这里，数字是总数。按 <kbd>N</kbd> 查看。' },
+    touch: { en: 'Words you save from signs and phrases you use in real conversations go here. The number shows how many you have.', zh: '从招牌上存下的词、在对话里真正用上的句子都会记在这里，数字是总数。' } },
+  { at: '#hud .gear', title: '<ruby>設定<rt>せってい</rt></ruby>', en: { h: 'Settings', p: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day. <kbd>Esc</kbd> opens it too.' },
+    zh: { h: '设置', p: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。按 <kbd>Esc</kbd> 也能打开。' },
+    touch: { en: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day.', zh: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。' } },
   { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'Start with the first mission: follow the arrow to the school.' },
     zh: { h: '准备好了', p: '从第一个任务开始吧：跟着箭头去学校。' }, last: true },
 ];
@@ -5558,7 +5570,7 @@ function tapAt(x, y) {
   const hit = ray.intersectObjects(tappables, false)[0];
   // a click only reads signs; sitting, standing up and actions are on E or the on-screen button
   if (!hit || hit.distance > 35) { card.style.display = 'none'; return; }
-  shown = hit.object.userData.info; showCard();
+  shown = hit.object.userData.info; card.classList.remove('just'); showCard();
   speak(shown.ruby.map(([k]) => k).join(''), 'narr');   // 364-voice.js: the narrator reads the sign aloud
   if (locked()) document.exitPointerLock();
 }
@@ -5571,13 +5583,142 @@ function showCard() {
   card.style.display = 'block';
 }
 document.getElementById('closeBtn').onclick = () => card.style.display = 'none';
-document.getElementById('saveBtn').onclick = () => { notebook.add(shown.ro); hudWords(notebook.size); showCard(); };
+document.getElementById('saveBtn').onclick = () => { card.classList.add('just'); notebookSave({ ...shown, kind: 'sign' }); showCard(); };   // 3405-notebook-panel.js
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
-  lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
+  lang = b.dataset.l; document.body.classList.toggle('zh', lang === 'zh'); document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
 });
 document.querySelectorAll('#tod button').forEach(b => b.onclick = () => setTime(b.dataset.t));
 addEventListener('keydown', e => { if (e.key === 'Escape') card.style.display = 'none'; });
 
+//@src 3405-notebook-panel.js
+// ---------------------------------------------------------------- 手帳 notebook: an open booklet like the passport (3275)
+// Left page: 駅スタンプ for phrases used in real life (new ones slam in). Right page: sign words taped in as 切符.
+// Tap a stamp or ticket to hear it. Opens from the book in the HUD (327-hud.js) or N; Esc, N, とじる or a click outside closes it.
+// notebookSave(item) is the one way in:
+//   signs   (340-reading-signs.js): { kind: 'sign', ruby: [['漢字','かんじ'],…], ro, en, zh }
+//   phrases (3685-stamp-reward.js): { kind: 'phrase', jp: '<ruby>…</ruby>', ro, en, zh, place }
+// `notebook` (340) stays the Set of romaji the sign card checks; NB_ITEMS keeps the full entries, newest last.
+// Like 円 and 自信, it lasts for this visit only (not saved in localStorage).
+const NB_ITEMS = new Map();
+function notebookSave(it) {
+  if (!it || !it.ro) return;
+  notebook.add(it.ro);
+  if (!NB_ITEMS.has(it.ro)) NB_ITEMS.set(it.ro, it);
+  hudWords(notebook.size);
+  if (nbkEl.classList.contains('on')) notebookPaint();
+}
+const nbkEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#nbk{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:radial-gradient(rgba(10,16,30,.3),rgba(10,16,30,.68));font-family:var(--font);perspective:1600px}
+#nbk.on{display:grid}
+#nbk .book{--ink:#1D2B4A;--pg:#F3EEDF;--red:#C8372F;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(860px,100%);max-height:calc(100vh - 24px);padding:10px;border-radius:16px;background:linear-gradient(135deg,#24345A,#16213C);box-shadow:0 30px 60px rgba(5,10,20,.55),inset 0 0 0 2px rgba(255,201,60,.35);animation:ppIn .45s cubic-bezier(.2,.9,.3,1)}
+#nbk .book::after{content:'';position:absolute;left:50%;top:10px;bottom:10px;width:2px;margin-left:-1px;background:rgba(29,43,74,.25);pointer-events:none}
+#nbk .rib{position:absolute;top:-6px;right:58px;width:22px;height:64px;background:var(--hanko);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 2px 4px rgba(0,0,0,.3);z-index:2;pointer-events:none}
+#nbk .pg{position:relative;display:flex;flex-direction:column;min-height:420px;padding:20px 22px 16px;background:var(--pg);color:var(--ink);overflow:auto;
+  background-image:repeating-linear-gradient(transparent 0 31px,rgba(110,198,240,.16) 31px 32px)}
+#nbk .pg.l{border-radius:8px 2px 2px 8px;box-shadow:inset -18px 0 22px -14px rgba(29,43,74,.35)}
+#nbk .pg.r{border-radius:2px 8px 8px 2px;box-shadow:inset 18px 0 22px -14px rgba(29,43,74,.35);transform-origin:left center;animation:ppOpen .7s .15s cubic-bezier(.3,.8,.3,1) both}
+#nbk .top{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:14px;border-bottom:1.5px solid rgba(29,43,74,.18);font:900 11px var(--font);letter-spacing:.16em;color:var(--brown)}
+#nbk .top b{font:900 18px var(--font);letter-spacing:.08em;color:var(--ink)}
+#nbk .top b rt{font-size:8px;color:var(--brown)}
+#nbk .top .seal{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--pg),0 0 0 3.5px var(--sun)}
+#nbk .top .no{margin-left:auto;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--red)}
+#nbk .stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;justify-items:center}
+#nbk .st{position:relative;width:118px;height:118px;display:grid;place-items:center;align-content:center;border-radius:50%;text-align:center;padding:0 10px;box-sizing:border-box}
+#nbk .st.got{border:4px double var(--red);color:var(--red);transform:rotate(var(--r,-10deg));mix-blend-mode:multiply;cursor:pointer;background:radial-gradient(rgba(200,55,47,.06),transparent 70%);transition:transform .15s}
+#nbk .st.got:hover{transform:rotate(var(--r,-10deg)) scale(1.06)}
+#nbk .st.got.new{animation:nbStamp .35s cubic-bezier(.5,0,.7,1.4) backwards}
+@keyframes nbStamp{0%{opacity:0;transform:rotate(var(--r,-10deg)) scale(2.4)}70%{opacity:1;transform:rotate(var(--r,-10deg)) scale(.94)}}
+#nbk .st em{font:900 9px var(--font);font-style:normal;letter-spacing:.14em}
+#nbk .st b{font:900 15px/1.3 var(--font);margin:2px 0}
+#nbk .st b rt{font-size:6px;color:var(--red)}
+#nbk .st small{font:700 7.5px var(--font);letter-spacing:.14em}
+#nbk .st.empty{border:2.5px dotted rgba(200,55,47,.3);color:rgba(200,55,47,.4);font:900 22px var(--font)}
+#nbk .st.empty small{display:block;font:700 8px var(--font);letter-spacing:.14em}
+#nbk .pick{margin-top:auto;padding-top:14px;min-height:62px}
+#nbk .say{padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 1.5px rgba(29,43,74,.12)}
+#nbk .say b{display:block;font:900 17px var(--font);line-height:1.8}
+#nbk .say b rt{font-size:8px;color:var(--brown)}
+#nbk .say .ro{display:block;font:600 12px var(--font);color:#6E7A93}
+#nbk .say .tr{display:block;font:500 13px var(--font);color:var(--ink)}
+#nbk .say small.k{display:flex;align-items:center;gap:6px;font:700 10px var(--font);letter-spacing:.08em;color:#6E7A93}
+#nbk .tip{margin:0;font:500 12px/1.6 var(--font);color:#5A6782}
+#nbk .tickets{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;align-content:start}
+#nbk .tkt{position:relative;padding:12px 12px 10px 16px;text-align:left;border:0;background:none;color:var(--ink);cursor:pointer;--n:7px;transform:rotate(var(--r,0deg));transition:transform .15s}
+#nbk .tkt:hover{transform:rotate(var(--r,0deg)) translateY(-2px)}
+#nbk .tkt::before{content:'';position:absolute;left:50%;top:-7px;width:44px;height:14px;margin-left:-22px;background:var(--tape,rgba(244,169,190,.75));transform:rotate(-4deg);z-index:1;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+#nbk .tkt > *:not(.tk){display:block}
+#nbk .tkt b{font:900 18px var(--font);line-height:1.9}
+#nbk .tkt b rt{font-size:8px;color:var(--brown)}
+#nbk .tkt .ro{font:600 11px var(--font);color:#6E7A93}
+#nbk .tkt .tr{font:500 12px var(--font);color:var(--ink)}
+#nbk .tkt.blank{cursor:default;color:rgba(29,43,74,.35);border:2px dashed rgba(29,43,74,.2);border-radius:12px;text-align:center;font:700 12px/1.6 var(--font)}
+#nbk .tkt.blank::before{opacity:.5}
+#nbk .ft{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:14px;font:700 11px var(--font);color:#6E7A93}
+#nbk .ft kbd{box-shadow:0 2px 0 rgba(29,43,74,.25);background:#fff}
+#nbk .ft .btn{margin-left:auto}
+@media (max-width:680px){#nbk .book{grid-template-columns:1fr;overflow:auto}#nbk .book::after,#nbk .rib{display:none}#nbk .pg{min-height:0;border-radius:8px!important;box-shadow:none!important}#nbk .pg.r{margin-top:6px;animation:none}#nbk .st{width:92px;height:92px}#nbk .st b{font-size:12px}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'nbk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Notebook');
+  el.innerHTML = `<div class="book"><span class="rib"></span>
+<div class="pg l"><div class="top"><span class="seal">${uiIcon('bell', '#FFC93C', 15)}</span><div><b><ruby>駅<rt>えき</rt></ruby>スタンプ</b><br><span class="lt"></span></div><span class="no sn"></span></div>
+<div class="stamps"></div><div class="pick"></div></div>
+<div class="pg r"><div class="top"><span class="seal">${uiIcon('book', '#FFC93C', 15)}</span><div><b>ことば</b><br><span class="rt2"></span></div><span class="no wn"></span></div>
+<div class="tickets"></div>
+<div class="ft"><span class="kh"></span><button type="button" class="btn ticket x"><span class="tk"></span><span class="lb"></span></button></div></div>
+</div>`;
+  document.body.appendChild(el);
+  return el;
+})();
+let nbkPick = null, nbkSeen = 0;   // the stamp shown under the grid; how many stamps the last open showed (new ones slam in)
+const NB_TILT = [-10, 7, -4, 9, -13, 4], NB_TAPE = ['rgba(244,169,190,.75)', 'rgba(110,198,240,.6)', 'rgba(255,201,60,.65)', 'rgba(125,184,58,.55)'];
+const nbkText = jp => jp.replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]+>/g, '');
+function nbkSay(it) { speak(it.kind === 'phrase' ? nbkText(it.jp) : it.ruby.map(([k]) => k).join(''), 'narr'); }
+function notebookPaint() {
+  const en = lang === 'en', all = [...NB_ITEMS.values()];
+  const phrases = all.filter(i => i.kind === 'phrase'), signs = all.filter(i => i.kind !== 'phrase').reverse();
+  const q = c => nbkEl.querySelector(c), lines = i => (en ? `<span class="ro">${i.ro}</span>` : '') + `<span class="tr">${en ? i.en : i.zh}</span>`;
+  q('.lt').textContent = en ? 'PHRASES USED IN REAL LIFE' : '真实生活中用上的句子';
+  q('.rt2').textContent = en ? 'WORDS FROM SIGNS' : '招牌上的词';
+  q('.sn').textContent = `× ${phrases.length}`;
+  q('.wn').textContent = `× ${signs.length}`;
+  // stamps: in the order you earned them, then empty spots still to collect
+  const slots = Math.max(6, Math.ceil((phrases.length + 1) / 3) * 3);
+  q('.stamps').innerHTML = phrases.map((p, i) => `<button type="button" class="st got${i >= nbkSeen ? ' new' : ''}" data-ro="${p.ro}" style="--r:${NB_TILT[i % 6]}deg;animation-delay:${.5 + (i - nbkSeen) * .15}s"><em>${p.place || 'みなと'}</em><b>${p.jp}</b><small>MINATO</small></button>`).join('')
+    + Array.from({ length: slots - phrases.length }, () => `<span class="st empty">?<small>${en ? 'NOT YET' : '还没有'}</small></span>`).join('');
+  nbkSeen = phrases.length;
+  const p = phrases.find(x => x.ro === nbkPick) || phrases[phrases.length - 1];
+  q('.pick').innerHTML = p
+    ? `<div class="say"><small class="k">${uiIcon('speaker', '#6E7A93', 13)}${en ? 'Tap a stamp to hear it' : '点印章听发音'}</small><b>${p.jp}</b>${lines(p)}</div>`
+    : `<p class="tip">${en ? 'Say or choose the right phrase in a real conversation, like ordering a coffee at the café, and its station stamp is pressed here.' : '在真实对话里说出或选对句子（比如在咖啡店点咖啡），这里就会盖上一个车站印章。'}</p>`;
+  // words: tickets taped in, newest first
+  q('.tickets').innerHTML = signs.length
+    ? signs.map((w, i) => `<button type="button" class="tkt ticket" data-ro="${w.ro}" style="--r:${(i % 2 ? 1.2 : -1.2)}deg;--tape:${NB_TAPE[i % 4]}"><span class="tk"></span><b>${paperRuby(w.ruby)}</b>${lines(w)}</button>`).join('')
+    : `<span class="tkt blank">${en ? 'Click a sign to read it,<br>then press <b>手帳に はる</b>' : '点招牌读一读，<br>再按 <b>手帳に はる</b>'}</span><span class="tkt blank">${en ? 'and it sticks here' : '就会贴在这里'}</span>`;
+  q('.kh').innerHTML = en ? 'Tap anything to hear it · <kbd>N</kbd>' : '点一下听发音 · <kbd>N</kbd>';
+  q('.x .lb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
+}
+function notebookOpen() {
+  if (typeof settingsClose === 'function') settingsClose();
+  if (locked()) document.exitPointerLock();
+  keys.clear(); notebookPaint(); nbkEl.classList.add('on');
+  nbkEl.querySelector('.pass').scrollTop = 0;
+}
+function notebookClose() { nbkEl.classList.remove('on'); }
+nbkEl.addEventListener('click', e => {
+  if (e.target === nbkEl || e.target.closest('.x')) return notebookClose();
+  const b = e.target.closest('[data-ro]'), it = b && NB_ITEMS.get(b.dataset.ro);
+  if (!it) return;
+  nbkSay(it);
+  if (it.kind === 'phrase') { nbkPick = it.ro; notebookPaint(); }
+});
+// while open, keys stay here (Tab still peeks at hidden translations; 328 also skips Esc→settings while this is open)
+addEventListener('keydown', e => {
+  if (!nbkEl.classList.contains('on') || e.key === 'Tab') return;
+  e.stopImmediatePropagation();
+  if (!e.repeat && (e.key === 'Escape' || e.key.toLowerCase() === 'n')) notebookClose();
+}, true);
 //@src 350-things-you-can-do-sit-stand.js
 // ---------------------------------------------------------------- things you can do: sit, stand, pour, drink, open, flush, wash
 // each verb is shown with its reading, so the prompt itself teaches the word
@@ -6109,7 +6250,7 @@ const talkEl = (() => {
   el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
     + '<div class="dlg"><div class="plate"><b class="nm"></b><span class="role"></span></div>'
     + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
-    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
+    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>${uiBtnLabel('つぎへ ▼', 'Next', '下一步')} <kbd>Space</kbd></button></div></div></div>`
     + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
   document.body.appendChild(el);
   return el;
@@ -6562,7 +6703,7 @@ function stampReward(r) {
   stampEl.querySelector('.nt').innerHTML = (lang === 'en' ? 'used in real life' : '在真实生活中用上了') + ' · <ruby>手帳<rt>てちょう</rt></ruby> +1';
   stampEl.classList.remove('on', 'out'); void stampEl.offsetWidth; stampEl.classList.add('on');
   stampPon();
-  notebook.add(r.ro); hudWords(notebook.size);
+  notebookSave({ kind: 'phrase', jp: r.jp, ro: r.ro, en: r.en, zh: r.zh, place: r.place });   // 3405-notebook-panel.js
   setTimeout(() => confidenceAdd(2), 350);
   clearTimeout(stampTimer);
   stampTimer = setTimeout(() => { stampEl.classList.add('out'); setTimeout(() => stampEl.classList.remove('on', 'out'), 400); }, 2600);

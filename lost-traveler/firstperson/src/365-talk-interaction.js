@@ -77,7 +77,7 @@ const talkEl = (() => {
   el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
     + '<div class="dlg"><div class="plate"><b class="nm"></b><span class="role"></span></div>'
     + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
-    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
+    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>${uiBtnLabel('つぎへ ▼', 'Next', '下一步')} <kbd>Space</kbd></button></div></div></div>`
     + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
   document.body.appendChild(el);
   return el;

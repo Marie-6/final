@@ -58,7 +58,7 @@ function confidenceAdd(n) {
   confidence += add; hudPaint(add); hudPop('.cf', `<ruby>自信<rt>じしん</rt></ruby> +${add}`, 'up');
 }
 function hudWords(n) { hudWordCount = n; hudPaint(); }
-hudEl.querySelector('.nb').addEventListener('click', () => toast(`<ruby>手帳<rt>てちょう</rt></ruby> · ${hudWordCount} ${lang === 'en' ? 'words saved' : '个词'}`, 1800));
+hudEl.querySelector('.nb').addEventListener('click', () => notebookOpen());   // the panel is in 3405-notebook-panel.js
 hudEl.querySelector('.gear').addEventListener('click', () => settingsOpen());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n' && !e.repeat && !talking && lessonStep < 0) hudEl.querySelector('.nb').click(); });
 hudPaint();

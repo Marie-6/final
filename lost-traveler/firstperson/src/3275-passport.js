@@ -202,7 +202,7 @@ const passportEl = (() => {
 <div class="spot"><span class="sh">ここに<br>スタンプ<small data-t="here"></small></span><div class="stamp"><small>MINATO</small><big>みなと</big>入国 · 1日目<small>${issued}</small></div></div>
 <div class="say"></div>
 </div>
-<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>しゅっぱつ ▶</button></div>
+<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>${uiBtnLabel('しゅっぱつ ▶', "Let's go", '出发')}</button></div>
 </div>
 </div>`;
   document.body.appendChild(el);
