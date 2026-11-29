@@ -2,7 +2,7 @@
 // Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
-const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Jason' };   // Inworld voice IDs per speaker
+const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Hina' };   // Inworld voice IDs per speaker (the narrator is Japanese too: Hina, a calm, clear reader)
 const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): the narrator reads slowly
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
@@ -74,7 +74,9 @@ function voiceFetch(text, voiceId, rate) {
   }
   return p;
 }
-const voiceClean = text => String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+// {漢字|かな} → the kanji, except words with numbers or letters ({2|に}, {300|さんびゃく}) and the counter right after one
+// ({分|ふん}, {円|えん}): those go as kana, so a number is never read in English and 2分 is にふん
+const voiceClean = text => { let num = false; return String(text).replace(/\{([^|}]+)\|([^}]+)\}/g, (m, k, r) => { const n = /[0-9０-９A-Za-z]/.test(k), kana = n || num; num = n; return kana ? r : k; }).replace(/[〜~♪]/g, ''); };
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
 function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
   const clean = voiceClean(text);

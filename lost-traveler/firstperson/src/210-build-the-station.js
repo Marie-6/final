@@ -232,7 +232,7 @@ function buildStation() {
   // hanging signs: the departure board in front of the stairs, 1番線, a clock, and the yellow line notice on a column
   for (const dz of [-.3, .3]) blk(15.1 + dz * 3 - .02, 15.1 + dz * 3 + .02, PL + 3.09, rY - .3, -75.22, -75.18, steel, false);
   sign({ tex: T.board, w: 2.6, h: .68, double: true, frameColor: '#2B2D33', day: .9, night: 1.4 }, 15.1, PL + 2.75, -75.2, Math.PI, hint.hassha, G);
-  for (const x of [21, 51]) { blk(x - .02, x + .02, PL + 2.85, rY - .3, -76.32, -76.28, steel, false); sign({ lines: [{ t: '1番線', size: .5 }, { t: 'さくらまち方面', size: .26 }], top: .38, gap: .44, w: 1.3, h: .6, bg: '#1D2B4A', fg: '#FFFFFF', stripe: '#7DB83A', double: true, frameColor: '#C9CDD2' }, x, PL + 2.55, -76.3, Math.PI / 2, hint.bansen, G); }
+  for (const x of [21, 51]) { blk(x - .02, x + .02, PL + 2.85, rY - .3, -76.32, -76.28, steel, false); sign({ lines: [{ t: '1番線', size: .5 }, { t: 'さくらまち方面', size: .26 }], top: .38, gap: .44, w: 1.3, h: .6, bg: '#1D2B4A', fg: '#FFFFFF', stripe: '#7DB83A', double: true, frameColor: '#C9CDD2' }, x, PL + 2.55, -76.3, Math.PI / 2, hint.homen, G); }
   blk(26 - .02, 26 + .02, PL + 2.9, rY - .3, -76.02, -75.98, steel, false);
   sign({ tex: T.clock, w: .6, h: .6, frame: false, double: true, cutout: true, day: .3, night: .8 }, 26, PL + 2.6, -76.0, Math.PI / 2, hint.tokei, G);
   sign({ lines: [{ t: '黄色い線の', size: .2 }, { t: '内側で', size: .2 }, { t: 'お待ちください', size: .2 }], top: .32, gap: .22, w: .8, h: .62, bg: '#FFFFFF', fg: '#1D2B4A', stripe: '#F2C230', frame: false }, 41, PL + 1.7, -78.16, 0, hint.kiiro, G);

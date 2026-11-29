@@ -127,7 +127,7 @@ function lessonRender() {
   const body = lessonQ('.body'); body.textContent = '';
   const listenBtn = jp => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.textContent = '♪'; b.title = lessonT('listen');
-    b.onclick = () => speak(jp, 'narr');   // the narrator (Jason) reads lesson examples, slowly (364-voice.js)
+    b.onclick = () => speak(jp, 'narr');   // the narrator (Hina) reads lesson examples, slowly (364-voice.js)
     return b;
   };
   if (c.items) {
