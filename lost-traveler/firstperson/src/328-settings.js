@@ -94,7 +94,7 @@ function settingsPaint() {
   setEl.querySelectorAll('[data-t]').forEach(s => { if (s.tagName === 'SPAN') s.textContent = T[s.dataset.t] || ''; });
   setEl.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === 'mic' ? talkMicOn : !!UI_SET[b.dataset.k])));
   setEl.querySelectorAll('.seg[data-k] button').forEach(b => b.setAttribute('aria-pressed', String(UI_SET[b.parentNode.dataset.k] === b.dataset.v)));
-  setEl.querySelector('#setName').textContent = (playerName.kana || '—') + ' ✎';   // 3275-passport.js
+  setEl.querySelector('#setName').textContent = (playerName.kanji || playerName.kana || '—') + ' ✎';   // 3275-passport.js
   setEl.querySelectorAll('.ft button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
 }
 function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); setEl.classList.add('on'); }
@@ -113,7 +113,7 @@ setEl.addEventListener('click', e => {
 addEventListener('keydown', e => {
   if (setEl.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') settingsClose(); return; }
   if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
-  if (e.key === 'Escape' && !e.repeat && !locked() && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block') settingsOpen();
+  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block') settingsOpen();
 }, true);
 addEventListener('keyup', e => { if (e.key === 'Tab') document.body.classList.remove('peek'); });
 addEventListener('blur', () => document.body.classList.remove('peek'));
