@@ -2,7 +2,10 @@
 // Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
-const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Hina' };   // Inworld voice IDs per speaker (the narrator is Japanese too: Hina, a calm, clear reader)
+const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Jason' };   // Inworld voice IDs per speaker
+// the narrator's voice is picked in 設定 (328-settings.js): Jason (the original) or Hina (a Japanese voice)
+const NARR_VOICES = { jason: 'Jason', hina: 'Hina' };
+const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : VOICES[who];
 const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): the narrator reads slowly
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
@@ -80,7 +83,7 @@ const voiceClean = text => { let num = false; return String(text).replace(/\{([^
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
 function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
   const clean = voiceClean(text);
-  if (voiceOn && voiceKey && VOICES[who] && clean.trim()) voiceFetch(clean, VOICES[who], rate).catch(() => {});
+  if (voiceOn && voiceKey && voiceIdFor(who) && clean.trim()) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
 async function sayInworld(text, voiceId, req, rate, onStart) {
   const url = await voiceFetch(text, voiceId, rate);
@@ -101,7 +104,7 @@ function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart)
   stopVoice();
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
-  const voiceId = VOICES[who];
+  const voiceId = voiceIdFor(who);
   if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
   const req = voiceReq;
   sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq) sayBuiltIn(clean, rate, who, onStart); });

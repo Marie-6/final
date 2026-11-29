@@ -5185,7 +5185,7 @@ function playerFill(script) {
 // translation language (#lang, wired in 340-reading-signs.js) and time of day (#tod, wired in 280).
 // Opens from the gear in the HUD (327-hud.js) or Esc when nothing else is open. Saved in localStorage.
 // Holding Tab anywhere peeks at hidden translations (body.peek).
-const UI_SET_DEFAULT = { furi: true, romaji: true, trans: true, when: 'after', voice: 'normal', text: 'normal' };
+const UI_SET_DEFAULT = { furi: true, romaji: true, trans: true, when: 'after', voice: 'normal', text: 'normal', narr: 'jason' };
 const UI_SET = Object.assign({}, UI_SET_DEFAULT, (() => { try { return JSON.parse(localStorage.getItem('uiSet')) || {}; } catch (e) { return {}; } })());
 const UI_PRESETS = {
   hajimete: { furi: true, romaji: true, trans: true, when: 'after' },     // はじめて: all help
@@ -5254,6 +5254,7 @@ ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のことば', 'lang', '<div clas
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のタイミング', 'when', seg('when', [['now', 'すぐ'], ['after', '<ruby>声<rt>こえ</rt></ruby>のあと'], ['tab', 'Tab だけ']]))}
 <h4>こえ · VOICE &amp; MIC</h4>
 ${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role="switch" data-k="mic"></button>')}
+${row('ナレーションの <ruby>声<rt>こえ</rt></ruby>', 'narr', seg('narr', [['jason', 'Jason'], ['hina', 'Hina']]))}
 ${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
 ${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
 <h4>そのほか · OTHER</h4>
@@ -5267,9 +5268,9 @@ ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"
 })();
 const SET_TEXT = {
   en: { furi: 'Readings above kanji', romaji: 'Romaji under each line', trans: 'Translation', lang: 'Translation language', when: 'When the translation shows',
-    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
+    mic: 'Answer by speaking', narr: 'Narrator voice (signs, lessons, notebook)', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
   zh: { furi: '汉字上的读音', romaji: '每句下面的罗马字（仅英文）', trans: '翻译', lang: '翻译语言', when: '什么时候显示翻译',
-    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
+    mic: '用说话来回答', narr: '旁白的声音（标志、课程、手帐）', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
 };
 function settingsPaint() {
   const T = SET_TEXT[lang] || SET_TEXT.en;
@@ -5287,7 +5288,7 @@ setEl.addEventListener('click', e => {
   const s = e.target.closest('.sw');
   if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
-  if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; return uiSetSave(); }
+  if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; uiSetSave(); if (b.parentNode.dataset.k === 'narr') speak('みなとえき', 'narr'); return; }   // let you hear the narrator you picked
   const p = e.target.closest('.ft button');
   if (p) { Object.assign(UI_SET, UI_PRESETS[p.dataset.p]); return uiSetSave(); }
   if (e.target.closest('#lang button')) setTimeout(() => { settingsPaint(); goalPaint(); }, 0);   // lang itself changes in 340
@@ -6047,7 +6048,7 @@ function lessonRender() {
   const body = lessonQ('.body'); body.textContent = '';
   const listenBtn = jp => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.textContent = '♪'; b.title = lessonT('listen');
-    b.onclick = () => speak(jp, 'narr');   // the narrator (Hina) reads lesson examples, slowly (364-voice.js)
+    b.onclick = () => speak(jp, 'narr');   // the narrator (Jason or Hina, see 設定) reads lesson examples, slowly (364-voice.js)
     return b;
   };
   if (c.items) {
@@ -6116,7 +6117,10 @@ onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z <
 // Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
-const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Hina' };   // Inworld voice IDs per speaker (the narrator is Japanese too: Hina, a calm, clear reader)
+const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Jason' };   // Inworld voice IDs per speaker
+// the narrator's voice is picked in 設定 (328-settings.js): Jason (the original) or Hina (a Japanese voice)
+const NARR_VOICES = { jason: 'Jason', hina: 'Hina' };
+const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : VOICES[who];
 const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): the narrator reads slowly
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
@@ -6194,7 +6198,7 @@ const voiceClean = text => { let num = false; return String(text).replace(/\{([^
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
 function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
   const clean = voiceClean(text);
-  if (voiceOn && voiceKey && VOICES[who] && clean.trim()) voiceFetch(clean, VOICES[who], rate).catch(() => {});
+  if (voiceOn && voiceKey && voiceIdFor(who) && clean.trim()) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
 async function sayInworld(text, voiceId, req, rate, onStart) {
   const url = await voiceFetch(text, voiceId, rate);
@@ -6215,7 +6219,7 @@ function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart)
   stopVoice();
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
-  const voiceId = VOICES[who];
+  const voiceId = voiceIdFor(who);
   if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
   const req = voiceReq;
   sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq) sayBuiltIn(clean, rate, who, onStart); });
