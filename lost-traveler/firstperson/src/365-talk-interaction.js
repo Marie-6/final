@@ -17,6 +17,7 @@ const talkEl = (() => {
   st.textContent = `
 #talk{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--font);user-select:none;-webkit-user-select:none;--who:var(--pink);--hair:#2A2420;--face-bg:#6EC6F0}
 #talk[data-who="barista"]{--who:#2E8B7A;--hair:#3B2A20;--face-bg:var(--pink)}
+#talk[data-who="ekiin"]{--who:#7DB83A;--hair:#2A211C;--face-bg:#1D2B4A}
 #talk.on{display:block}
 #talk .bd{position:absolute;inset:0;background:rgba(12,18,34,.32);backdrop-filter:blur(7px) saturate(.75) brightness(.72);-webkit-backdrop-filter:blur(7px) saturate(.75) brightness(.72);opacity:0;transition:opacity .35s}
 #talk.show .bd{opacity:1}
@@ -104,7 +105,7 @@ const talkRuby = toks => toks.map(t => t.r ? `<ruby>${t.b}<rt>${t.r}</rt></ruby>
 // romaji (English track only) and translation as two lines; 328-settings.js hides them via .ro / .tr
 const talkEsc = s => String(s || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
 const talkSub = (o, tag = 'span') => (lang === 'en' && o.ro ? `<${tag} class="ro">${talkEsc(o.ro)}</${tag}>` : '') + `<${tag} class="tr">${talkEsc(lang === 'en' ? o.en : (o.zh || o.en))}</${tag}>`;
-const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' } };
+const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' }, ekiin: { en: 'station staff · みなと駅', zh: '站务员 · みなと駅' } };
 
 function startTalk(script) {
   if (talking) return;
@@ -150,7 +151,7 @@ function talkShow(line, after) {
   const toks = talkTokens(line.jp), jp = talkQ('.jp');
   let n = 0;
   clearInterval(T.typing);
-  T.line = line; T.after = after; T.done = false; T.hold = !!line.wait;   // wait: the line stays until talkRelease()
+  T.line = line; T.after = after; T.done = false; T.voiced = false; T.hold = !!line.wait;   // wait: the line stays until talkRelease()
   jp.innerHTML = '';
   T.finish = () => { clearTimeout(T.waitVoice); n = toks.length; jp.innerHTML = talkRuby(toks); };
   // the text types in step with the voice: each token weighs as much as its reading (漢字 → かんじ = 3),
@@ -160,7 +161,8 @@ function talkShow(line, after) {
     if (talking !== T || T.line !== line || T.done || T.typing) return;
     clearTimeout(T.waitVoice);
     // the clock is the voice itself (voicePos, 364-voice.js), so the text can never run ahead of the sound
-    const span = ms ? ms * .92 : total * 38 * uiTextMul(), t0 = performance.now();
+    const span = ms ? ms * .85 : total * 38 * uiTextMul(), t0 = performance.now();
+    T.voiced = !!ms;
     let pos = 0;
     T.typing = setInterval(() => {
       const v = ms ? voicePos() : null;
@@ -168,7 +170,7 @@ function talkShow(line, after) {
       const f = pos / span * total;
       let k = 0, acc = 0; while (k < toks.length && acc + w[k] <= f) acc += w[k++];
       if (k !== n) { n = k; jp.innerHTML = talkRuby(toks.slice(0, n)); }
-      if (n >= toks.length) talkFinish();
+      if (n >= toks.length || (ms && performance.now() - t0 > 400 && !voiceSpeaking())) talkFinish();   // the voice stopped: show the rest now
     }, 30);
   };
   T.typing = null;
@@ -185,6 +187,10 @@ function talkPrefetch(line, after) {
   else if (line.choices) line.choices.forEach(c => ids.push(c.next !== undefined ? c.next : T.i + 1));
   else if (!line.end) ids.push(line.next !== undefined ? line.next : T.i + 1);
   ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') === 'npc') voicePrefetch(n.jp, T.script.who); });
+}
+// should a 3D person's mouth move? with a voice: only while it sounds; without one: while the text types
+function talkMouth(T) {
+  return !!(T && T.line && (T.line.by || 'npc') === 'npc' && (T.voiced ? voiceSpeaking() : T.typing && !T.done));
 }
 function talkFinish() {
   const T = talking; if (!T || T.done) return;

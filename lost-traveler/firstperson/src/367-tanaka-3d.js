@@ -28,8 +28,7 @@ scene.add(TANAKA3D.root);
       if (by === 'npc') { P.face = T.line.face || ''; if (T.line.act) P.act(T.line.act); }
       else if (by === 'me') P.face = '';
     }
-    P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+    P.speaking = talkMouth(T);   // 365
     P.update(dt, camera.position);
     if (T) people3dFrame(P, SCH.FL + 1.84, -20.75, 13.9, dt);   // your view turns to him; a polite step back
   });

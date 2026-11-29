@@ -40,6 +40,7 @@ function frame() {
     moveTo(nx, player.pos.z);
     moveTo(player.pos.x, nz);
     player.bob += dt * speed * 2.2;
+    footstepTick(speed > 5);
   }
   // the escalator carries you up while you stand on it
   if (!seated && !seatAnim && !actAnim && player.fy > .1 && player.pos.x > STA.mid && player.pos.x < STA.x1 && player.pos.z > STA.zBot - .3 && player.pos.z < STA.zTop) moveTo(player.pos.x, player.pos.z + .55 * dt);

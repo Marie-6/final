@@ -72,16 +72,18 @@ function staTex() {
     g.fillStyle = '#8FA9C2'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const x = c * 80, y = r * 90; g.fillStyle = r === 3 ? '#9EB6CC' : '#BCCFE1'; g.fillRect(x + 3, y + 3, 74, 84); g.fillStyle = '#E8EEF4'; g.fillRect(x + 52, y + 34, 18, 24); g.fillStyle = '#2B2D33'; g.fillRect(x + 58, y + 40, 6, 12); tx(g, String(r * 3 + c + 1), x + 16, y + 16, 14, '#1D2B4A', 700); }
   }, [1, 1]);
-  // the office window: the counter, two monitors and the station attendant behind the glass
+  // the office's back wall, seen through the 窓口 glass: shelves of binders above a notice board (the attendant is 3D, 3687)
   T.office = canvasTex(320, 150, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#DCE6EE'); gr.addColorStop(1, '#B9C6D2'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#C9D2DC'; for (let x = 10; x < w; x += 40) g.fillRect(x, 8, 30, 40);
-    g.fillStyle = '#1D2B4A'; g.fillRect(140, 74, 50, 40); g.fillStyle = '#F0CDB0'; g.beginPath(); g.arc(165, 58, 15, 0, 7); g.fill();
-    g.fillStyle = '#1D2B4A'; g.fillRect(148, 40, 34, 10); g.fillRect(144, 48, 42, 4); g.fillStyle = '#E8B820'; g.fillRect(160, 42, 10, 6);
-    g.fillStyle = '#8A97A6'; g.fillRect(0, 100, w, 50);
-    g.fillStyle = '#2B3442'; g.fillRect(40, 66, 56, 36); g.fillRect(226, 64, 60, 38); g.fillStyle = '#5E86B8'; g.fillRect(44, 70, 48, 26); g.fillRect(230, 68, 52, 28);
-    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(80, 0); g.lineTo(30, h); g.lineTo(-30, h); g.fill();
-    g.strokeStyle = '#6E7480'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#6E7480'; g.fillRect(w / 2 - 2, 0, 4, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#E4EAF0'); gr.addColorStop(1, '#CBD4DE'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const bind = ['#2F6FB8', '#7DB83A', '#E8B820', '#D9D3C6', '#1D2B4A', '#B8544B'];
+    for (const [x0, x1] of [[12, 128], [192, 308]]) {
+      for (const y of [10, 46]) {
+        g.fillStyle = '#9AA3AE'; g.fillRect(x0, y + 30, x1 - x0, 4);
+        for (let x = x0 + 2, i = 0; x < x1 - 8; x += 9, i++) { g.fillStyle = bind[(i * 7 + y) % bind.length]; g.fillRect(x, y + (i % 3), 7, 30 - (i % 3)); }
+      }
+    }
+    g.fillStyle = '#B98A5E'; g.fillRect(140, 14, 40, 56); g.fillStyle = '#F4F1EA'; g.fillRect(144, 18, 15, 20); g.fillRect(162, 24, 14, 18); g.fillRect(146, 44, 26, 20);
+    g.fillStyle = '#AEB8C4'; g.fillRect(0, 96, w, 54);
   });
   T.jikoku = canvasTex(180, 260, (g, w, h) => {
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);

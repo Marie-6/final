@@ -106,8 +106,22 @@ function buildStation() {
   for (const [a, b] of [[-78.6, -75.4], [-95.8, -90.4]]) { blk(10.27, 10.33, .158, .4, a, b, steel); blk(10.29, 10.31, .4, 1.1, a, b, glassM, false); blk(10.26, 10.34, 1.1, 1.16, a, b, steel); }
 
   // ---------- 駅事務室: the station office, with the 窓口 window toward the entrance
-  blk(8.6, 11.0, .158, CH, -90.4, -84.8, innerM);
-  { const win = mesh(cardGeo, std('#ffffff', { map: T.office, roughness: .3 }), 8.59, 1.55, -87.6, G, false); win.rotation.y = -Math.PI / 2; win.scale.set(2.6, 1.2, 1); }
+  // a hollow room (x 8.7..10.9) so the 駅員さん (3687-ekiin-3d.js) can walk from her desk to the window
+  blk(8.6, 8.7, .158, .95, -90.4, -84.8, innerM);                     // front wall: below the window,
+  blk(8.6, 8.7, 2.15, CH, -90.4, -84.8, innerM);                      // above it,
+  for (const [a, b] of [[-90.4, -88.9], [-86.3, -84.8]]) blk(8.6, 8.7, .95, 2.15, a, b, innerM);   // and either side
+  blk(10.9, 11.0, .158, CH, -90.4, -84.8, innerM);                    // back wall (the corridor side)
+  for (const [a, b] of [[-90.4, -90.3], [-84.9, -84.8]]) blk(8.7, 10.9, .158, CH, a, b, innerM);
+  blk(8.63, 8.67, .95, 2.15, -88.9, -86.3, glassM, false);            // the window glass and its frame
+  for (const [y0, y1] of [[.95, 1.0], [2.12, 2.18]]) blk(8.56, 8.64, y0, y1, -88.95, -86.25, frameM, false);
+  for (const z of [-88.92, -86.28]) blk(8.56, 8.64, .95, 2.18, z - .03, z + .03, frameM, false);
+  { const back = mesh(cardGeo, std('#ffffff', { map: T.office, roughness: .7 }), 10.89, 1.85, -87.6, G, false); back.rotation.y = -Math.PI / 2; back.scale.set(2.2, 1.03, 1); }
+  { const wood = std('#B9825A', { roughness: .6 }), dark = std('#2B3442', { roughness: .5 }), scr = std('#5E86B8', { roughness: .3, emissive: 0x1d3150 });
+    blk(8.7, 9.05, .93, .97, -88.9, -86.3, wood);                     // the inner counter under the window
+    for (const z of [-88.55, -86.65]) { blk(8.78, 8.84, .97, 1.3, z - .22, z + .22, dark); blk(8.77, 8.78, 1.0, 1.27, z - .19, z + .19, scr, false); }   // monitors facing you
+    blk(10.1, 10.9, .15, .74, -90.2, -88.6, wood);                    // her desk at the back, with a monitor
+    blk(10.7, 10.76, .74, 1.08, -89.7, -89.1, dark); blk(10.69, 10.7, .77, 1.05, -89.67, -89.13, scr, false); }   // (the hall's ceiling lights at x 9.6 light the room)
+  STA.office = { winX: 8.6, z: -87.6, floor: .15 };
   blk(8.3, 8.6, .95, 1.0, -88.9, -86.3, std('#B9825A', { roughness: .6 }));
   sign({ lines: [{ t: '窓口', size: .4 }, { t: 'きっぷ・定期券', size: .22 }], top: .45, gap: .4, w: 1.6, h: .56, bg: '#1D2B4A', fg: '#FFFFFF', stripe: '#7DB83A', frame: false, night: .9 }, 8.585, 2.6, -87.6, -Math.PI / 2, hint.madoguchi, G);
   sign({ tex: T.jikoku, w: .6, h: .86, frameColor: '#C9CDD2' }, 8.58, 1.6, -85.4, -Math.PI / 2, hint.jikoku, G);
