@@ -11,20 +11,27 @@ scene.add(EKIIN3D.root);
 {
   const P = EKIIN3D, FL = .15, DESK = [9.75, -89.4, Math.PI / 2], WIN = [9.3, -87.6, -Math.PI / 2];
   P.root.position.set(DESK[0], FL, DESK[1]); P.root.rotation.y = DESK[2];
-  const S = { here: false, backIn: 0, line: null };
+  const S = { here: false, backIn: 0, line: null, act: null, still: 0 };
   people3dStage.push(dt => {
     const T = talking && talking.script.who === 'ekiin' ? talking : null;
     if (T && !S.here) { S.here = true; S.backIn = 0; P.goTo(WIN[0], WIN[1], WIN[2]); }
-    if (!T && S.here) { S.here = false; S.backIn = .9; S.line = null; P.face = ''; }
+    if (!T && S.here) {
+      S.here = false; S.backIn = .9; S.line = null; S.act = null; P.face = '';
+      if (S.marked) { S.marked = false; setTimeout(() => { goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved'); }, 400); }
+    }
     if (S.backIn > 0 && (S.backIn -= dt) <= 0) P.goTo(DESK[0], DESK[1], DESK[2]);
     if (T && T.line !== S.line) {
       S.line = T.line;
       const by = T.line.by || 'npc';
-      if (by === 'npc') { P.face = T.line.face || ''; if (T.line.act) P.act(T.line.act); }
+      if (by === 'npc') { P.face = T.line.face || ''; S.act = T.line.act || null; }
       else if (by === 'me') P.face = '';
+      if (T.line.mark) S.marked = true;   // "a mark on your map": the goal sign flashes once the talk ends (it's hidden while you talk)
     }
-    P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+    // gestures wait until she stands at the window facing you, so she never bows sideways while walking over
+    const arrived = !P.path.length && P.target && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
+    S.still = arrived ? (S.still || 0) + dt : 0;
+    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
+    P.speaking = talkMouth(T);   // 365
     const near = Math.hypot(player.pos.x - WIN[0], player.pos.z - WIN[1]) < 4 && player.pos.x < 8.6;
     P.update(dt, T || near ? camera.position : null);
     if (T) people3dFrame(P, FL + 1.84, 7.75, -87.6, dt);   // your view turns to her at the window

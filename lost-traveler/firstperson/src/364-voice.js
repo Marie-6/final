@@ -89,6 +89,8 @@ async function sayInworld(text, voiceId, req, rate, onStart) {
 }
 // how far into the line the voice really is (ms), read from the audio itself; null when no recorded voice is playing
 const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
+// is a voice making sound right now (recorded or built-in)? drives the text catching up and the 3D mouths
+const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.ended) || ('speechSynthesis' in window && speechSynthesis.speaking);
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it

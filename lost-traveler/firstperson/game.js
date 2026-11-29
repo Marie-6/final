@@ -6047,6 +6047,8 @@ async function sayInworld(text, voiceId, req, rate, onStart) {
 }
 // how far into the line the voice really is (ms), read from the audio itself; null when no recorded voice is playing
 const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
+// is a voice making sound right now (recorded or built-in)? drives the text catching up and the 3D mouths
+const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.ended) || ('speechSynthesis' in window && speechSynthesis.speaking);
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
@@ -6214,7 +6216,7 @@ function talkShow(line, after) {
   const toks = talkTokens(line.jp), jp = talkQ('.jp');
   let n = 0;
   clearInterval(T.typing);
-  T.line = line; T.after = after; T.done = false; T.hold = !!line.wait;   // wait: the line stays until talkRelease()
+  T.line = line; T.after = after; T.done = false; T.voiced = false; T.hold = !!line.wait;   // wait: the line stays until talkRelease()
   jp.innerHTML = '';
   T.finish = () => { clearTimeout(T.waitVoice); n = toks.length; jp.innerHTML = talkRuby(toks); };
   // the text types in step with the voice: each token weighs as much as its reading (漢字 → かんじ = 3),
@@ -6224,7 +6226,8 @@ function talkShow(line, after) {
     if (talking !== T || T.line !== line || T.done || T.typing) return;
     clearTimeout(T.waitVoice);
     // the clock is the voice itself (voicePos, 364-voice.js), so the text can never run ahead of the sound
-    const span = ms ? ms * .92 : total * 38 * uiTextMul(), t0 = performance.now();
+    const span = ms ? ms * .85 : total * 38 * uiTextMul(), t0 = performance.now();
+    T.voiced = !!ms;
     let pos = 0;
     T.typing = setInterval(() => {
       const v = ms ? voicePos() : null;
@@ -6232,7 +6235,7 @@ function talkShow(line, after) {
       const f = pos / span * total;
       let k = 0, acc = 0; while (k < toks.length && acc + w[k] <= f) acc += w[k++];
       if (k !== n) { n = k; jp.innerHTML = talkRuby(toks.slice(0, n)); }
-      if (n >= toks.length) talkFinish();
+      if (n >= toks.length || (ms && performance.now() - t0 > 400 && !voiceSpeaking())) talkFinish();   // the voice stopped: show the rest now
     }, 30);
   };
   T.typing = null;
@@ -6249,6 +6252,10 @@ function talkPrefetch(line, after) {
   else if (line.choices) line.choices.forEach(c => ids.push(c.next !== undefined ? c.next : T.i + 1));
   else if (!line.end) ids.push(line.next !== undefined ? line.next : T.i + 1);
   ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') === 'npc') voicePrefetch(n.jp, T.script.who); });
+}
+// should a 3D person's mouth move? with a voice: only while it sounds; without one: while the text types
+function talkMouth(T) {
+  return !!(T && T.line && (T.line.by || 'npc') === 'npc' && (T.voiced ? voiceSpeaking() : T.typing && !T.done));
 }
 function talkFinish() {
   const T = talking; if (!T || T.done) return;
@@ -6497,8 +6504,7 @@ scene.add(TANAKA3D.root);
       if (by === 'npc') { P.face = T.line.face || ''; if (T.line.act) P.act(T.line.act); }
       else if (by === 'me') P.face = '';
     }
-    P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+    P.speaking = talkMouth(T);   // 365
     P.update(dt, camera.position);
     if (T) people3dFrame(P, SCH.FL + 1.84, -20.75, 13.9, dt);   // your view turns to him; a polite step back
   });
@@ -6603,7 +6609,7 @@ function stampReward(r) {
 // ---------------------------------------------------------------- talk: the 駅員さん at みなと駅's 窓口
 // Ask the station staff at the office window. Day 1: where the Japanese school is. From day 11 (3271-game-day.js)
 // you can also ask about the train; before that the choice isn't there at all. She is 3D (3687-ekiin-3d.js).
-// face: 'smile' | 'surprised'; act: 'bow' | 'nod' | 'point' | 'wave'.
+// face: 'smile' | 'surprised'; act: 'bow' | 'nod' | 'point' | 'wave'; mark: true flashes the goal sign (her "map mark").
 VERBS.kiku = { r: [['聞', 'き'], ['く', '']], ro: 'kiku', en: 'Ask', zh: '询问' };
 const EKIIN_SCHOOL = { jp: 'すみません、{日本語|にほんご}{学校|がっこう}は どこですか？', ro: 'Sumimasen, Nihongo gakkō wa doko desu ka?', en: 'Excuse me, where is the Japanese school?', zh: '请问，日语学校在哪里？', next: 'school',
   reward: { place: '駅', jp: '〜は どこですか', ro: '~ wa doko desu ka', en: 'Where is ~?', zh: '～在哪里？' } };
@@ -6622,8 +6628,14 @@ const EKIIN = {
     { id: 'thanks', jp: 'わかりましたか？', ro: 'Wakarimashita ka?', en: 'Got it?', zh: '明白了吗？', face: 'smile',
       choices: [
         { jp: 'はい、ありがとうございます！', ro: 'Hai, arigatō gozaimasu!', en: 'Yes, thank you very much!', zh: '明白了，谢谢您！', next: 'bye' },
-        { jp: 'もう {一度|いちど} おねがいします。', ro: 'Mō ichido onegaishimasu.', en: 'Once more, please.', zh: '请再说一遍。', next: 'school' },
+        { jp: 'もう {一度|いちど} おねがいします。', ro: 'Mō ichido onegaishimasu.', en: 'Once more, please.', zh: '请再说一遍。', next: 'easy' },
       ] },
+    // once more, the easy way: short words, one at a time, with her hands
+    { id: 'easy', jp: 'はい。ゆっくり {言|い}いますね。', ro: 'Hai. Yukkuri iimasu ne.', en: "Sure. I'll say it slowly.", zh: '好的，我慢慢说。', face: 'smile', act: 'nod' },
+    { jp: '{出口|でぐち}を {出|で}て、{左|ひだり}です。', ro: 'Deguchi o dete, hidari desu.', en: 'Go out the exit, then left.', zh: '出了出口，往左。', act: 'point' },
+    { jp: 'そして、まっすぐです。', ro: 'Soshite, massugu desu.', en: 'Then straight ahead.', zh: '然后一直走。', act: 'point' },
+    { jp: '{学校|がっこう}は {近|ちか}いですよ。', ro: 'Gakkō wa chikai desu yo.', en: 'The school is close.', zh: '学校很近哦。', face: 'smile' },
+    { jp: '{地図|ちず}に しるしを つけましたよ。', ro: 'Chizu ni shirushi o tsukemashita yo.', en: "I've put a mark on your map for you. (Follow the arrow, top left.)", zh: '我在你的地图上做了标记哦。（跟着左上角的箭头走。）', face: 'smile', mark: true, next: 'thanks' },
     // the train (from day 11)
     { id: 'train', jp: 'さくらまち{方面|ほうめん}は {1番線|いちばんせん}です。{改札|かいさつ}を {通|とお}って ください。', ro: 'Sakuramachi hōmen wa ichi-bansen desu. Kaisatsu o tōtte kudasai.', en: 'Trains toward Sakuramachi leave from platform 1. Go through the ticket gates.', zh: '去樱町方向在1号站台。请通过检票口。', act: 'point' },
     { id: 'more', jp: 'ほかに なにか ありますか？', ro: 'Hoka ni nanika arimasu ka?', en: 'Anything else?', zh: '还有别的事吗？',
@@ -6635,7 +6647,7 @@ const EKIIN = {
       ] },
     { id: 'when', jp: '{電車|でんしゃ}は {12分|じゅうにふん}ごとに {来|き}ますよ。{時刻表|じこくひょう}は こちらです。', ro: 'Densha wa jūni-fun goto ni kimasu yo. Jikokuhyō wa kochira desu.', en: 'A train comes every 12 minutes. The timetable is right here.', zh: '电车每12分钟一班。时刻表在这边。', act: 'point', next: 'more' },
     { id: 'ticket', jp: 'あちらの {券売機|けんばいき}で {買|か}えます。', ro: 'Achira no kenbaiki de kaemasu.', en: 'You can buy one at the ticket machines over there.', zh: '可以在那边的售票机买。', act: 'point', next: 'more' },
-    { id: 'bye', jp: 'お{気|き}をつけて。', ro: 'Oki o tsukete.', en: 'Take care.', zh: '路上小心。', face: 'smile', act: 'bow', end: true },
+    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true },
     { id: 'again', jp: 'あ、また いらっしゃいましたね。', ro: 'A, mata irasshaimashita ne.', en: 'Oh, you came back.', zh: '啊，您又来了。', face: 'smile', act: 'nod', next: 'ask' },
   ],
 };
@@ -6658,20 +6670,27 @@ scene.add(EKIIN3D.root);
 {
   const P = EKIIN3D, FL = .15, DESK = [9.75, -89.4, Math.PI / 2], WIN = [9.3, -87.6, -Math.PI / 2];
   P.root.position.set(DESK[0], FL, DESK[1]); P.root.rotation.y = DESK[2];
-  const S = { here: false, backIn: 0, line: null };
+  const S = { here: false, backIn: 0, line: null, act: null, still: 0 };
   people3dStage.push(dt => {
     const T = talking && talking.script.who === 'ekiin' ? talking : null;
     if (T && !S.here) { S.here = true; S.backIn = 0; P.goTo(WIN[0], WIN[1], WIN[2]); }
-    if (!T && S.here) { S.here = false; S.backIn = .9; S.line = null; P.face = ''; }
+    if (!T && S.here) {
+      S.here = false; S.backIn = .9; S.line = null; S.act = null; P.face = '';
+      if (S.marked) { S.marked = false; setTimeout(() => { goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved'); }, 400); }
+    }
     if (S.backIn > 0 && (S.backIn -= dt) <= 0) P.goTo(DESK[0], DESK[1], DESK[2]);
     if (T && T.line !== S.line) {
       S.line = T.line;
       const by = T.line.by || 'npc';
-      if (by === 'npc') { P.face = T.line.face || ''; if (T.line.act) P.act(T.line.act); }
+      if (by === 'npc') { P.face = T.line.face || ''; S.act = T.line.act || null; }
       else if (by === 'me') P.face = '';
+      if (T.line.mark) S.marked = true;   // "a mark on your map": the goal sign flashes once the talk ends (it's hidden while you talk)
     }
-    P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+    // gestures wait until she stands at the window facing you, so she never bows sideways while walking over
+    const arrived = !P.path.length && P.target && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
+    S.still = arrived ? (S.still || 0) + dt : 0;
+    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
+    P.speaking = talkMouth(T);   // 365
     const near = Math.hypot(player.pos.x - WIN[0], player.pos.z - WIN[1]) < 4 && player.pos.x < 8.6;
     P.update(dt, T || near ? camera.position : null);
     if (T) people3dFrame(P, FL + 1.84, 7.75, -87.6, dt);   // your view turns to her at the window
@@ -6760,8 +6779,7 @@ function placeBarista() {
     if (S.brew === 1 && arrived()) { S.brew = 2; S.t = 0; P.act('offer'); }
     else if (S.brew === 2 && (S.t += dt) > 2.6) { S.brew = 0; S.served = true; P.goTo(...pickup); talkRelease(); }
     if (!T && S.line) { S.line = null; P.face = ''; S.act = null; S.brew = 0; S.served = false; walk(home); }
-    P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+    P.speaking = talkMouth(T);   // 365
     // she looks up at you when you're in the café near the counter
     const d = Math.hypot(player.pos.x - home[0], player.pos.z - home[1]);
     P.update(dt, T || d < 5 ? camera.position : null);
