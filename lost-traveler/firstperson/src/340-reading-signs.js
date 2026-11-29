@@ -10,7 +10,7 @@ function tapAt(x, y) {
   const hit = ray.intersectObjects(tappables, false)[0];
   // a click only reads signs; sitting, standing up and actions are on E or the on-screen button
   if (!hit || hit.distance > 35) { card.style.display = 'none'; return; }
-  shown = hit.object.userData.info; showCard();
+  shown = hit.object.userData.info; card.classList.remove('just'); showCard();
   speak(shown.ruby.map(([k]) => k).join(''), 'narr');   // 364-voice.js: the narrator reads the sign aloud
   if (locked()) document.exitPointerLock();
 }
@@ -23,9 +23,9 @@ function showCard() {
   card.style.display = 'block';
 }
 document.getElementById('closeBtn').onclick = () => card.style.display = 'none';
-document.getElementById('saveBtn').onclick = () => { notebook.add(shown.ro); hudWords(notebook.size); showCard(); };
+document.getElementById('saveBtn').onclick = () => { card.classList.add('just'); notebookSave({ ...shown, kind: 'sign' }); showCard(); };   // 3405-notebook-panel.js
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
-  lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
+  lang = b.dataset.l; document.body.classList.toggle('zh', lang === 'zh'); document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
 });
 document.querySelectorAll('#tod button').forEach(b => b.onclick = () => setTime(b.dataset.t));
 addEventListener('keydown', e => { if (e.key === 'Escape') card.style.display = 'none'; });

@@ -17,6 +17,12 @@ const TOUR_STEPS = [
     zh: { h: '钱（日元）', p: '你一开始有 2,000 日元。买东西（比如咖啡）会花掉。省着点用！' } },
   { at: '#hud .cf', title: '<ruby>自信<rt>じしん</rt></ruby>', en: { h: 'Confidence', p: 'A petal fills each time you finish a conversation or say Japanese out loud. It never goes down, so mistakes are OK!' },
     zh: { h: '自信', p: '每完成一次对话、或开口说日语，就多一片花瓣。它不会减少，所以别怕说错！' } },
+  { at: '#hud .nb', title: '<ruby>手帳<rt>てちょう</rt></ruby>', en: { h: 'Your notebook', p: 'Words you save from signs and phrases you use in real conversations go here. The number shows how many you have. Press <kbd>N</kbd> to check.' },
+    zh: { h: '你的手帐', p: '从招牌上存下的词、在对话里真正用上的句子都会记在这里，数字是总数。按 <kbd>N</kbd> 查看。' },
+    touch: { en: 'Words you save from signs and phrases you use in real conversations go here. The number shows how many you have.', zh: '从招牌上存下的词、在对话里真正用上的句子都会记在这里，数字是总数。' } },
+  { at: '#hud .gear', title: '<ruby>設定<rt>せってい</rt></ruby>', en: { h: 'Settings', p: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day. <kbd>Esc</kbd> opens it too.' },
+    zh: { h: '设置', p: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。按 <kbd>Esc</kbd> 也能打开。' },
+    touch: { en: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day.', zh: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。' } },
   { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'Start with the first mission: follow the arrow to the school.' },
     zh: { h: '准备好了', p: '从第一个任务开始吧：跟着箭头去学校。' }, last: true },
 ];
