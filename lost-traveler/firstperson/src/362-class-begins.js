@@ -46,31 +46,35 @@ const lessonEl = (() => {
 #lesson1 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px dashed rgba(241,244,236,.3);padding-bottom:10px;margin-bottom:14px}
 #lesson1 .head b{font-size:clamp(20px,3.6vw,26px);font-weight:600}
 #lesson1 .head span{font-family:var(--font);font-size:13px;opacity:.75}
-#lesson1 .row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(241,244,236,.12)}
+#lesson1 .row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px dashed rgba(241,244,236,.22)}
+#lesson1 .row::before{content:'';width:6px;align-self:stretch;border-radius:3px;background:var(--sun);opacity:.85}
+#lesson1 .row:nth-child(even)::before{background:var(--pink)}
 #lesson1 .jp{font-size:clamp(22px,4vw,30px);font-weight:600;line-height:1.6}
 #lesson1 .jp.big{font-size:clamp(30px,6vw,44px)}
 #lesson1 .jp rt{font-size:.42em;font-family:var(--font)}
-#lesson1 .ro{font-family:var(--font);font-size:14px;opacity:.8}
+#lesson1 .jp rt{color:var(--sun)}
+#lesson1 .ro{font-family:var(--font);font-size:14px;color:#C5D0E6}
 #lesson1 .tr{font-family:var(--font);font-size:15px;color:var(--amber);font-weight:700}
-#lesson1 .chalk{font-family:var(--font);border:1px solid rgba(241,244,236,.45);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--chalk);background:none;cursor:pointer}
-#lesson1 .chalk:hover{background:rgba(241,244,236,.1)}
 #lesson1 .note{font-family:var(--font);margin-top:14px;font-size:15px;line-height:1.55;background:rgba(0,0,0,.18);border-radius:8px;padding:10px 12px}
 #lesson1 .note.zh{border-left:4px solid var(--sakura)}
 #lesson1 .foot{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
-#lesson1 .foot button{font-family:var(--font);font-weight:900;padding:10px 20px;border-radius:999px;cursor:pointer;border:0}
-#lesson1 .bk{border:1px solid rgba(241,244,236,.45)!important;color:var(--chalk);background:none}
-#lesson1 .nx{background:var(--amber);color:var(--navy)}
-#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(8,12,24,.55);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;border:0;cursor:pointer;font-family:var(--font)}
+#lesson1 .head span i{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:6px;border-radius:50%;border:2px dashed rgba(241,244,236,.5);font:900 12px var(--font);font-style:normal;vertical-align:middle}
+#lesson1 .head span i.on{border:0;background:var(--matcha);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+#lesson1 .head span i.done{border-style:solid;opacity:.6}
+#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;background:var(--glass-hi);border:0!important;box-shadow:var(--keyline),var(--lift)}
+#lesson1 .x rt{font-size:8px;color:var(--sun)}
+#lesson1 .x small{font:500 12px var(--font);color:#C5D0E6}
+#lesson1 .ibtn{color:var(--amber);border-color:rgba(255,201,60,.5)!important}
 #lesson1 .practice{text-align:center;padding:10px 0;font-family:var(--font)}
 #lesson1 .practice .jp{display:block;margin:8px 0}
-#lesson1 .mic{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--chalk);color:var(--board);font-family:var(--font);font-weight:900;border:0;border-radius:999px;padding:10px 20px;cursor:pointer}
-#lesson1 .mic i{width:10px;height:10px;border-radius:50%;background:#D8433F}
+#lesson1 .mic{margin-top:10px}
+#lesson1 .mic i{width:10px;height:10px;border-radius:50%;background:var(--hanko)}
 #lesson1 .mic.on i{animation:lessonMic .8s ease-in-out infinite}
 @keyframes lessonMic{50%{opacity:.25}}
 #lesson1 .mst{display:block;margin-top:10px;min-height:1.4em;font-size:15px}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'lesson1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Lesson');
-  el.innerHTML = '<div class="board"><div class="head"><b></b><span></span></div><div class="body"></div><div class="foot"><button type="button" class="bk"></button><button type="button" class="nx"></button></div></div><button type="button" class="x"></button>';
+  el.innerHTML = '<div class="board"><div class="head"><b></b><span></span></div><div class="body"></div><div class="foot"><button type="button" class="bk btn2"></button><button type="button" class="nx btn ticket"></button></div></div><button type="button" class="x btn2"></button>';
   document.body.appendChild(el);
   return el;
 })();
@@ -113,16 +117,16 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200);
+  if (done) toast(lessonT('after'), 3200), goalReach(2);   // 329-goal-sign.js: next stop, the café
 }
 function lessonRender() {
   const c = LESSON1[lessonStep];
   lessonStopMic();
   lessonQ('.head b').textContent = lessonTr(c.title);
-  lessonQ('.head span').textContent = lessonT('head') + '  ' + (lessonStep + 1) + ' / ' + LESSON1.length;
+  lessonQ('.head span').innerHTML = talkEsc(lessonT('head')) + LESSON1.map((x, i) => `<i class="${i === lessonStep ? 'on' : i < lessonStep ? 'done' : ''}">${i + 1}</i>`).join('');
   const body = lessonQ('.body'); body.textContent = '';
   const listenBtn = jp => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chalk'; b.textContent = '🔊 ' + lessonT('listen');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.textContent = '♪'; b.title = lessonT('listen');
     b.onclick = () => speak(jp, 'narr');   // the narrator (Jason) reads lesson examples, slowly (364-voice.js)
     return b;
   };
@@ -142,7 +146,7 @@ function lessonRender() {
     wrap.innerHTML = '<div class="say"></div><span class="jp big" lang="ja">コーヒーをください。</span><div class="ro">Kōhī o kudasai.</div>';
     wrap.querySelector('.say').textContent = lessonT('sayIt');
     const lb = listenBtn('コーヒーをください'); lb.style.margin = '10px 6px 0';
-    const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'mic'; mic.innerHTML = '<i></i><span></span>';
+    const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'mic btn2'; mic.innerHTML = '<i></i><span></span>';
     mic.querySelector('span').textContent = lessonT('speak');
     const st = document.createElement('span'); st.className = 'mst';
     const tools = document.createElement('div'); tools.append(lb, mic);
@@ -165,9 +169,9 @@ function lessonRender() {
     };
   }
   const bk = lessonQ('.bk');
-  bk.textContent = lessonT('back'); bk.style.visibility = lessonStep ? 'visible' : 'hidden';
-  lessonQ('.nx').textContent = lessonStep === LESSON1.length - 1 ? lessonT('finish') : lessonT('next');
-  lessonQ('.x').textContent = '✕ ' + lessonT('leave');
+  bk.textContent = '← ' + lessonT('back'); bk.style.visibility = lessonStep ? 'visible' : 'hidden';
+  lessonQ('.nx').innerHTML = '<span class="tk"></span>' + talkEsc(lessonStep === LESSON1.length - 1 ? lessonT('finish') : lessonT('next')) + ' → <kbd>Space</kbd>';
+  lessonQ('.x').innerHTML = '<ruby>教室<rt>きょうしつ</rt></ruby>を<ruby>出<rt>で</rt></ruby>る <small>' + talkEsc(lessonT('leave')) + '</small> <kbd>Esc</kbd>';
 }
 function lessonNext() { if (lessonStep < LESSON1.length - 1) { lessonStep++; lessonRender(); } else lessonClose(true); }
 function lessonBack() { if (lessonStep > 0) { lessonStep--; lessonRender(); } }

@@ -81,7 +81,7 @@ function placeBarista() {
     else if (S.brew === 2 && (S.t += dt) > 2.6) { S.brew = 0; S.served = true; P.goTo(...pickup); talkRelease(); }
     if (!T && S.line) { S.line = null; P.face = ''; S.act = null; S.brew = 0; S.served = false; walk(home); }
     P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      (!T.done || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
     // she looks up at you when you're in the café near the counter
     const d = Math.hypot(player.pos.x - home[0], player.pos.z - home[1]);
     P.update(dt, T || d < 5 ? camera.position : null);

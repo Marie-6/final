@@ -61,7 +61,7 @@ function frame() {
   // classroom sliding doors
   for (const d of slideDoors) { d.open += (d.target - d.open) * Math.min(1, dt * 5); d.g.position.z = d.home + d.dir * d.open * d.slide; }
   const area = areaAt(player.pos.x, player.pos.z);
-  if (area !== frame.inside) { frame.inside = area; document.querySelector('.badge').innerHTML = AREA_BADGE[area]; }
+  if (area !== frame.inside) { frame.inside = area; const bg = document.querySelector('.badge'); if (bg) bg.innerHTML = AREA_BADGE[area]; }
   // floor height under you: road, sidewalk, or the school's raised floor (eased, so the step up is smooth)
   const floorY = player.fy;
   frame.fy = frame.fy === undefined ? floorY : frame.fy + (floorY - frame.fy) * Math.min(1, dt * 12);

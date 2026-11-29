@@ -23,7 +23,7 @@ function showCard() {
   card.style.display = 'block';
 }
 document.getElementById('closeBtn').onclick = () => card.style.display = 'none';
-document.getElementById('saveBtn').onclick = () => { notebook.add(shown.ro); showCard(); };
+document.getElementById('saveBtn').onclick = () => { notebook.add(shown.ro); hudWords(notebook.size); showCard(); };
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
   lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
 });

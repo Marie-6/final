@@ -4724,6 +4724,789 @@ function moveTo(x, z) {
   return true;
 }
 
+//@src 326-ui-paper.js
+// ---------------------------------------------------------------- UI kit: navy glass, dressed like the street's own signs (design/08-ui-style.md)
+// The base is v1's dark navy glass with white text. The details come from the signs in the scene (受付, 駅名標, café boards):
+// a thin printed keyline, a colored line stripe that says what a thing is, filled round line badges for numbers,
+// and Zen Maru Gothic everywhere (the same font the signs are painted with).
+//   .glass / .paper  a glass panel (keyline + soft lift)
+//   .ticket          a 切符 with a notch on each side. Its first child must be <span class="tk"></span> (the card itself);
+//                    --tk-bg sets the card color (light card by default; amber, green or sakura for states)
+//   .btn             primary button: a small amber ticket (also needs .ticket and the .tk span)
+//   .btn2            secondary button: a glass pill with an outline
+//   .ibtn            icon button: a small glass circle
+//   .num             a filled round line badge with a white numeral (like the station number on the 駅名標)
+//   .ro / .tr        romaji and translation lines; 328-settings.js can hide them
+//   kbd              v1's small white keycap
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+:root{--glass:rgba(16,24,42,.74);--glass-hi:rgba(16,24,42,.88);--keyline:inset 0 0 0 1px rgba(255,255,255,.14);--lift:0 8px 24px rgba(10,16,30,.35);--blur:blur(10px) saturate(1.1);
+  --card:rgba(243,247,244,.96);--paper:#F3F7F4;--kraft:#E4E9EF;--ink2:#1D2B4A;--sun:#FFC93C;--matcha:#7DB83A;--pink:#F4A9BE;--sky:#6EC6F0;--teal:#2E8B7A;--tomato:#E8563A;--hanko:#D8433F;--brown:#5A6782;
+  --soft:var(--lift);--latin:var(--font)}
+ruby{ruby-align:center}
+body:has(#talk.on) .help,body:has(#lesson1.on) .help{display:none}
+kbd{font:700 12px/1.6 var(--font);background:#fff;color:#1D2B4A;border-radius:5px;padding:0 6px;box-shadow:0 2px 0 rgba(29,43,74,.35);display:inline-block;vertical-align:middle;min-width:22px;text-align:center}
+.glass,.paper{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:14px;box-shadow:var(--keyline),var(--lift)}
+.glass rt,.paper rt{color:var(--sun)}
+.ro{color:#C5D0E6}
+.tr{color:rgba(255,255,255,.9)}
+.num{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#1D2B4A;color:#fff;font:900 14px var(--font);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)}
+.ticket{position:relative;isolation:isolate;--n:9px;--tk-bg:var(--card);
+  --mi:radial-gradient(circle at 0 50%,#0000 var(--n),#000 calc(var(--n) + .5px)) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 var(--n),#000 calc(var(--n) + .5px)) right/51% 100% no-repeat}
+.ticket>.tk{position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(10,16,30,.3))}
+.ticket>.tk::after{content:'';position:absolute;inset:0;border-radius:12px;background:var(--tk-bg);-webkit-mask:var(--mi);mask:var(--mi);transition:background .15s}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 22px;background:none;border:0;color:#1D2B4A;font:900 15px var(--font);cursor:pointer;--n:7px;--tk-bg:var(--sun)}
+.btn:hover,.btn:focus-visible{--tk-bg:#FFD866;outline:none}
+.btn kbd{box-shadow:0 2px 0 rgba(29,43,74,.25)}
+.btn rt{color:#1D2B4A;font-size:.5em}
+.btn2{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.35)!important;font:700 14px var(--font);cursor:pointer}
+.btn2:hover{background:rgba(255,255,255,.16)}
+.ibtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;padding:0;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)!important;font:900 15px var(--font);cursor:pointer;flex:none}
+.ibtn:hover{background:rgba(255,255,255,.2)}
+.ibtn svg{display:block}
+.hint{position:fixed;z-index:31;background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:12px;box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--sky);padding:8px 14px 8px 18px;font:700 14px var(--font);pointer-events:none}
+.hint rt{color:var(--sun)}
+.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}`;
+  document.head.appendChild(st);
+})();
+// <ruby> from [['漢字','かんじ'], ['です','']] pairs (kana never get furigana)
+const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
+// small line icons, drawn like the pictograms on the street's signs
+function uiIcon(name, color = '#fff', size = 18) {
+  const P = {
+    cup: '<path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/>',
+    book: '<path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h11v-4"/><path d="M9 7h5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
+    purse: '<path d="M3 10h18v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M8 10V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0v3"/>',
+    flower: '<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6C10 6 10.5 3 12 3s2 3 0 6.6M14.3 11.2c3.5-2 6.3-1.4 6.6.2s-2.8 2.5-6.6.6M13.4 14.1c2.2 3.4 2 6.4.5 6.9s-2.5-2.4-1.6-6.4M10.6 14.1c-2.2 3.4-2 6.4-.5 6.9s2.5-2.4 1.6-6.4M9.7 11.2C6.2 9.2 3.4 9.8 3.1 11.4s2.8 2.5 6.6.6"/>',
+    speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+    sign: '<rect x="3" y="4" width="18" height="11" rx="2"/><path d="M12 15v6M8 21h8"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    school: '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5M12 8.5v2.5"/>',
+    arrow: '<path d="M12 20V4M5.5 10.5 12 4l6.5 6.5"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+}
+//@src 327-hud.js
+// ---------------------------------------------------------------- HUD: がま口 wallet, 自信 confidence, 手帳 notebook, 設定 settings (top right)
+// One row of paper pieces, all the same height.
+//   walletPay(n)      takes n yen out of the wallet; a −n円 tag drops from it
+//   confidenceAdd(n)  fills n more sakura petals (5 at most). Confidence only grows: a gentle miss costs nothing.
+//   hudWords(n)       the number on the 手帳 badge
+// The wallet stays visible during conversations (paying should be felt); everything hides in class and in screenshots.
+let yen = 2000, confidence = 0, hudWordCount = 0;
+const CONF_MAX = 5;
+const hudEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#hud{position:fixed;z-index:22;top:calc(14px + env(safe-area-inset-top,0px));right:16px;display:flex;gap:8px;align-items:center;font-family:var(--font);color:#fff}
+#hud .pill,#hud .hb{position:relative;height:38px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift)}
+#hud .pill{display:flex;align-items:center;gap:7px;padding:0 14px 0 11px;border-radius:999px}
+#hud .pill svg{flex:none}
+#hud .wal b{font:900 17px var(--font);letter-spacing:.02em}
+#hud .wal small{font:700 11px var(--font);color:#C5D0E6}
+#hud .cf .lb{font:900 12px var(--font);line-height:1}
+#hud .cf rt{font-size:7px;color:var(--sun)}
+#hud .m{display:flex;gap:4px;margin-left:2px}
+#hud .m i{width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:rgba(255,255,255,.18)}
+#hud .m i.on{background:var(--pink);box-shadow:0 0 6px rgba(244,169,190,.6)}
+#hud .m i.new{animation:hudPetal .6s ease-out}
+@keyframes hudPetal{0%{transform:rotate(-45deg) scale(2)}100%{transform:rotate(-45deg)}}
+#hud .hb{width:38px;display:grid;place-items:center;border-radius:50%;padding:0;border:0;color:#fff;cursor:pointer}
+#hud .hb:hover{background:var(--glass-hi)}
+#hud .nb i{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--sun);color:#1D2B4A;font:900 11px/18px var(--font);font-style:normal;text-align:center}
+#hud .nb i:empty{display:none}
+#hud .pop{position:absolute;left:50%;top:100%;margin-top:8px;transform:translateX(-50%);white-space:nowrap;padding:3px 11px 4px;border-radius:999px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift);font:900 13px var(--font);animation:hudPop 1.6s ease-out forwards;pointer-events:none}
+#hud .pop.pay{color:#FF8A7A}
+#hud .pop.up{color:var(--pink)}
+#hud .pop rt{font-size:7px;color:var(--sun)}
+@keyframes hudPop{0%{opacity:0;transform:translate(-50%,-8px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,8px)}}
+body:has(#lesson1.on) #hud,body.shot #hud{display:none}
+@media (max-width:620px){#hud .cf .lb{display:none}#hud .pill{padding:0 10px 0 8px}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'hud';
+  el.innerHTML = `<div class="pill wal" title="がま口 · wallet">${uiIcon('purse', '#FFC93C', 20)}<b></b><small>円</small></div>`
+    + `<div class="pill cf" title="自信 · confidence">${uiIcon('flower', '#F4A9BE', 20)}<span class="lb"><ruby>自信<rt>じしん</rt></ruby></span><span class="m">${'<i></i>'.repeat(CONF_MAX)}</span></div>`
+    + `<button type="button" class="hb nb" title="手帳 · notebook (N)">${uiIcon('book', '#fff', 19)}<i></i></button>`
+    + `<button type="button" class="hb gear" title="設定 · settings (Esc)">${uiIcon('gear', '#fff', 19)}</button>`;
+  document.body.appendChild(el);
+  return el;
+})();
+function hudPaint(grew) {
+  hudEl.querySelector('.wal b').textContent = yen.toLocaleString('en-US');
+  hudEl.querySelectorAll('.m i').forEach((p, i) => { p.classList.toggle('on', i < confidence); p.classList.toggle('new', i < confidence && i >= confidence - (grew || 0)); });
+  hudEl.querySelector('.nb i').textContent = hudWordCount || '';
+}
+function hudPop(sel, html, cls) {
+  const host = hudEl.querySelector(sel), p = document.createElement('span');
+  p.className = 'pop ' + cls; p.innerHTML = html; host.appendChild(p);
+  setTimeout(() => p.remove(), 1700);
+}
+function walletPay(n) { yen = Math.max(0, yen - n); hudPaint(); hudPop('.wal', `−${n}<small>円</small>`, 'pay'); }
+function confidenceAdd(n) {
+  const add = Math.min(n, CONF_MAX - confidence); if (add <= 0) return;
+  confidence += add; hudPaint(add); hudPop('.cf', `<ruby>自信<rt>じしん</rt></ruby> +${add}`, 'up');
+}
+function hudWords(n) { hudWordCount = n; hudPaint(); }
+hudEl.querySelector('.nb').addEventListener('click', () => toast(`<ruby>手帳<rt>てちょう</rt></ruby> · ${hudWordCount} ${lang === 'en' ? 'words saved' : '个词'}`, 1800));
+hudEl.querySelector('.gear').addEventListener('click', () => settingsOpen());
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n' && !e.repeat && !talking && lessonStep < 0) hudEl.querySelector('.nb').click(); });
+hudPaint();
+//@src 3275-passport.js
+// ---------------------------------------------------------------- passport: your name, asked once before you step into the street
+// An open passport booklet: the data page (left) takes your name in letters, the game writes it in katakana
+// (foreign names are written in katakana), and you can fix the kana yourself. Saved in this browser; 設定 → なまえ reopens it.
+// Conversations use it through placeholders in their scripts (365 fills them when a talk starts):
+//   %NAME%  the kana name (マリー), or kanji with its reading ({月|つき}) for a kanji name
+//   %RO%    the name in letters (Marie, or Tsuki from the reading); zh lines get the kanji instead
+// A name typed in kanji (Chinese or Japanese) keeps its kanji; the second line then asks for the reading in kana.
+let playerName = { ro: '', kana: '', kanji: '', look: 'boy' };   // look: the passport photo, 'boy' (ぼく) or 'girl' (わたし)
+try { const s = JSON.parse(localStorage.getItem('playerName') || 'null'); if (s && s.kana) playerName = s; } catch (e) {}
+
+// letters → katakana: Hepburn syllables, small っ for double consonants, ン, and a vowel added to a lone consonant (Tom → トム)
+const KANA_TABLE = (() => {
+  const T = {}, V = 'aiueo', K = 'アイウエオ';
+  const rows = { k: 'カキクケコ', g: 'ガギグゲゴ', s: 'サシスセソ', z: 'ザジズゼゾ', t: 'タチツテト', d: 'ダヂヅデド', n: 'ナニヌネノ', h: 'ハヒフヘホ',
+    b: 'バビブベボ', p: 'パピプペポ', m: 'マミムメモ', y: 'ヤイユイェヨ', r: 'ラリルレロ', w: 'ワウィウウェウォ', c: 'カシクセコ', j: 'ジャジジュジェジョ',
+    f: 'ファフィフフェフォ', v: 'ヴァヴィヴヴェヴォ', q: 'クァクィククェクォ' };
+  for (let i = 0; i < 5; i++) T[V[i]] = K[i];
+  for (const [c, s] of Object.entries(rows)) {
+    const parts = s.match(/.[ァィゥェォャュョ]?/g);
+    for (let i = 0; i < 5; i++) T[c + V[i]] = parts[i];
+  }
+  Object.assign(T, { shi: 'シ', chi: 'チ', tsu: 'ツ', fu: 'フ', ti: 'ティ', di: 'ディ', tu: 'トゥ', du: 'ドゥ', ye: 'イェ', wi: 'ウィ', we: 'ウェ', wo: 'ウォ',
+    she: 'シェ', che: 'チェ', je: 'ジェ', sha: 'シャ', shu: 'シュ', sho: 'ショ', cha: 'チャ', chu: 'チュ', cho: 'チョ', ja: 'ジャ', ju: 'ジュ', jo: 'ジョ', ji: 'ジ' });
+  for (const [c, k] of Object.entries({ k: 'キ', g: 'ギ', n: 'ニ', h: 'ヒ', b: 'ビ', p: 'ピ', m: 'ミ', r: 'リ' }))
+    Object.assign(T, { [c + 'ya']: k + 'ャ', [c + 'yu']: k + 'ュ', [c + 'yo']: k + 'ョ' });
+  return T;
+})();
+function toKatakana(s) {
+  s = String(s).normalize('NFKC');
+  if (/[ぁ-ゖァ-ヶ]/.test(s)) return s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[^ァ-ヶー・]/g, '');
+  s = s.toLowerCase().replace(/[^a-z]/g, '').replace(/l/g, 'r').replace(/x/g, 'ks').replace(/th/g, 's').replace(/ph/g, 'f').replace(/ck/g, 'k')
+    .replace(/([aiueo])h(?![aiueo])/g, '$1').replace(/ie$/, 'i-').replace(/ee/g, 'i-').replace(/oo/g, 'u-').replace(/y$/, 'i');   // Marie → マリー, Lee → リー, Amy → アミ
+  let out = '', i = 0;
+  while (i < s.length) {
+    const c = s[i], nx = s[i + 1];
+    if (c === '-') { out += 'ー'; i++; continue; }
+    if (c === nx && !'aeioun'.includes(c)) { out += 'ッ'; i++; continue; }                         // double consonant
+    if (c === 'n' && (!nx || !'aiueoy'.includes(nx))) { out += 'ン'; i++; continue; }               // n before a consonant
+    if (c === 'y' && i > 0 && !'aiueo'.includes(s[i - 1]) && (!nx || !/[aiueo]/.test(nx))) { out += 'イ'; i++; continue; }
+    if (nx === 'y' && !'aiueo'.includes(c) && !/[aiueo]/.test(s[i + 2] || '')) { out += KANA_TABLE[c + 'i'] || ''; i += 2; continue; }   // Emily → エミリ
+    let hit = '';
+    for (const L of [3, 2, 1]) { const k = s.substr(i, L); if (KANA_TABLE[k]) { hit = k; break; } }
+    if (hit) { out += KANA_TABLE[hit]; i += hit.length; continue; }
+    out += KANA_TABLE[c + ('td'.includes(c) ? 'o' : 'u')] || ''; i++;                               // a lone consonant: Tom → トム, Ed → エド
+  }
+  return out;
+}
+// kana → letters (for the romaji line and the passport's machine line): Hepburn, ッ doubles the next consonant, ー is dropped
+const KANA_RO = (() => {
+  const R = {};
+  for (const [ro, k] of Object.entries(KANA_TABLE)) if (!R[k]) R[k] = ro;
+  return Object.assign(R, { シ: 'shi', チ: 'chi', ツ: 'tsu', フ: 'fu', ジ: 'ji', ヂ: 'ji', ヅ: 'zu', ヲ: 'o', ン: 'n' });
+})();
+function kanaToRomaji(s) {
+  s = String(s).replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+  let out = '', dbl = false;
+  for (let i = 0; i < s.length;) {
+    const two = s.substr(i, 2), one = s[i];
+    if (one === 'ッ') { dbl = true; i++; continue; }
+    if (one === '・' || one === ' ') { out += ' '; i++; continue; }
+    const r = KANA_RO[two] && two.length === 2 ? KANA_RO[two] : KANA_RO[one] || '';
+    i += KANA_RO[two] && two.length === 2 ? 2 : 1;
+    out += (dbl && r ? (r.startsWith('ch') ? 't' : r[0]) : '') + r; dbl = false;   // ッチ → tchi
+  }
+  return out.replace(/\b[a-z]/g, c => c.toUpperCase());
+}
+const KANJI_RE = /[\u3400-\u9fff\uf900-\ufaff々]/;
+const passportEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#passport{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:12px;background:radial-gradient(rgba(10,16,30,.35),rgba(10,16,30,.7));font-family:var(--font);perspective:1600px}
+#passport.on{display:grid}
+#passport .book{--ink:#1D2B4A;--pg:#F3EEDF;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(820px,100%);padding:10px;border-radius:16px;background:linear-gradient(135deg,#24345A,#16213C);box-shadow:0 30px 60px rgba(5,10,20,.55),inset 0 0 0 2px rgba(255,201,60,.35);animation:ppIn .45s cubic-bezier(.2,.9,.3,1.2) both;transform-style:preserve-3d}
+#passport .pg{position:relative;padding:20px 22px 18px;background:var(--pg);color:var(--ink);overflow:hidden;
+  background-image:repeating-radial-gradient(circle at 20% 110%,rgba(110,198,240,.07) 0 2px,transparent 2px 9px),repeating-radial-gradient(circle at 90% -10%,rgba(125,184,58,.07) 0 2px,transparent 2px 11px)}
+#passport .pg.l{border-radius:8px 2px 2px 8px;box-shadow:inset -18px 0 22px -14px rgba(29,43,74,.35)}
+#passport .pg.r{border-radius:2px 8px 8px 2px;box-shadow:inset 18px 0 22px -14px rgba(29,43,74,.35);transform-origin:left center;animation:ppOpen .7s .15s cubic-bezier(.3,.8,.3,1) both;display:flex;flex-direction:column}
+#passport .top{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:12px;border-bottom:1.5px solid rgba(29,43,74,.18);font:900 11px var(--font);letter-spacing:.16em;color:var(--brown)}
+#passport .top b{font:900 18px var(--font);letter-spacing:.08em;color:var(--ink)}
+#passport .top .seal{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--pg),0 0 0 3.5px var(--sun)}
+#passport .top .no{margin-left:auto;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#B5413A}
+#passport .data{display:grid;grid-template-columns:104px 1fr;gap:14px}
+#passport .photo{position:relative;height:132px;border-radius:6px;background:linear-gradient(#DCE6EE,#C9D6E2);box-shadow:inset 0 0 0 1.5px rgba(29,43,74,.25);display:grid;place-items:end center;overflow:hidden}
+#passport .photo svg{width:84px;height:84px;margin-bottom:-6px;opacity:.5}
+#passport .photo .holo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,rgba(255,201,60,.25) 52%,transparent 65%);background-size:250% 100%;animation:ppHolo 4s linear infinite}
+#passport .fl{margin-bottom:8px}
+#passport label,#passport .k{display:block;font:700 9.5px var(--font);letter-spacing:.14em;color:#6E7A93;margin-bottom:1px}
+#passport input{width:100%;box-sizing:border-box;padding:2px 2px 3px;border:0;border-bottom:1.5px dashed rgba(29,43,74,.35);border-radius:0;background:transparent;color:var(--ink);font:700 19px var(--font);outline:none;transition:background .15s}
+#passport input::placeholder{color:rgba(29,43,74,.28)}
+#passport input:focus{border-bottom:1.5px solid var(--ink);background:linear-gradient(transparent 62%,rgba(255,201,60,.45) 62%)}
+#passport input.kana{font:900 28px var(--font);letter-spacing:.08em}
+#passport input.need{border-bottom:2px solid #E2708F;background:linear-gradient(transparent 62%,rgba(244,169,190,.35) 62%);animation:ppNeed 1.6s ease-in-out infinite}
+#passport input.need::placeholder{font:700 14px var(--font);letter-spacing:.02em;color:#C9506E}
+@keyframes ppNeed{50%{border-bottom-color:rgba(226,112,143,.35)}}
+#passport .v{font:700 14px var(--font)}
+#passport .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#passport .tip{margin:6px 0 0;font:500 11.5px/1.55 var(--font);color:#5A6782}
+#passport .mrz{margin:12px -22px -18px;padding:8px 22px 10px;background:rgba(29,43,74,.06);font:600 12.5px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3B4766;white-space:nowrap;overflow:hidden}
+#passport .visa{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#passport .spot{position:relative;width:150px;height:150px;display:grid;place-items:center;border-radius:50%;border:2px dashed rgba(29,43,74,.22);font:700 11px/1.6 var(--font);color:rgba(29,43,74,.4)}
+#passport .stamp{position:absolute;inset:-6px;display:none;place-items:center;align-content:center;border-radius:50%;border:4px double #C8372F;color:#C8372F;font:900 13px/1.3 var(--font);text-align:center;transform:rotate(-12deg);background:rgba(243,238,223,.6);mix-blend-mode:multiply}
+#passport .stamp big{display:block;font:900 30px/1.15 var(--font);letter-spacing:.06em}
+#passport .stamp small{display:block;font:700 10px var(--font);letter-spacing:.12em}
+#passport.stamped .stamp{display:grid;animation:ppStamp .35s cubic-bezier(.5,0,.7,1.4) both}
+#passport.stamped .sh{visibility:hidden}
+#passport.stamped .book{animation:ppThud .25s .28s ease-out}
+#passport .say{position:relative;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 1.5px rgba(29,43,74,.12);font:900 17px var(--font);text-align:left}
+#passport .say small{display:block;font:700 10.5px var(--font);letter-spacing:.06em;color:#6E7A93;margin-bottom:2px}
+#passport .ft{display:flex;justify-content:flex-end;margin-top:14px}
+#passport .go{font-size:18px;padding:10px 26px}
+#passport .btn[disabled]{opacity:.45;cursor:default}
+#passport .photo{background:none;box-shadow:0 2px 0 rgba(29,43,74,.15),0 0 0 3px #fff,0 0 0 4px rgba(29,43,74,.12);border-radius:3px;overflow:visible}
+#passport .photo .face{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:1;border-radius:3px}
+#passport .photo .holo{border-radius:3px;mix-blend-mode:soft-light}
+#passport .photo .cn{position:absolute;width:16px;height:16px;background:#2B3448;opacity:.85}
+#passport .photo .cn.a{left:-5px;top:-5px;clip-path:polygon(0 0,100% 0,0 100%)}
+#passport .photo .cn.b{right:-5px;top:-5px;clip-path:polygon(0 0,100% 0,100% 100%)}
+#passport .photo .cn.c{left:-5px;bottom:-5px;clip-path:polygon(0 0,0 100%,100% 100%)}
+#passport .photo .cn.d{right:-5px;bottom:-5px;clip-path:polygon(100% 0,0 100%,100% 100%)}
+#passport .photo .emb{position:absolute;right:-10px;bottom:-12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;align-content:center;border:2px solid rgba(255,255,255,.7);box-shadow:inset 0 0 0 4px rgba(255,255,255,.25),0 1px 2px rgba(29,43,74,.25),inset 0 -1px 2px rgba(29,43,74,.25);background:rgba(243,238,223,.25);-webkit-backdrop-filter:blur(.6px) brightness(1.06);backdrop-filter:blur(.6px) brightness(1.06);font:900 9px/1.1 var(--font);color:rgba(255,255,255,.85);text-shadow:0 1px 1px rgba(29,43,74,.35);transform:rotate(-14deg)}
+#passport .photo .emb small{font:700 6px var(--font);letter-spacing:.1em}
+#passport .visa{position:relative}
+#passport .wm{position:absolute;left:50%;top:44%;width:86%;transform:translate(-50%,-50%);opacity:.07;pointer-events:none}
+#passport .wm svg{display:block;width:100%}
+#passport .old{position:absolute;left:4px;top:2px;padding:5px 12px 6px;border:2.5px solid #3A6FB4;border-radius:6px;color:#3A6FB4;font:900 10px/1.25 var(--font);text-align:center;transform:rotate(-9deg);opacity:.62;mix-blend-mode:multiply;letter-spacing:.04em}
+#passport .old b{display:block;font:900 18px var(--font);letter-spacing:.08em}
+#passport .old rt{font-size:5px}
+#passport .old small{display:block;font:700 8px var(--font);letter-spacing:.14em}
+#passport .old::after{content:'';position:absolute;inset:2px;border:1px solid #3A6FB4;border-radius:3px}
+#passport .spot{border:2.5px dotted rgba(200,55,47,.35);background:radial-gradient(rgba(200,55,47,.05),transparent 70%);color:rgba(200,55,47,.55);animation:ppWait 2.2s ease-in-out infinite}
+#passport .sh small{display:block;margin-top:2px;font:700 8px var(--font);letter-spacing:.16em}
+#passport.stamped .spot{animation:none;border-color:transparent;background:none}
+@keyframes ppWait{50%{transform:scale(1.04);border-color:rgba(200,55,47,.6)}}
+#passport[data-look=boy] .face .girl,#passport[data-look=girl] .face .boy{display:none}
+#passport .pcol{display:flex;flex-direction:column;gap:12px}
+#passport .look{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#passport .look button{padding:4px 0 3px;border:1.5px solid rgba(29,43,74,.25);border-radius:8px;background:transparent;color:#5A6782;font:900 13px/1.2 var(--font);cursor:pointer;transition:all .12s}
+#passport .look button small{display:block;font:700 7.5px var(--font);letter-spacing:.14em;opacity:.8}
+#passport .look button:hover{border-color:var(--ink);color:var(--ink)}
+#passport[data-look=boy] .look [data-k=boy],#passport[data-look=girl] .look [data-k=girl]{background:var(--ink);border-color:var(--ink);color:#fff}
+#passport[data-look=girl] .look [data-k=girl]{background:#E2708F;border-color:#E2708F}
+#passport .face{animation:ppBob 3s ease-in-out infinite}
+@keyframes ppBob{50%{transform:translateY(-1.5px)}}
+@keyframes ppIn{from{opacity:0;transform:translateY(30px) rotateX(18deg) scale(.92)}}
+@keyframes ppOpen{from{transform:rotateY(-100deg);filter:brightness(.6)}}
+@keyframes ppHolo{from{background-position:150% 0}to{background-position:-100% 0}}
+@keyframes ppStamp{0%{opacity:0;transform:rotate(-30deg) scale(2.4)}70%{opacity:1;transform:rotate(-10deg) scale(.94)}100%{transform:rotate(-12deg) scale(1)}}
+@keyframes ppThud{50%{transform:translateY(3px) scale(.995)}}
+@media (max-width:680px){#passport .book{grid-template-columns:1fr;max-height:calc(100vh - 24px);overflow:auto}#passport .pg.l,#passport .pg.r{border-radius:8px;box-shadow:none}#passport .pg.r{margin-top:6px;animation:none}#passport .spot{width:110px;height:110px}#passport .data{grid-template-columns:80px 1fr}#passport .photo{height:104px}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'passport'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Your name');
+  const d = new Date(), issued = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  el.innerHTML = `<div class="book">
+<div class="pg l">
+<div class="top"><span class="seal">${uiIcon('person', '#FFC93C', 16)}</span><div><b>パスポート</b><br><span data-t="pp"></span></div><span class="no">No. MN0001</span></div>
+<div class="data">
+<div class="pcol"><div class="photo"><svg class="face" viewBox="0 0 100 128" aria-hidden="true">
+<defs><linearGradient id="ppSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE1F4"/><stop offset="1" stop-color="#F4F9FC"/></linearGradient></defs>
+<rect width="100" height="128" fill="url(#ppSky)"/>
+<g fill="#fff" opacity=".85"><ellipse cx="18" cy="18" rx="10" ry="3.5"/><ellipse cx="24" cy="15" rx="6" ry="4.5"/><ellipse cx="84" cy="26" rx="9" ry="3"/></g>
+<g fill="#B3CFE3"><rect x="0" y="92" width="11" height="36" rx="1"/><rect x="9" y="102" width="9" height="26"/><rect x="82" y="88" width="11" height="40" rx="1"/><rect x="91" y="98" width="9" height="30"/></g>
+<g class="girl"><path d="M19 70c0-21 13-34 31-34s31 13 31 34v28c0 7-6 9-10 6V82H29v22c-4 3-10 1-10-6z" fill="#6B4433"/></g>
+<path d="M22 128c1-14 11-21 28-21s27 7 28 21z" fill="#5B7DB1"/>
+<path d="M43 107c2 5 4 7 7 7s5-2 7-7z" fill="#fff"/>
+<path d="M40 107l5 10-3 11h-3zM60 107l-5 10 3 11h3z" fill="#46679B"/>
+<path d="M29 112c3 5 4 10 4 16h5c0-7-1-12-4-18zM71 112c-3 5-4 10-4 16h-5c0-7 1-12 4-18z" fill="#2B3448"/>
+<g transform="translate(63 120)" fill="#F4A9BE"><circle cx="0" cy="-2" r="1.6"/><circle cx="1.9" cy="-.6" r="1.6"/><circle cx="1.2" cy="1.6" r="1.6"/><circle cx="-1.2" cy="1.6" r="1.6"/><circle cx="-1.9" cy="-.6" r="1.6"/><circle r=".9" fill="#FFC93C"/></g>
+<rect x="45" y="97" width="10" height="12" rx="4" fill="#F2C9A8"/>
+<ellipse cx="50" cy="72" rx="27" ry="26" fill="#FFE2CB"/>
+<g class="boy">
+<path d="M23 72c-2-20 10-33 27-33s29 13 27 33c-2-6-5-10-9-12l-1 6-6-8-3 6-6-7-4 6-5-6-4 7-4-5c-5 3-9 7-12 13z" fill="#3E2D2A"/>
+<path d="M26 56c0-14 11-23 24-23s24 9 24 23z" fill="#2B3D63"/>
+<path d="M50 33v23M38 36q-4 9-4 20M62 36q4 9 4 20" stroke="#22314F" stroke-width="1" fill="none"/>
+<circle cx="50" cy="33.5" r="2" fill="#22314F"/>
+<circle cx="50" cy="46" r="4" fill="#FFC93C"/>
+<path d="M24 56c8-3 17-4 26-4s18 1 26 4l-2 4c-7-2-15-3-24-3s-17 1-24 3z" fill="#1D2B4A"/>
+</g>
+<g class="girl">
+<path d="M23 72c0-19 12-31 27-31s27 12 27 31c-5-4-9-9-11-15-5 6-13 9-23 9 3-2 5-5 6-8-6 6-15 11-26 14z" fill="#6B4433"/>
+<g transform="rotate(-12 48 44)"><ellipse cx="48" cy="45" rx="27" ry="8.5" fill="#C9506E"/><ellipse cx="48" cy="43" rx="25" ry="7" fill="#E2708F"/><path d="M48 36v-4" stroke="#C9506E" stroke-width="2.4" stroke-linecap="round"/></g>
+<g fill="#FFC93C" transform="translate(72 56)"><circle cx="0" cy="-2.6" r="2.2"/><circle cx="2.5" cy="-.8" r="2.2"/><circle cx="1.6" cy="2.1" r="2.2"/><circle cx="-1.6" cy="2.1" r="2.2"/><circle cx="-2.5" cy="-.8" r="2.2"/><circle r="1.3" fill="#fff"/></g>
+</g>
+<g fill="#2A2F45"><ellipse cx="39" cy="76" rx="4.4" ry="5.4"/><ellipse cx="61" cy="76" rx="4.4" ry="5.4"/></g>
+<g fill="#fff"><circle cx="40.6" cy="73.8" r="1.9"/><circle cx="62.6" cy="73.8" r="1.9"/><circle cx="37.8" cy="78.2" r=".9"/><circle cx="59.8" cy="78.2" r=".9"/></g>
+<g fill="#FF9BB3" opacity=".75"><ellipse cx="31" cy="84" rx="5" ry="3"/><ellipse cx="69" cy="84" rx="5" ry="3"/></g>
+<path d="M45.5 84.5q4.5 5 9 0q-4.5 2-9 0z" fill="#E0607A" stroke="#2A2F45" stroke-width="1.4" stroke-linejoin="round"/>
+</svg><span class="holo"></span><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><span class="emb">みなと<small>MINATO</small></span></div>
+<div class="look"><button type="button" data-k="boy">ぼく<small data-t="boy"></small></button><button type="button" data-k="girl">わたし<small data-t="girl"></small></button></div></div>
+<div>
+<div class="fl"><label for="ppRo">なまえ · <span data-t="name"></span></label><input id="ppRo" autocomplete="off" spellcheck="false" maxlength="20" placeholder="Marie"></div>
+<div class="fl"><label for="ppKana"><span class="kl">カタカナ</span> · <span data-t="kana"></span></label><input id="ppKana" class="kana" lang="ja" autocomplete="off" maxlength="12" placeholder="マリー"></div>
+<div class="row2"><div><span class="k">いきさき · <span data-t="to"></span></span><span class="v">みなと<ruby>町<rt>まち</rt></ruby></span></div><div><span class="k">はっこう · <span data-t="issued"></span></span><span class="v">${issued}</span></div></div>
+</div></div>
+<p class="tip"></p>
+<div class="mrz"></div>
+</div>
+<div class="pg r">
+<div class="top"><b><ruby>入国<rt>にゅうこく</rt></ruby></b><span data-t="entry"></span></div>
+<div class="visa">
+<div class="wm" aria-hidden="true"><svg viewBox="0 0 200 120"><g fill="none" stroke="#1D2B4A" stroke-width="2" stroke-linecap="round"><path d="M10 92q15-10 30 0t30 0 30 0 30 0 30 0 30 0"/><path d="M10 104q15-10 30 0t30 0 30 0 30 0 30 0 30 0"/><path d="M60 80h80l-8 10H68z"/><path d="M100 80V40M100 46l22 26h-22M98 46 80 72h18"/><circle cx="160" cy="30" r="10"/></g></svg></div>
+<div class="old"><small data-t="dep"></small><b>ふるさと</b><span><ruby>出国<rt>しゅっこく</rt></ruby></span><small>✈ 1日目</small></div>
+<div class="spot"><span class="sh">ここに<br>スタンプ<small data-t="here"></small></span><div class="stamp"><small>MINATO</small><big>みなと</big>入国 · 1日目<small>${issued}</small></div></div>
+<div class="say"></div>
+</div>
+<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>しゅっぱつ ▶</button></div>
+</div>
+</div>`;
+  document.body.appendChild(el);
+  return el;
+})();
+const PASS_TEXT = {
+  en: { tip: 'Names from other countries are written in katakana. Fix it if it doesn\'t sound right (e.g. マリエ → マリー).', say: 'You\'ll introduce yourself:', reading: 'READING', readHint: 'type it: はづき or hazuki',
+    tipKanji: 'Kanji names keep their kanji. Type how to read it in kana: a Japanese reading (月 → つき) or your Chinese name in katakana (王月 → ワン・ユエ).',
+    pp: 'PASSPORT · Traveler', boy: 'BOY', girl: 'GIRL', name: 'NAME', kana: 'IN JAPANESE', to: 'TO', issued: 'ISSUED', entry: 'ENTRY · VISA', dep: 'DEPARTED', here: 'STAMP HERE' },
+  zh: { tip: '外国人的名字用片假名写。如果读音不对，可以自己改（例：マリエ → マリー）。', say: '你会这样自我介绍：', reading: '读音', readHint: '输入：はづき 或 hazuki',
+    tipKanji: '汉字名字会保留汉字。请用假名写出读音：日语读法（月 → つき），或用片假名写中文发音（王月 → ワン・ユエ）。',
+    pp: '护照 · 旅行者', boy: '男生', girl: '女生', name: '名字', kana: '日语写法', to: '目的地', issued: '签发日', entry: '入境 · 签证', dep: '已出境', here: '在这里盖章' },
+};
+let passKanaEdited = false;
+const passLang = () => { try { return lang; } catch (e) { return 'en'; } };   // lang is declared later, in 340
+const ppRo = passportEl.querySelector('#ppRo'), ppKana = passportEl.querySelector('#ppKana'), ppGo = passportEl.querySelector('.go');
+function passportPaint() {
+  const T = PASS_TEXT[passLang() === 'zh' ? 'zh' : 'en'], k = ppKana.value.trim();
+  const kj = passKanji();
+  passportEl.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });   // the helper words follow the game's language
+  passportEl.querySelector('.tip').textContent = kj ? T.tipKanji : T.tip;
+  passportEl.querySelector('.kl').textContent = kj ? 'よみかた' : 'カタカナ';
+  if (kj) passportEl.querySelector('[data-t=kana]').textContent = T.reading;
+  ppKana.placeholder = kj ? T.readHint : 'マリー';
+  ppKana.classList.toggle('need', !!kj && !k);   // a kanji name with no reading yet: the line asks for it
+  const nm = talkEscName(k);
+  passportEl.querySelector('.say').innerHTML = `<small>${T.say}</small>はじめまして。<span style="color:var(--sun)">${kj ? `<ruby>${kj}<rt>${nm || '？'}</rt></ruby>` : nm || '…'}</span>です。`;
+  ppGo.disabled = !k;
+  const mro = ((/[A-Za-z]/.test(ppRo.value) ? ppRo.value : kanaToRomaji(k)).normalize('NFKD').toUpperCase().replace(/[^A-Z]/g, '') || 'TRAVELER');
+  passportEl.querySelector('.mrz').textContent = ('P<MNT<<' + mro + '<'.repeat(40)).slice(0, 44);
+}
+const talkEscName = s => String(s).replace(/[^ァ-ヶー・ぁ-ゖ]/g, '');
+const passKanji = () => KANJI_RE.test(ppRo.value) ? ppRo.value.replace(/[^\u3400-\u9fff\uf900-\ufaff々ぁ-ゖァ-ヶー]/g, '') : '';   // 王月, 佐々木, 美ゆき
+// what the second line fills in by itself: letters → katakana, kana stays as typed, kanji → nothing (only you know the reading)
+const passLetters = v => KANJI_RE.test(ppRo.value) ? toKatakana(v).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)) : toKatakana(v);   // hazuki → はづき, Marie → マリー
+const passAutoKana = v => KANJI_RE.test(v) ? '' : /[ぁ-ゖァ-ヶ]/.test(v) ? talkEscName(v) : toKatakana(v);
+ppRo.addEventListener('input', () => { if (!passKanaEdited) ppKana.value = passAutoKana(ppRo.value); passportPaint(); });
+ppKana.addEventListener('input', () => { passKanaEdited = true; if (!ppKana.value.trim()) passKanaEdited = false; passportPaint(); });
+ppKana.addEventListener('change', () => { if (/[A-Za-z]/.test(ppKana.value)) ppKana.value = passLetters(ppKana.value); passportPaint(); });   // typed in letters? turn them into kana
+function passportOpen() {
+  if (locked()) document.exitPointerLock();
+  keys.clear();
+  passportEl.dataset.look = playerName.look || 'boy';
+  ppRo.value = playerName.kanji || playerName.ro; ppKana.value = playerName.kana; passKanaEdited = !!playerName.kana && passAutoKana(ppRo.value) !== playerName.kana;
+  passportPaint(); passportEl.classList.remove('stamped'); passportEl.classList.add('on');
+  setTimeout(() => ppRo.focus(), 50);
+}
+function passportSave() {
+  const kana = talkEscName(/[A-Za-z]/.test(ppKana.value) ? passLetters(ppKana.value) : ppKana.value);
+  if (!kana) return;
+  const kanji = passKanji(), ro = ppRo.value.replace(/[^A-Za-z '-]/g, '').trim() || kanaToRomaji(kana);
+  playerName = { ro: ro ? ro[0].toUpperCase() + ro.slice(1) : kana, kana, kanji, look: passportEl.dataset.look || 'boy' };
+  try { localStorage.setItem('playerName', JSON.stringify(playerName)); } catch (e) {}
+  passportEl.classList.add('stamped');   // the entry stamp comes down, then the passport closes
+  setTimeout(() => passportEl.classList.remove('on', 'stamped'), 1100);
+}
+ppGo.addEventListener('click', passportSave);
+passportEl.querySelector('.look').addEventListener('click', e => { const b = e.target.closest('button'); if (b) passportEl.dataset.look = b.dataset.k; });
+// typing your name must not walk you around, and Esc/Tab mustn't open 設定 (this runs before 328's key handler)
+addEventListener('keydown', e => {
+  if (!passportEl.classList.contains('on')) return;
+  e.stopImmediatePropagation();
+  if (e.key === 'Enter') passportSave();
+}, true);
+addEventListener('keyup', e => { if (passportEl.classList.contains('on')) e.stopImmediatePropagation(); }, true);
+// the first time: the card comes up once the street has loaded
+(function passportFirst() {
+  if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot')) return;   // ?passport shows it again (testing)
+  if (document.getElementById('loading')) return setTimeout(passportFirst, 300);
+  passportOpen();
+})();
+// fill a conversation script with your name (called by startTalk in 365-talk-interaction.js)
+function playerFill(script) {
+  const kana = playerName.kana || 'わたし', ro = playerName.ro || 'Watashi', kj = playerName.kanji;
+  const jp = kj ? `{${kj}|${kana}}` : kana;   // a kanji name shows with furigana, like any other kanji in a script
+  const fill = (v, key) => typeof v === 'string' ? v.replace(/%NAME%/g, jp).replace(/%RO%/g, key === 'zh' && kj ? kj : ro)
+    : Array.isArray(v) ? v.map(x => fill(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, k)])) : v;
+  return fill(script);
+}
+//@src 328-settings.js
+// ---------------------------------------------------------------- 設定 settings: a みなと線 定期券 (commuter pass)
+// Help layers live here, not on every dialogue: furigana, romaji, translation and when it shows, mic, voice and text speed,
+// translation language (#lang, wired in 340-reading-signs.js) and time of day (#tod, wired in 280).
+// Opens from the gear in the HUD (327-hud.js) or Esc when nothing else is open. Saved in localStorage.
+// Holding Tab anywhere peeks at hidden translations (body.peek).
+const UI_SET_DEFAULT = { furi: true, romaji: true, trans: true, when: 'after', voice: 'normal', text: 'normal' };
+const UI_SET = Object.assign({}, UI_SET_DEFAULT, (() => { try { return JSON.parse(localStorage.getItem('uiSet')) || {}; } catch (e) { return {}; } })());
+const UI_PRESETS = {
+  hajimete: { furi: true, romaji: true, trans: true, when: 'after' },     // はじめて: all help
+  narete: { furi: true, romaji: false, trans: true, when: 'tab' },        // なれてきた: furigana, translation on Tab
+  nihongo: { furi: false, romaji: false, trans: false, when: 'tab' },     // 日本語だけ: Japanese only (Tab still peeks)
+};
+const uiTextMul = () => ({ slow: 1.6, normal: 1, fast: .55 })[UI_SET.text] || 1;   // typing speed when there is no voice (365)
+const uiVoiceMul = () => UI_SET.voice === 'slow' ? .8 : 1;                          // voice speed (364-voice.js)
+function uiSetApply() {
+  const b = document.body.classList;
+  b.toggle('no-furi', !UI_SET.furi); b.toggle('no-romaji', !UI_SET.romaji);
+  b.toggle('no-trans', !UI_SET.trans || UI_SET.when === 'tab'); b.toggle('trans-now', UI_SET.when === 'now');
+}
+function uiSetSave() { try { localStorage.setItem('uiSet', JSON.stringify(UI_SET)); } catch (e) {} uiSetApply(); settingsPaint(); }
+const setEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+body.no-furi rt{visibility:hidden}
+body.no-romaji .ro{display:none!important}
+body.no-trans:not(.peek) .tr{display:none!important}
+#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(10,16,30,.35);font-family:var(--font)}
+#set.on{display:grid}
+#set .pass{width:min(540px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:16px;background:var(--glass-hi);animation:uiIn .25s ease-out}
+#set .hd{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 20px;border-top:4px solid var(--matcha);border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;background:rgba(16,24,42,.96);border-radius:16px 16px 0 0;z-index:1}
+#set .hd .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--matcha)}
+#set .hd b{font:900 22px var(--font);line-height:1.4}
+#set .hd small{display:block;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
+#set .hd rt{font-size:8px}
+#set .hd small rt{font-size:6px}
+#set .hd .ibtn{margin-left:auto}
+#set .bd{padding:2px 20px 8px}
+#set h4{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font:700 11px var(--font);letter-spacing:.12em;color:#C5D0E6}
+#set h4::before{content:'';width:4px;height:12px;border-radius:2px;background:var(--sun)}
+#set h4 rt{font-size:6px}
+#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#set .r:last-child{border-bottom:0}
+#set .r b{display:block;font:900 15px var(--font);line-height:1.6}
+#set .r span{display:block;font:500 12px var(--font);color:#C5D0E6}
+#set .sw{width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.16);position:relative;padding:0;flex:none;transition:background .15s}
+#set .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
+#set .sw[aria-checked="true"]{background:var(--matcha)}
+#set .sw[aria-checked="true"]::after{left:23px}
+#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);flex:none}
+#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:#C5D0E6}
+#set .seg button[aria-pressed="true"]{background:var(--sun);color:#1D2B4A}
+#set .seg button[aria-pressed="true"] rt{color:#1D2B4A}
+#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
+#set .ft > span{font:700 12px var(--font);color:#C5D0E6}
+#set .ft button{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3)!important;font:700 12px var(--font);color:#fff}
+#set .ft button.on{background:var(--sun);color:#1D2B4A;border-color:var(--sun)!important}
+#set .ft button.on rt{color:#1D2B4A}
+#set rt{color:var(--sun)}`;
+  document.head.appendChild(st);
+  const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"></button>`;
+  const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const row = (jp, id, ctl) => `<div class="r"><div><b>${jp}</b><span data-t="${id}"></span></div>${ctl}</div>`;
+  const el = document.createElement('div'); el.id = 'set'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Settings');
+  el.innerHTML = `<div class="pass paper">
+<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 20)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
+<div class="bd">
+<h4>ことばのヒント · LEARNING HELP</h4>
+${row('ふりがな', 'furi', sw('furi'))}
+${row('ローマ<ruby>字<rt>じ</rt></ruby>', 'romaji', sw('romaji'))}
+${row('<ruby>翻訳<rt>ほんやく</rt></ruby>', 'trans', sw('trans'))}
+${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のことば', 'lang', '<div class="seg" id="lang"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="zh" aria-pressed="false">中文</button></div>')}
+${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のタイミング', 'when', seg('when', [['now', 'すぐ'], ['after', '<ruby>声<rt>こえ</rt></ruby>のあと'], ['tab', 'Tab だけ']]))}
+<h4>こえ · VOICE &amp; MIC</h4>
+${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role="switch" data-k="mic"></button>')}
+${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
+${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
+<h4>そのほか · OTHER</h4>
+${row('なまえ', 'name', '<button type="button" class="btn2" id="setName"></button>')}
+${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"><button type="button" data-t="asa"><ruby>朝<rt>あさ</rt></ruby></button><button type="button" data-t="hiru"><ruby>昼<rt>ひる</rt></ruby></button><button type="button" data-t="yoru"><ruby>夜<rt>よる</rt></ruby></button></div>')}
+</div>
+<div class="ft"><span>Presets:</span><button type="button" data-p="hajimete">はじめて</button><button type="button" data-p="narete">なれてきた</button><button type="button" data-p="nihongo"><ruby>日本語<rt>にほんご</rt></ruby>だけ</button></div>
+</div>`;
+  document.body.appendChild(el);
+  return el;
+})();
+const SET_TEXT = {
+  en: { furi: 'Readings above kanji', romaji: 'Romaji under each line', trans: 'Translation', lang: 'Translation language', when: 'When the translation shows',
+    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
+  zh: { furi: '汉字上的读音', romaji: '每句下面的罗马字（仅英文）', trans: '翻译', lang: '翻译语言', when: '什么时候显示翻译',
+    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
+};
+function settingsPaint() {
+  const T = SET_TEXT[lang] || SET_TEXT.en;
+  setEl.querySelectorAll('[data-t]').forEach(s => { if (s.tagName === 'SPAN') s.textContent = T[s.dataset.t] || ''; });
+  setEl.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === 'mic' ? talkMicOn : !!UI_SET[b.dataset.k])));
+  setEl.querySelectorAll('.seg[data-k] button').forEach(b => b.setAttribute('aria-pressed', String(UI_SET[b.parentNode.dataset.k] === b.dataset.v)));
+  setEl.querySelector('#setName').textContent = (playerName.kanji || playerName.kana || '—') + ' ✎';   // 3275-passport.js
+  setEl.querySelectorAll('.ft button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
+}
+function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); setEl.classList.add('on'); }
+function settingsClose() { setEl.classList.remove('on'); }
+setEl.addEventListener('click', e => {
+  if (e.target === setEl || e.target.closest('.x')) return settingsClose();
+  if (e.target.closest('#setName')) { settingsClose(); return passportOpen(); }
+  const s = e.target.closest('.sw');
+  if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
+  const b = e.target.closest('.seg[data-k] button');
+  if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; return uiSetSave(); }
+  const p = e.target.closest('.ft button');
+  if (p) { Object.assign(UI_SET, UI_PRESETS[p.dataset.p]); return uiSetSave(); }
+  if (e.target.closest('#lang button')) setTimeout(() => { settingsPaint(); goalPaint(); }, 0);   // lang itself changes in 340
+});
+addEventListener('keydown', e => {
+  if (setEl.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') settingsClose(); return; }
+  if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
+  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block') settingsOpen();
+}, true);
+addEventListener('keyup', e => { if (e.key === 'Tab') document.body.classList.remove('peek'); });
+addEventListener('blur', () => document.body.classList.remove('peek'));
+// the first time: after meeting Tanaka-sensei, a sky-blue hint points at the gear (called by 329-goal-sign.js)
+function settingsHint() {
+  try { if (localStorage.getItem('uiSetHint')) return; localStorage.setItem('uiSetHint', '1'); } catch (e) {}
+  const g = hudEl.querySelector('.gear').getBoundingClientRect(), h = document.createElement('div');
+  h.className = 'hint'; h.style.top = (g.bottom + 12) + 'px'; h.style.right = (innerWidth - g.right) + 'px';
+  h.innerHTML = 'ヒントは <ruby>設定<rt>せってい</rt></ruby>で かえられるよ<small>' + (lang === 'en' ? 'You can change hints in settings' : '可以在设置里调整提示') + '</small>';
+  document.body.appendChild(h); setTimeout(() => h.remove(), 6000);
+}
+uiSetApply();
+//@src 329-goal-sign.js
+// ---------------------------------------------------------------- goal tracker: a 駅名標 (station-name sign), top left
+// Day 1 is a train line: previous stop ← current goal → next stop. The sign says what to do and where:
+//   - the place as a big name with an icon badge (bell 受付, school 教室, cup カフェ) and progress dots (● ● ○)
+//   - an amber arrow + distance that turn with you, and a short hint ("across the street from the school")
+//   - a small pin floating over the place in the world while it is in front of you
+// Hidden during conversations, in class and in settings.
+//   goalReach(n)  moves the sign to step n (it never goes back). Hooks: a script line with goal: n (365), 362 after class.
+const GOAL_STEPS = [
+  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Greet the teacher', zh: '跟老师打招呼',
+    hint: { en: 'Inside the school, on the left of the street', zh: '在街道左边的学校里' },
+    prev: [['みなと', ''], ['駅', 'えき']], next: [['教室', 'きょうしつ']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
+  { name: [['教室', 'きょうしつ']], icon: 'school', ro: 'Kyōshitsu', en: 'Take the class: sit at a desk', zh: '去上课：在课桌前坐下',
+    hint: { en: 'Down the school hallway', zh: '沿着学校的走廊走' },
+    prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
+  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Order a coffee', zh: '点一杯咖啡',
+    hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
+    prev: [['教室', 'きょうしつ']], next: [['つづく', '']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
+    prev: [['教室', 'きょうしつ']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
+];
+let goalStep = 0;
+const goalEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#goal{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:290px;font-family:var(--font);color:#fff;pointer-events:none;animation:uiIn .3s ease-out}
+#goal .bd{position:relative;border-radius:14px;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift)}
+#goal .top{display:flex;align-items:center;gap:6px;padding:8px 12px 0;font:700 11px var(--font);letter-spacing:.04em;color:#C5D0E6}
+#goal .top rt{font-size:6px;color:var(--sun)}
+#goal .top svg{flex:none}
+#goal .top .day{color:#fff}
+#goal .dots{margin-left:auto;display:flex;gap:4px}
+#goal .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+#goal .dots i.on{background:var(--matcha)}
+#goal .dots i.now{background:var(--sun);box-shadow:0 0 0 2px rgba(255,201,60,.35)}
+#goal .mid{display:flex;align-items:center;gap:12px;padding:4px 14px 6px 12px}
+#goal .ic{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--matcha);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+#goal .nm{font:900 28px var(--font);line-height:1.45}
+#goal .nm rt{font-size:10px;color:var(--sun);font-weight:700}
+#goal .task{font:700 12px var(--font);margin-top:-2px;color:#fff}
+#goal .where{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.08);font:500 11px var(--font);color:#C5D0E6}
+#goal .where b{font:900 13px var(--font);color:var(--sun);white-space:nowrap}
+#goal .where .ar{flex:none;width:20px;height:20px;display:grid;place-items:center;transition:transform .12s linear}
+#goal .where.here .ar{transform:none!important}
+#goal .band{display:flex;justify-content:space-between;padding:4px 12px 5px;background:var(--matcha);font:900 12px var(--font);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#goal .band rt{font-size:6px;color:#fff}
+#goal .stamp{position:absolute;right:8px;top:14px;width:70px;height:70px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 17px var(--font);transform:rotate(-14deg);background:rgba(255,248,238,.92)}
+#goal.done .stamp{display:grid;animation:goalStamp .35s ease-out}
+#goal.done .where{display:none}
+#goal.moved .bd{animation:goalMove .5s ease-out}
+@keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
+@keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
+#goalPin{position:fixed;z-index:2;left:0;top:0;display:none;transform:translate(-50%,-100%);pointer-events:none;font-family:var(--font);color:#fff;text-align:center}
+#goalPin .lb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift);font:900 13px var(--font);white-space:nowrap}
+#goalPin .lb i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--matcha)}
+#goalPin .lb small{font:700 11px var(--font);color:var(--sun)}
+#goalPin .lb rt{font-size:6px;color:var(--sun)}
+#goalPin .stem{width:2px;height:16px;margin:0 auto;background:linear-gradient(var(--sun),rgba(255,201,60,0))}
+body:has(#talk.on) #goal,body:has(#lesson1.on) #goal,body:has(#set.on) #goal,body.shot #goal{display:none}
+body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #goalPin,body.shot #goalPin{display:none!important}
+@media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i></span></div>`
+    + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
+    + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
+    + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
+  document.body.appendChild(el);
+  return el;
+})();
+const goalPin = (() => {
+  const p = document.createElement('div'); p.id = 'goalPin';
+  p.innerHTML = '<div class="lb"><i></i><span class="pn"></span><small></small></div><div class="stem"></div>';
+  document.body.appendChild(p); return p;
+})();
+function goalPaint() {
+  const s = GOAL_STEPS[goalStep], q = c => goalEl.querySelector(c), en = lang === 'en';
+  q('.day').innerHTML = paperRuby([['1', ''], ['日目', 'にちめ']]) + (en ? ' · Day 1' : ' · 第1天');
+  q('.dots').querySelectorAll('i').forEach((d, i) => { d.className = i < goalStep ? 'on' : i === goalStep ? 'now' : ''; });
+  q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
+  q('.nm').innerHTML = paperRuby(s.name);
+  q('.task').innerHTML = (en ? `<span class="ro">${s.ro} · </span>` : '') + (en ? s.en : s.zh);
+  q('.hn').textContent = s.hint ? (en ? s.hint.en : s.hint.zh) : '';
+  q('.pv').innerHTML = '← ' + paperRuby(s.prev);
+  q('.nx').innerHTML = paperRuby(s.next) + ' →';
+  goalEl.classList.toggle('done', !!s.done);
+  goalPin.querySelector('i').innerHTML = uiIcon(s.icon, '#fff', 13);
+  goalPin.querySelector('.pn').innerHTML = paperRuby(s.name);
+}
+function goalReach(n) {
+  if (n <= goalStep || !GOAL_STEPS[n]) return;
+  goalStep = n; goalPaint();
+  goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved');
+  if (n === 1) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
+}
+// where to go: turn the arrow toward the place, show how far, and float a pin over it when it's in front of you
+const goalV = new THREE.Vector3();
+let goalLastDist = -1;
+function goalTrack() {
+  requestAnimationFrame(goalTrack);
+  const s = GOAL_STEPS[goalStep], t = s.at && s.at(), where = goalEl.querySelector('.where');
+  if (!t || document.getElementById('loading')) { goalPin.style.display = 'none'; return; }
+  const dx = t.x - player.pos.x, dz = t.z - player.pos.z, d = Math.hypot(dx, dz);
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+  const ahead = dx * fx + dz * fz, side = dx * rx + dz * rz, ang = Math.atan2(side, ahead) * 180 / Math.PI;
+  const here = d < 3, en = lang === 'en';
+  where.classList.toggle('here', here);
+  where.querySelector('.ar').style.transform = `rotate(${ang.toFixed(1)}deg)`;
+  const m = Math.round(d);
+  if (m !== goalLastDist || here !== where._here) {
+    goalLastDist = m; where._here = here;
+    where.querySelector('b').textContent = here ? (en ? 'ここ！ You\'re here' : 'ここ！就在这里') : `${m} m`;
+    goalPin.querySelector('small').textContent = `${m} m`;
+  }
+  goalV.set(t.x, t.y + 2.2, t.z).project(camera);
+  const show = !here && ahead > 0 && goalV.z < 1 && Math.abs(goalV.x) < .95 && Math.abs(goalV.y) < .95;
+  goalPin.style.display = show ? 'block' : 'none';
+  if (show) goalPin.style.transform = `translate(${((goalV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - goalV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`;
+}
+setTimeout(() => { goalPaint(); goalTrack(); }, 0);   // after 340 has declared lang
+//@src 3295-tour.js
+// ---------------------------------------------------------------- first-time tour: a few short tips, each one lighting up the thing it talks about
+// Shows once, after the passport card is closed (3275). "Skip" ends it at any step; either way it never comes back.
+//   ?tour in the URL shows it again (for testing).
+// The controls bar (.help, index.html) only shows during the tour; it is what the あるく step points at.
+// While it is open the street can't be walked or clicked, and Esc skips it (328-settings.js checks body.touring).
+const TOUR_STEPS = [
+  { at: null, title: 'ようこそ！', en: { h: 'Welcome to みなと町', p: 'Your first day in Japan. Here are a few quick tips.' },
+    zh: { h: '欢迎来到みなと町', p: '你在日本的第一天。先看几个小提示吧。' } },
+  { at: '.help', title: 'あるく', en: { h: 'Move around', p: 'Click the street, then move the mouse to look.<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> sit / use<br>Click a sign to read it. <kbd>Esc</kbd> frees the mouse.' },
+    zh: { h: '走动', p: '先点一下街道，再移动鼠标看四周。<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>E</kbd> 坐下 / 使用<br>点招牌可以读它。<kbd>Esc</kbd> 放开鼠标。' },
+    touch: { en: 'Drag to look around. Hold ▲ ▼ to walk.<br>Tap a sign to read it.', zh: '拖动屏幕看四周，按住 ▲ ▼ 走路。<br>点招牌可以读它。' } },
+  { at: '#goal .mid', title: 'もくひょう', en: { h: 'Your mission', p: 'This sign tells you what to do next. Finish it and the next mission appears.' },
+    zh: { h: '你的任务', p: '这个牌子告诉你下一步做什么。完成后会出现下一个任务。' } },
+  { at: '#goal .where', title: 'みち', en: { h: 'Find the place', p: 'The yellow arrow points the way and shows how far it is. A pin floats over the place when you face it.' },
+    zh: { h: '找到地方', p: '黄色箭头指路，还会显示距离。面向目的地时，上面会浮出一个图钉。' } },
+  { at: '#hud .wal', title: 'おかね', en: { h: 'Money (円)', p: 'You start with 2,000円. Buying things, like a coffee, spends it. Spend wisely!' },
+    zh: { h: '钱（日元）', p: '你一开始有 2,000 日元。买东西（比如咖啡）会花掉。省着点用！' } },
+  { at: '#hud .cf', title: '<ruby>自信<rt>じしん</rt></ruby>', en: { h: 'Confidence', p: 'A petal fills each time you finish a conversation or say Japanese out loud. It never goes down, so mistakes are OK!' },
+    zh: { h: '自信', p: '每完成一次对话、或开口说日语，就多一片花瓣。它不会减少，所以别怕说错！' } },
+  { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'Start with the first mission: follow the arrow to the school.' },
+    zh: { h: '准备好了', p: '从第一个任务开始吧：跟着箭头去学校。' }, last: true },
+];
+let tourI = -1;
+const tourEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+body:not(.touring) .help{display:none!important}
+#tour{position:fixed;inset:0;z-index:40;display:none;font-family:var(--font)}
+body.touring #tour{display:block}
+#tour .hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,16,30,.55),0 0 0 2px var(--sun);transition:all .3s ease;pointer-events:none}
+#tour .hole.none{left:50%!important;top:50%!important;width:0!important;height:0!important;box-shadow:0 0 0 9999px rgba(10,16,30,.55)}
+#tour .cardT{position:fixed;width:340px;max-width:calc(100% - 32px);padding:14px 16px 12px 20px;box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--sky);transition:left .3s ease,top .3s ease;animation:uiIn .25s ease-out}
+#tour .tt{display:flex;align-items:center;gap:8px;font:900 13px var(--font);color:var(--sun)}
+#tour .tt rt{font-size:7px}
+#tour .dots{margin-left:auto;display:flex;gap:4px}
+#tour .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
+#tour .dots i.on{background:var(--sun)}
+#tour h3{margin:4px 0 4px;font:900 19px var(--font)}
+#tour p{margin:0;font:500 14px/1.65 var(--font);color:#E4E9EF}
+#tour p kbd{margin:1px 1px}
+#tour .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+#tour .skip{background:none;border:0;color:#C5D0E6;font:700 13px var(--font);cursor:pointer;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
+#tour .skip:hover{color:#fff}
+#tour .nav{display:flex;align-items:center;gap:8px}
+#tour .back{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:transparent;color:#C5D0E6;cursor:pointer;transition:background .12s,color .12s}
+#tour .back:hover{background:rgba(255,255,255,.12);color:#fff}
+#tour .back svg{margin-left:-2px}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'tour';
+  el.innerHTML = '<div class="hole"></div><div class="cardT glass" role="dialog" aria-live="polite">'
+    + '<div class="tt"><span class="ti"></span><span class="dots"></span></div><h3></h3><p></p>'
+    + '<div class="row"><button type="button" class="skip"></button><span class="nav"><button type="button" class="back" aria-label="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="btn ticket go"><span class="tk"></span><span class="lb"></span></button></span></div></div>';
+  document.body.appendChild(el);
+  return el;
+})();
+const tourLang = () => { try { return lang === 'zh' ? 'zh' : 'en'; } catch (e) { return 'en'; } };   // lang is declared later, in 340
+function tourPaint() {
+  const s = TOUR_STEPS[tourI], L = tourLang(), q = c => tourEl.querySelector(c), card = q('.cardT'), hole = q('.hole');
+  const touch = matchMedia('(pointer:coarse)').matches;
+  q('.ti').innerHTML = s.title;
+  q('.dots').innerHTML = TOUR_STEPS.map((_, i) => `<i class="${i <= tourI ? 'on' : ''}"></i>`).join('');
+  q('h3').textContent = s[L].h;
+  q('p').innerHTML = touch && s.touch ? s.touch[L] : s[L].p;
+  q('.skip').textContent = L === 'en' ? 'Skip tour' : '跳过导览';
+  q('.skip').style.visibility = s.last ? 'hidden' : '';
+  q('.back').style.display = tourI > 0 ? '' : 'none';
+  q('.back').setAttribute('aria-label', L === 'en' ? 'Back' : '上一步');
+  q('.go .lb').textContent = s.last ? (L === 'en' ? 'Let\'s go!' : '出发！') : tourI === 0 ? (L === 'en' ? 'Show me' : '开始') : (L === 'en' ? 'Next' : '下一步');
+  card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  const t = s.at && document.querySelector(s.at), r = t && t.getBoundingClientRect();
+  if (!r || !r.width) {   // nothing to point at: card in the middle
+    hole.classList.add('none');
+    card.style.left = Math.max(16, (innerWidth - card.offsetWidth) / 2) + 'px';
+    card.style.top = Math.max(16, (innerHeight - card.offsetHeight) / 2) + 'px';
+    return;
+  }
+  const pad = 6;
+  hole.classList.remove('none');
+  Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  const below = r.top + r.height / 2 < innerHeight / 2, cw = card.offsetWidth, ch = card.offsetHeight;
+  card.style.left = Math.min(Math.max(16, r.left + r.width / 2 - cw / 2), innerWidth - cw - 16) + 'px';
+  card.style.top = (below ? Math.min(r.bottom + pad + 14, innerHeight - ch - 16) : Math.max(16, r.top - pad - 14 - ch)) + 'px';
+}
+function tourOpen() {
+  if (locked()) document.exitPointerLock();
+  keys.clear();
+  tourI = 0; document.body.classList.add('touring'); tourPaint();
+  setTimeout(() => tourEl.querySelector('.go').focus(), 50);
+}
+function tourEnd() {
+  tourI = -1; document.body.classList.remove('touring');
+  try { localStorage.setItem('tourDone', '1'); } catch (e) {}
+}
+function tourNext() { if (tourI >= TOUR_STEPS.length - 1) return tourEnd(); tourI++; tourPaint(); }
+function tourBack() { if (tourI > 0) { tourI--; tourPaint(); } }
+tourEl.querySelector('.go').addEventListener('click', tourNext);
+tourEl.querySelector('.skip').addEventListener('click', tourEnd);
+tourEl.querySelector('.back').addEventListener('click', tourBack);
+addEventListener('resize', () => { if (tourI >= 0) tourPaint(); });
+// keys: Enter / → next, ← back, Esc skip; nothing reaches the street (registered before 330's key tracking)
+addEventListener('keydown', e => {
+  if (tourI < 0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (e.repeat) return;
+  if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') tourNext();
+  else if (e.key === 'ArrowLeft') tourBack();
+  else if (e.key === 'Escape') tourEnd();
+}, true);
+addEventListener('keyup', e => { if (tourI >= 0) e.stopImmediatePropagation(); }, true);
+// the first time: wait for the street to load and the passport card to close, then start
+(function tourFirst() {
+  let seen = false; try { seen = !!localStorage.getItem('tourDone'); } catch (e) {}
+  if ((seen && !params.has('tour')) || document.body.classList.contains('shot')) return;
+  if (document.getElementById('loading') || passportEl.classList.contains('on')) return setTimeout(tourFirst, 300);
+  setTimeout(tourOpen, 400);
+})();
 //@src 330-controls.js
 // ================================================================ controls
 const player = { pos: new THREE.Vector3(0, 0, 40), yaw: 0, pitch: .05, bob: 0, fy: .15 };   // fy: the floor under your feet
@@ -4788,7 +5571,7 @@ function showCard() {
   card.style.display = 'block';
 }
 document.getElementById('closeBtn').onclick = () => card.style.display = 'none';
-document.getElementById('saveBtn').onclick = () => { notebook.add(shown.ro); showCard(); };
+document.getElementById('saveBtn').onclick = () => { notebook.add(shown.ro); hudWords(notebook.size); showCard(); };
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
   lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
 });
@@ -4941,9 +5724,10 @@ function updateSeatPrompt() {
   seatTarget = seated || seatAnim || actAnim ? null : findTarget();
   const key = seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
   const v = VERBS[key], en = lang === 'en';
-  const label = v ? `<kbd>E</kbd>${v.r.map(([k, r]) => r ? `<ruby>${k}<rt>${r}</rt></ruby>` : k).join('')} ${en ? `${v.ro} · ${v.en}` : `· ${v.zh}`}` : '';
+  const label = v ? `<kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // bottom-center action pill (index.html)
   if (label !== seatLabel) { seatLabel = label; seatBtn.innerHTML = label; }
   seatBtn.style.display = label && !seatAnim && !actAnim ? 'block' : 'none';
+  document.body.classList.toggle('can-use', !!label && !seated);
 }
 
 //@src 362-class-begins.js
@@ -4995,31 +5779,35 @@ const lessonEl = (() => {
 #lesson1 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px dashed rgba(241,244,236,.3);padding-bottom:10px;margin-bottom:14px}
 #lesson1 .head b{font-size:clamp(20px,3.6vw,26px);font-weight:600}
 #lesson1 .head span{font-family:var(--font);font-size:13px;opacity:.75}
-#lesson1 .row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(241,244,236,.12)}
+#lesson1 .row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px dashed rgba(241,244,236,.22)}
+#lesson1 .row::before{content:'';width:6px;align-self:stretch;border-radius:3px;background:var(--sun);opacity:.85}
+#lesson1 .row:nth-child(even)::before{background:var(--pink)}
 #lesson1 .jp{font-size:clamp(22px,4vw,30px);font-weight:600;line-height:1.6}
 #lesson1 .jp.big{font-size:clamp(30px,6vw,44px)}
 #lesson1 .jp rt{font-size:.42em;font-family:var(--font)}
-#lesson1 .ro{font-family:var(--font);font-size:14px;opacity:.8}
+#lesson1 .jp rt{color:var(--sun)}
+#lesson1 .ro{font-family:var(--font);font-size:14px;color:#C5D0E6}
 #lesson1 .tr{font-family:var(--font);font-size:15px;color:var(--amber);font-weight:700}
-#lesson1 .chalk{font-family:var(--font);border:1px solid rgba(241,244,236,.45);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--chalk);background:none;cursor:pointer}
-#lesson1 .chalk:hover{background:rgba(241,244,236,.1)}
 #lesson1 .note{font-family:var(--font);margin-top:14px;font-size:15px;line-height:1.55;background:rgba(0,0,0,.18);border-radius:8px;padding:10px 12px}
 #lesson1 .note.zh{border-left:4px solid var(--sakura)}
 #lesson1 .foot{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
-#lesson1 .foot button{font-family:var(--font);font-weight:900;padding:10px 20px;border-radius:999px;cursor:pointer;border:0}
-#lesson1 .bk{border:1px solid rgba(241,244,236,.45)!important;color:var(--chalk);background:none}
-#lesson1 .nx{background:var(--amber);color:var(--navy)}
-#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(8,12,24,.55);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;border:0;cursor:pointer;font-family:var(--font)}
+#lesson1 .head span i{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:6px;border-radius:50%;border:2px dashed rgba(241,244,236,.5);font:900 12px var(--font);font-style:normal;vertical-align:middle}
+#lesson1 .head span i.on{border:0;background:var(--matcha);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+#lesson1 .head span i.done{border-style:solid;opacity:.6}
+#lesson1 .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;background:var(--glass-hi);border:0!important;box-shadow:var(--keyline),var(--lift)}
+#lesson1 .x rt{font-size:8px;color:var(--sun)}
+#lesson1 .x small{font:500 12px var(--font);color:#C5D0E6}
+#lesson1 .ibtn{color:var(--amber);border-color:rgba(255,201,60,.5)!important}
 #lesson1 .practice{text-align:center;padding:10px 0;font-family:var(--font)}
 #lesson1 .practice .jp{display:block;margin:8px 0}
-#lesson1 .mic{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--chalk);color:var(--board);font-family:var(--font);font-weight:900;border:0;border-radius:999px;padding:10px 20px;cursor:pointer}
-#lesson1 .mic i{width:10px;height:10px;border-radius:50%;background:#D8433F}
+#lesson1 .mic{margin-top:10px}
+#lesson1 .mic i{width:10px;height:10px;border-radius:50%;background:var(--hanko)}
 #lesson1 .mic.on i{animation:lessonMic .8s ease-in-out infinite}
 @keyframes lessonMic{50%{opacity:.25}}
 #lesson1 .mst{display:block;margin-top:10px;min-height:1.4em;font-size:15px}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'lesson1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Lesson');
-  el.innerHTML = '<div class="board"><div class="head"><b></b><span></span></div><div class="body"></div><div class="foot"><button type="button" class="bk"></button><button type="button" class="nx"></button></div></div><button type="button" class="x"></button>';
+  el.innerHTML = '<div class="board"><div class="head"><b></b><span></span></div><div class="body"></div><div class="foot"><button type="button" class="bk btn2"></button><button type="button" class="nx btn ticket"></button></div></div><button type="button" class="x btn2"></button>';
   document.body.appendChild(el);
   return el;
 })();
@@ -5062,16 +5850,16 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200);
+  if (done) toast(lessonT('after'), 3200), goalReach(2);   // 329-goal-sign.js: next stop, the café
 }
 function lessonRender() {
   const c = LESSON1[lessonStep];
   lessonStopMic();
   lessonQ('.head b').textContent = lessonTr(c.title);
-  lessonQ('.head span').textContent = lessonT('head') + '  ' + (lessonStep + 1) + ' / ' + LESSON1.length;
+  lessonQ('.head span').innerHTML = talkEsc(lessonT('head')) + LESSON1.map((x, i) => `<i class="${i === lessonStep ? 'on' : i < lessonStep ? 'done' : ''}">${i + 1}</i>`).join('');
   const body = lessonQ('.body'); body.textContent = '';
   const listenBtn = jp => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chalk'; b.textContent = '🔊 ' + lessonT('listen');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.textContent = '♪'; b.title = lessonT('listen');
     b.onclick = () => speak(jp, 'narr');   // the narrator (Jason) reads lesson examples, slowly (364-voice.js)
     return b;
   };
@@ -5091,7 +5879,7 @@ function lessonRender() {
     wrap.innerHTML = '<div class="say"></div><span class="jp big" lang="ja">コーヒーをください。</span><div class="ro">Kōhī o kudasai.</div>';
     wrap.querySelector('.say').textContent = lessonT('sayIt');
     const lb = listenBtn('コーヒーをください'); lb.style.margin = '10px 6px 0';
-    const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'mic'; mic.innerHTML = '<i></i><span></span>';
+    const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'mic btn2'; mic.innerHTML = '<i></i><span></span>';
     mic.querySelector('span').textContent = lessonT('speak');
     const st = document.createElement('span'); st.className = 'mst';
     const tools = document.createElement('div'); tools.append(lb, mic);
@@ -5114,9 +5902,9 @@ function lessonRender() {
     };
   }
   const bk = lessonQ('.bk');
-  bk.textContent = lessonT('back'); bk.style.visibility = lessonStep ? 'visible' : 'hidden';
-  lessonQ('.nx').textContent = lessonStep === LESSON1.length - 1 ? lessonT('finish') : lessonT('next');
-  lessonQ('.x').textContent = '✕ ' + lessonT('leave');
+  bk.textContent = '← ' + lessonT('back'); bk.style.visibility = lessonStep ? 'visible' : 'hidden';
+  lessonQ('.nx').innerHTML = '<span class="tk"></span>' + talkEsc(lessonStep === LESSON1.length - 1 ? lessonT('finish') : lessonT('next')) + ' → <kbd>Space</kbd>';
+  lessonQ('.x').innerHTML = '<ruby>教室<rt>きょうしつ</rt></ruby>を<ruby>出<rt>で</rt></ruby>る <small>' + talkEsc(lessonT('leave')) + '</small> <kbd>Esc</kbd>';
 }
 function lessonNext() { if (lessonStep < LESSON1.length - 1) { lessonStep++; lessonRender(); } else lessonClose(true); }
 function lessonBack() { if (lessonStep > 0) { lessonStep--; lessonRender(); } }
@@ -5195,31 +5983,46 @@ function sayBuiltIn(text, rate = 1, who, onStart) {
     speechSynthesis.speak(u);
   } catch (e) { onStart && onStart(null); }
 }
-async function sayInworld(text, voiceId, req, rate, onStart) {
+// fetch a line's audio once (the same request is shared while it's on its way)
+function voiceFetch(text, voiceId, rate) {
   const key = voiceId + '|' + rate + '|' + text;
-  let url = voiceCache.get(key);
-  if (!url) {
-    const r = await fetch('https://api.inworld.ai/tts/v1/voice', {
+  let p = voiceCache.get(key);
+  if (!p) {
+    p = fetch('https://api.inworld.ai/tts/v1/voice', {
       method: 'POST',
       headers: { 'Authorization': 'Basic ' + voiceKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voiceId, modelId: INWORLD_MODEL, audioConfig: { audioEncoding: 'MP3', speakingRate: rate } }),
+    }).then(async r => {
+      if (!r.ok) throw new Error('Inworld ' + r.status);
+      return 'data:audio/mpeg;base64,' + (await r.json()).audioContent;
     });
-    if (!r.ok) throw new Error('Inworld ' + r.status);
-    url = 'data:audio/mpeg;base64,' + (await r.json()).audioContent;
-    voiceCache.set(key, url);
+    p.catch(() => voiceCache.delete(key));
+    voiceCache.set(key, p);
   }
+  return p;
+}
+const voiceClean = text => String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+// download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
+function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
+  const clean = voiceClean(text);
+  if (voiceOn && voiceKey && VOICES[who] && clean.trim()) voiceFetch(clean, VOICES[who], rate).catch(() => {});
+}
+async function sayInworld(text, voiceId, req, rate, onStart) {
+  const url = await voiceFetch(text, voiceId, rate);
   if (req !== voiceReq) return;   // something else started or stopped speech meanwhile
   voiceAudio = voiceEl; voiceEl.src = url;
   await voiceEl.play();
   if (onStart && req === voiceReq) onStart(isFinite(voiceEl.duration) ? voiceEl.duration * 1000 : null);
 }
+// how far into the line the voice really is (ms), read from the audio itself; null when no recorded voice is playing
+const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
-function speak(text, who, rate = VOICE_RATE[who] || 1, onStart) {
+function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
   stopVoice();
-  const clean = String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[〜~♪]/g, '');
+  const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = VOICES[who];
   if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
@@ -5236,13 +6039,16 @@ function speak(text, who, rate = VOICE_RATE[who] || 1, onStart) {
 // A line:   { id?, by: 'npc' | 'me' | 'narr', jp: 'はじめまして。{田中|たなか}です。', ro, en, zh,
 //             face?: 'smile',          → art/portraits/tanaka-smile.png (then tanaka.png, then a placeholder silhouette)
 //             introduce?: true,        → after this line the name shows instead of ？？？
-//             choices?: [{ jp, ro, en, zh, next }],   next?: 'id',   end?: true }
+//             choices?: [{ jp, ro, en, zh, next, miss?: true (a gentle miss: pink ticket), reward?: {…} (3685-stamp-reward.js) }],
+//             next?: 'id',   end?: true,   pay?: 300 (327-hud.js wallet),   goal?: 2 (329-goal-sign.js) }
+// Look (design/08-ui-style.md): v1's lower-third glass band with a nameplate plate; replies are light 切符 tickets numbered 1–3.
 const talkMet = new Set();
 let talking = null;
 const talkEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#talk{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--font);user-select:none;-webkit-user-select:none}
+#talk{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--font);user-select:none;-webkit-user-select:none;--who:var(--pink);--hair:#2A2420;--face-bg:#6EC6F0}
+#talk[data-who="barista"]{--who:#2E8B7A;--hair:#3B2A20;--face-bg:var(--pink)}
 #talk.on{display:block}
 #talk .bd{position:absolute;inset:0;background:rgba(12,18,34,.32);backdrop-filter:blur(7px) saturate(.75) brightness(.72);-webkit-backdrop-filter:blur(7px) saturate(.75) brightness(.72);opacity:0;transition:opacity .35s}
 #talk.show .bd{opacity:1}
@@ -5250,32 +6056,61 @@ const talkEl = (() => {
 #talk .pt{position:absolute;right:5vw;bottom:0;height:min(94vh,1150px);max-width:62vw;object-fit:contain;object-position:bottom right;opacity:0;transform:translateX(48px);transition:opacity .45s,transform .45s,filter .3s;pointer-events:none;filter:drop-shadow(0 10px 30px rgba(0,0,0,.35))}
 #talk .pt.in{opacity:1;transform:none}
 #talk .pt.dim{filter:brightness(.55) drop-shadow(0 10px 30px rgba(0,0,0,.35))}
-#talk .band{position:absolute;left:0;right:0;bottom:0;padding:56px 6vw calc(30px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,rgba(8,12,24,.88),rgba(8,12,24,.6) 55%,transparent);display:grid;grid-template-columns:minmax(96px,15vw) 1fr;gap:3vw;align-items:start}
-#talk .nm{font-weight:900;font-size:clamp(18px,2.3vw,30px);letter-spacing:.14em;padding-top:.5em;text-shadow:0 2px 8px rgba(0,0,0,.55);white-space:nowrap}
-#talk .jp{font-size:clamp(20px,2.5vw,34px);font-weight:700;line-height:2;min-height:2em;text-shadow:0 2px 8px rgba(0,0,0,.55);max-width:min(900px,60vw)}
-#talk .jp rt{font-size:.42em;font-weight:500;letter-spacing:.05em}
-#talk .sub{font-size:clamp(13px,1.35vw,17px);color:var(--sign-dim);min-height:1.4em;opacity:0;transition:opacity .25s;max-width:min(900px,60vw)}
-#talk .sub.in{opacity:1}
-#talk .nx{position:absolute;right:6vw;bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:14px;opacity:0;animation:talkNx 1s ease-in-out infinite}
-#talk .nx.in{opacity:.8}
-@keyframes talkNx{50%{transform:translateY(4px)}}
-#talk .ch{position:absolute;left:6vw;bottom:calc(210px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;width:min(520px,calc(100% - 32px))}
-#talk .ch button{display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(243,247,244,.95);color:var(--navy);border-radius:12px;padding:11px 16px;font-weight:700;font-size:clamp(16px,1.6vw,20px);box-shadow:0 8px 24px rgba(0,0,0,.3);transition:transform .15s}
-#talk .ch button:hover{transform:translateX(6px)}
-#talk .ch button kbd{margin-top:3px;background:var(--navy);color:var(--sign)}
-#talk .ch button small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:2px}
-#talk .ch rt{font-size:.5em}
-#talk .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgba(8,12,24,.55);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+#talk .dlg{position:absolute;left:0;right:0;bottom:0;padding:64px 6vw calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,rgba(8,12,24,.9),rgba(8,12,24,.66) 58%,transparent);display:grid;grid-template-columns:minmax(150px,16vw) 1fr;gap:2.6vw;align-items:start;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s}
+#talk.show .dlg{opacity:1;transform:none}
+#talk .plate{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-top:.55em}
+#talk .nm{font:900 clamp(18px,2vw,24px) var(--font);letter-spacing:.14em;white-space:nowrap;line-height:1.3;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#talk .nm::after{content:'';display:block;width:24px;height:3px;margin-top:5px;border-radius:2px;background:var(--who)}
+#talk .role{font:500 12px var(--font);letter-spacing:.04em;color:#C5D0E6;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+#talk .nm:empty::after{display:none}
+#talk .dlg[data-by="me"]{--who:var(--sun)}
+#talk .dlg[data-by="narr"] .plate{visibility:hidden}
+#talk .main{position:relative;min-width:0;max-width:min(940px,64vw)}
+#talk .jp{font:900 clamp(21px,2.5vw,34px) var(--font);line-height:2;min-height:2em;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#talk .jp rt{font-size:.42em;font-weight:700;letter-spacing:.05em;color:var(--sun)}
+#talk .sub{min-height:1.4em;opacity:0;transition:opacity .25s}
+#talk .sub.in,body.trans-now #talk .sub{opacity:1}
+#talk .sub .ro{display:block;font:500 clamp(13px,1.2vw,15px) var(--font)}
+#talk .sub .tr{display:block;font:700 clamp(14px,1.35vw,17px) var(--font);margin-top:1px}
+#talk .ctl{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:6px}
+#talk .nx{visibility:hidden}
+#talk .nx.in{visibility:visible;animation:talkNx 1.2s ease-in-out infinite}
+@keyframes talkNx{50%{transform:translateY(3px)}}
+#talk .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:auto;height:auto;padding:6px 14px 6px 10px;border-radius:999px;display:flex;gap:6px;align-items:center;font:700 13px var(--font);background:var(--glass);border:0!important;box-shadow:var(--keyline)}
+#talk .ch{position:absolute;left:6vw;bottom:calc(var(--dlg-h,200px) - 26px);display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:min(540px,calc(100% - 32px))}
+#talk .ch .rp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 22px 10px 16px;background:none;border:0;color:#1D2B4A;font-family:var(--font);transition:transform .15s;--n:9px}
+#talk .ch .rp .num{width:30px;height:30px;box-shadow:none}
+#talk .ch .rp .tx{border-left:2px dashed rgba(29,43,74,.22);padding-left:12px;min-width:0}
+#talk .ch .rp .j{display:block;font:900 clamp(16px,1.6vw,20px) var(--font);line-height:1.8}
+#talk .ch .rp rt{font-size:.45em;color:#C2410C}
+#talk .ch .rp small{display:block;font:500 13px var(--font);line-height:1.4}
+#talk .ch .rp .ro{color:#5A6782}
+#talk .ch .rp .tr{color:#2E6B5A;font-weight:700}
+#talk .ch .rp:hover,#talk .ch .rp:focus-visible{--tk-bg:#FFF4D2;transform:translateX(6px);outline:none}
+#talk .ch .rp:hover .num{background:var(--sun);color:#1D2B4A}
+#talk .ch .rp.ok{--tk-bg:#D9EFC6;transform:translateX(6px)}
+#talk .ch .rp.ok .num{background:var(--matcha)}
+#talk .ch .rp.miss{--tk-bg:#FBDDE5;animation:talkWiggle .4s}
+#talk .ch .rp.miss .num{background:#C9667F}
+#talk .ch .rp.dim{opacity:.4;transform:none}
+#talk .ch .rp.miss::after,#talk .ch .rp.heard::after{position:absolute;top:50%;display:grid;place-items:center;border-radius:50%}
+#talk .ch .rp.miss::after{content:'?';right:-12px;width:32px;height:32px;margin-top:-16px;background:var(--sun);color:#1D2B4A;font:900 18px var(--font);box-shadow:var(--lift);transform:rotate(12deg)}
+#talk .ch .rp.heard::after{content:'きこえた';right:-20px;width:62px;height:62px;margin-top:-31px;background:rgba(255,248,238,.95);border:3px solid var(--hanko);color:var(--hanko);font:900 11px var(--font);transform:rotate(-14deg);animation:stampSlam .3s}
+@keyframes talkWiggle{25%{transform:rotate(-1.5deg)}75%{transform:rotate(2deg)}}
 @media (max-width:640px){
   #talk .pt{right:-6vw;max-width:96vw;height:78vh}
-  #talk .band{grid-template-columns:1fr;gap:2px;padding:40px 16px calc(24px + env(safe-area-inset-bottom,0px))}
-  #talk .nm{padding-top:0}
-  #talk .jp,#talk .sub{max-width:none}
-  #talk .ch{left:16px;bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+  #talk .dlg{grid-template-columns:1fr;gap:8px;padding:40px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  #talk .plate{justify-self:start}
+  #talk .main{max-width:none}
+  #talk .ch{left:16px}
 }`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'talk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Conversation');
-  el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="band"><div class="nm"></div><div><div class="jp" aria-live="polite"></div><div class="sub"></div></div></div><div class="ch"></div><div class="nx">▼</div><button class="x" type="button">✕ Esc</button>';
+  el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
+    + '<div class="dlg"><div class="plate"><b class="nm"></b><span class="role"></span></div>'
+    + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
+    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
+    + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
   document.body.appendChild(el);
   return el;
 })();
@@ -5298,14 +6133,19 @@ function talkTokens(s) {
   return out;
 }
 const talkRuby = toks => toks.map(t => t.r ? `<ruby>${t.b}<rt>${t.r}</rt></ruby>` : t.b.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))).join('');
-const talkSub = o => lang === 'en' ? [o.ro, o.en].filter(Boolean).join(' · ') : (o.zh || o.en || '');
+// romaji (English track only) and translation as two lines; 328-settings.js hides them via .ro / .tr
+const talkEsc = s => String(s || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+const talkSub = (o, tag = 'span') => (lang === 'en' && o.ro ? `<${tag} class="ro">${talkEsc(o.ro)}</${tag}>` : '') + `<${tag} class="tr">${talkEsc(lang === 'en' ? o.en : (o.zh || o.en))}</${tag}>`;
+const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' } };
 
 function startTalk(script) {
   if (talking) return;
   if (locked()) document.exitPointerLock();
   keys.clear(); hold.fwd = hold.back = 0;
   const met = talkMet.has(script.who);
+  script = playerFill(script);   // your name goes into the lines (3275-passport.js)
   talking = { script, i: 0, known: met, typing: null };
+  talkEl.dataset.who = script.who;
   talkEl.classList.toggle('live', !!people3d[script.who]);   // 3D people stay sharp in the world (315-people-3d.js)
   talkEl.classList.add('on'); requestAnimationFrame(() => talkEl.classList.add('show'));
   talkGo(met && script.again ? script.again : script.start || 0);
@@ -5329,12 +6169,16 @@ function talkShow(line, after) {
   talkMicStop();   // 3655-talk-mic.js
   const name = by === 'me' ? (lang === 'en' ? 'あなた' : 'あなた') : by === 'narr' ? '' : T.known ? S.name : '？？？';
   talkQ('.nm').textContent = name;
+  const role = by === 'me' ? (lang === 'en' ? 'you' : '你') : by === 'npc' && T.known && TALK_ROLE[S.who] ? TALK_ROLE[S.who][lang] || TALK_ROLE[S.who].en : '';
+  talkQ('.role').textContent = role; talkQ('.dlg').dataset.by = by;
+  if (line.pay) walletPay(line.pay);    // 327-hud.js
+  if (line.goal) goalReach(line.goal);  // 329-goal-sign.js
   const pt = talkQ('.pt');
   if (people3d[S.who] || (by === 'narr' && !T.shown)) pt.classList.remove('in');   // 3D people need no portrait
   else { talkPortrait(S.who, line.face); pt.classList.add('in'); T.shown = true; }
   pt.classList.toggle('dim', by === 'me');
   talkQ('.ch').innerHTML = ''; talkQ('.nx').classList.remove('in');
-  const sub = talkQ('.sub'); sub.classList.remove('in'); sub.textContent = talkSub(line);
+  const sub = talkQ('.sub'); sub.classList.remove('in'); sub.innerHTML = talkSub(line);
   const toks = talkTokens(line.jp), jp = talkQ('.jp');
   let n = 0;
   clearInterval(T.typing);
@@ -5347,9 +6191,13 @@ function talkShow(line, after) {
   const startTyping = ms => {
     if (talking !== T || T.line !== line || T.done || T.typing) return;
     clearTimeout(T.waitVoice);
-    const span = ms ? ms * .92 : total * 38, t0 = performance.now();
+    // the clock is the voice itself (voicePos, 364-voice.js), so the text can never run ahead of the sound
+    const span = ms ? ms * .92 : total * 38 * uiTextMul(), t0 = performance.now();
+    let pos = 0;
     T.typing = setInterval(() => {
-      const f = (performance.now() - t0) / span * total;
+      const v = ms ? voicePos() : null;
+      pos = Math.max(pos, v !== null ? v : performance.now() - t0);
+      const f = pos / span * total;
       let k = 0, acc = 0; while (k < toks.length && acc + w[k] <= f) acc += w[k++];
       if (k !== n) { n = k; jp.innerHTML = talkRuby(toks.slice(0, n)); }
       if (n >= toks.length) talkFinish();
@@ -5360,6 +6208,15 @@ function talkShow(line, after) {
     T.waitVoice = setTimeout(() => startTyping(null), 4000);  // the voice never came: type anyway
     speak(line.jp, S.who, undefined, startTyping);
   } else startTyping(null);
+  talkPrefetch(line, after);
+}
+// fetch the voice of the lines that can come next (after this one, or after each reply), so they start without a wait
+function talkPrefetch(line, after) {
+  const T = talking, L = T.script.lines, ids = [];
+  if (after !== undefined) ids.push(after);
+  else if (line.choices) line.choices.forEach(c => ids.push(c.next !== undefined ? c.next : T.i + 1));
+  else if (!line.end) ids.push(line.next !== undefined ? line.next : T.i + 1);
+  ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') === 'npc') voicePrefetch(n.jp, T.script.who); });
 }
 function talkFinish() {
   const T = talking; if (!T || T.done) return;
@@ -5368,16 +6225,26 @@ function talkFinish() {
   const line = T.line;
   if (line.introduce) T.known = true, talkMet.add(T.script.who);
   if (line.choices && !T.after) {
-    talkQ('.ch').innerHTML = line.choices.map((c, k) => `<button type="button" data-k="${k}"><kbd>${k + 1}</kbd><span>${talkRuby(talkTokens(c.jp))}<small>${talkSub(c)}</small></span></button>`).join('');
+    // each reply is a 切符 ticket with a neutral number; the mic pill sits on top of them
+    talkQ('.ch').innerHTML = line.choices.map((c, k) => `<button type="button" class="rp ticket" data-k="${k}"><span class="tk"></span><span class="num">${k + 1}</span><span class="tx"><span class="j" lang="ja">${talkRuby(talkTokens(c.jp))}</span>${talkSub(c, 'small')}</span></button>`).join('');
+    talkQ('.ch').prepend(talkMicEl); talkMicSay('');
+    talkEl.style.setProperty('--dlg-h', talkQ('.dlg').offsetHeight + 'px');
     talkMicListen();   // say your reply out loud (3655-talk-mic.js)
   } else if (!T.hold) talkQ('.nx').classList.add('in');
 }
 // a `wait` line (e.g. the barista making your coffee) moves on by itself when the scene is done
 function talkRelease() { const T = talking; if (!T || !T.hold) return; T.hold = false; talkFinish(); talkNext(); }
-function talkChoose(k) {
+// the picked ticket turns green (or pink for a gentle miss, choice.miss) and the others fade, then the story goes on
+function talkMark(k, cls) { talkQ('.ch').querySelectorAll('.rp').forEach(b => b.classList.add(+b.dataset.k === k ? cls : 'dim')); }
+function talkChoose(k, now) {
   const T = talking, c = T && T.done && T.line.choices && !T.after && T.line.choices[k];
-  if (!c) return;
-  talkShow({ by: 'me', jp: c.jp, ro: c.ro, en: c.en, zh: c.zh }, c.next);   // you say your reply, then the story goes on
+  if (!c || (T.picked && !now)) return;
+  const go = () => { if (talking !== T) return; T.picked = false; talkShow({ by: 'me', jp: c.jp, ro: c.ro, en: c.en, zh: c.zh }, c.next); };   // you say your reply
+  if (now) return go();
+  T.picked = true; talkMicStop();
+  talkMark(k, c.miss ? 'miss' : 'ok');
+  if (c.reward) stampReward(c.reward);   // 3685-stamp-reward.js
+  setTimeout(go, c.miss ? 900 : 650);
 }
 function talkNext() {
   const T = talking; if (!T) return;
@@ -5385,12 +6252,14 @@ function talkNext() {
   if (!T.done) return talkFinish();
   if (T.line.choices && !T.after) return;                                   // waiting for a reply
   if (T.after !== undefined) return talkGo(T.after);
-  if (T.line.end) return endTalk();
+  if (T.line.end) { confidenceAdd(1); return endTalk(); }                 // a finished conversation: 自信 +1 (327-hud.js)
   talkGo(T.line.next !== undefined ? T.line.next : T.i + 1);
 }
 talkEl.addEventListener('click', e => {
   if (e.target.closest('.x')) return endTalk();
-  const b = e.target.closest('.ch button');
+  if (e.target.closest('.again')) return talkReplay();
+  if (e.target.closest('.mk')) return;
+  const b = e.target.closest('.ch .rp');
   if (b) return talkChoose(+b.dataset.k);
   talkNext();
 });
@@ -5404,7 +6273,10 @@ addEventListener('keydown', e => {
   else if (k === ' ' || k === 'enter' || k === 'e') talkNext();
   else if (k >= '1' && k <= '9') talkChoose(+k - 1);
   else if (k === 'm') talkMicToggle();   // 3655-talk-mic.js
+  else if (k === 'r') talkReplay();
 }, true);
+// ♪ / R: hear the other person's line again
+function talkReplay() { const T = talking; if (T && T.line && (T.line.by || 'npc') === 'npc') speak(T.line.jp, T.script.who); }
 // a place in the world where pressing E starts a conversation
 function addTalkSpot(x, z, reach, verb, script, y = 0) {
   addAction(x, z, reach, () => verb, () => startTalk(script), () => !talking, y);
@@ -5412,41 +6284,51 @@ function addTalkSpot(x, z, reach, verb, script, y = 0) {
 //@src 3655-talk-mic.js
 // ---------------------------------------------------------------- talk mic: answer Tanaka-sensei or the barista by speaking
 // When a conversation offers replies, the mic listens (after the other person has finished talking) and picks the reply
-// that sounds most like what you said: it turns green, and the conversation goes on. The 🎤 pill (top right, or M) turns it on/off; the choice is remembered.
+// that sounds most like what you said: it turns green, and the conversation goes on. The mic pill on top of the replies (or M) turns it on/off; the choice is remembered.
 // Uses the browser's speech recognition (Chrome, Edge, Safari). Hooks live in 365-talk-interaction.js.
 const TalkSR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let talkMicOn = true, talkRec = null, talkMicWait = 0, talkMicRetry = 0;
 try { talkMicOn = localStorage.getItem('talkMic') !== '0'; } catch (e) {}
 const TALK_MIC_UI = {
-  en: { on: 'Mic on', off: 'Mic off', listening: 'Listening… say your reply', heard: 'Heard', again: "Didn't catch that. Say one of the replies.", noMic: 'Microphone not available' },
-  zh: { on: '麦克风 开', off: '麦克风 关', listening: '正在听…请说出你的回答', heard: '听到', again: '没听清，请说出其中一个回答。', noMic: '无法使用麦克风' },
+  en: { on: 'Mic on', off: 'Pick with 1–3', listening: 'Say your reply', heard: 'Heard you', again: "Didn't catch that", noMic: 'No microphone' },
+  zh: { on: '麦克风 开', off: '按 1–3 选择', listening: '请说出你的回答', heard: '听到了', again: '没听清', noMic: '无法使用麦克风' },
 };
+const TALK_MIC_JP = { on: 'マイク オン', off: 'マイク オフ', listening: '<ruby>話<rt>はな</rt></ruby>してください', heard: '<ruby>聞<rt>き</rt></ruby>こえた！', again: 'もう<ruby>一回<rt>いっかい</rt></ruby>', noMic: 'マイク なし' };
 const talkMicT = k => (TALK_MIC_UI[lang] || TALK_MIC_UI.en)[k];
+let talkMicState = '';
+// a soft paper pill on top of the reply tickets (365 moves it there): listening (red dot + bars), heard (matcha), again (pink), off
 const talkMicEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#talk .mk{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:110px;display:inline-flex;align-items:center;gap:8px;background:rgba(8,12,24,.55);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
-#talk .mk i{width:9px;height:9px;border-radius:50%;background:#8a8f9c}
-#talk .mk.on i{background:#D8433F}
-#talk .mk.live i{animation:talkMicPulse .8s ease-in-out infinite}
-#talk .mk kbd{background:rgba(255,255,255,.18);color:#fff;font-size:11px}
+#talk .mk{display:inline-flex;align-items:center;gap:9px;padding:6px 10px 6px 12px;border-radius:999px;background:var(--glass-hi);color:#fff;border:0!important;box-shadow:var(--keyline),var(--lift);font:700 13px var(--font)}
+#talk .mk .d{width:9px;height:9px;border-radius:50%;background:#8a8f9c;flex:none}
+#talk .mk.on .d{background:var(--hanko)}
+#talk .mk.live .d{animation:talkMicPulse .8s ease-in-out infinite}
+#talk .mk .bars{display:none;gap:3px;align-items:center;height:16px}
+#talk .mk.live .bars{display:inline-flex}
+#talk .mk .bars b{width:3px;height:5px;border-radius:2px;background:var(--sun);animation:talkMicBar .9s ease-in-out infinite}
+#talk .mk .bars b:nth-child(2){animation-delay:-.2s}#talk .mk .bars b:nth-child(3){animation-delay:-.45s}#talk .mk .bars b:nth-child(4){animation-delay:-.6s}#talk .mk .bars b:nth-child(5){animation-delay:-.3s}
+#talk .mk .lb small{font:500 12px var(--font);color:#C5D0E6;margin-left:6px}
+#talk .mk rt{font-size:7px;color:var(--sun)}
+#talk .mk[data-state="heard"]{box-shadow:var(--keyline),var(--lift),inset 0 -3px 0 var(--matcha)}
+#talk .mk[data-state="heard"] .d{background:var(--matcha)}
+#talk .mk[data-state="again"]{box-shadow:var(--keyline),var(--lift),inset 0 -3px 0 var(--pink)}
+#talk .mk[data-state="again"] .d{background:var(--pink)}
 @keyframes talkMicPulse{50%{transform:scale(1.6);opacity:.6}}
-#talk .ms{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:16px;max-width:min(420px,80vw);text-align:right;font-size:14px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-#talk .ch button.heard{transform:translateX(10px);background:#2E9E5B;color:#fff;box-shadow:0 0 0 3px #7FD9A2,0 8px 24px rgba(0,0,0,.3)}
-#talk .ch button.heard small{color:#E3F7EA}
-#talk .ch button.heard kbd{background:#fff;color:#2E9E5B}`;
+@keyframes talkMicBar{50%{height:17px}}`;
   document.head.appendChild(st);
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'mk'; b.innerHTML = '<i></i><span></span><kbd>M</kbd>';
-  const s = document.createElement('div'); s.className = 'ms'; s.setAttribute('aria-live', 'polite');
-  talkEl.append(b, s);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'mk';
+  b.innerHTML = '<i class="d"></i><span class="bars"><b></b><b></b><b></b><b></b><b></b></span><span class="lb"></span><kbd>M</kbd>';
   b.addEventListener('click', e => { e.stopPropagation(); talkMicToggle(); });
   if (!TalkSR) b.style.display = 'none';
   return b;
 })();
-const talkMicSay = t => { talkQ('.ms').textContent = t || ''; };
-function talkMicPaint() {
+function talkMicSay(k, heard) { talkMicState = k || ''; talkMicPaint(heard); }
+function talkMicPaint(heard) {
+  const k = talkMicState || (talkMicOn ? 'on' : 'off');
   talkMicEl.classList.toggle('on', talkMicOn); talkMicEl.classList.toggle('live', !!talkRec);
-  talkMicEl.querySelector('span').textContent = talkMicT(talkMicOn ? 'on' : 'off');
+  talkMicEl.dataset.state = k;
+  talkMicEl.querySelector('.lb').innerHTML = TALK_MIC_JP[k] + '<small>' + talkMicT(k) + (heard ? ' 「' + talkEsc(heard) + '」' : '') + '</small>';
 }
 talkMicPaint();
 function talkMicToggle() {
@@ -5471,19 +6353,23 @@ function talkMicListen(retry) {
   if (talkVoiceBusy()) { talkMicWait = setTimeout(() => talkMicListen(true), 150); return; }
   const rec = talkRec = new TalkSR();
   rec.lang = 'ja-JP'; rec.maxAlternatives = 5; rec.interimResults = false;
-  talkMicSay(talkMicT('listening'));
+  talkMicSay('listening');
   rec.onresult = e => {
     const alts = [...e.results[0]].map(a => a.transcript), k = talkMicMatch(alts, talking.line.choices);
-    if (k < 0) return talkMicSay(talkMicT('heard') + ' 「' + alts[0] + '」 ' + talkMicT('again'));
-    // you've already said it out loud: the reply turns green and the other person answers (your line isn't typed out again)
-    rec.onend = null; talkRec = null; talkMicPaint(); talkMicSay('');
-    const btn = talkQ(`.ch button[data-k="${k}"]`); if (btn) btn.classList.add('heard');
-    const c = talking.line.choices[k];
-    setTimeout(() => { if (talkChoicesUp()) c.next !== undefined ? talkGo(c.next) : talkChoose(k); }, 700);
+    if (k < 0) return talkMicSay('again', alts[0]);
+    // you've already said it out loud: the reply turns green and the other person answers (your line is never typed out again)
+    // its ticket is stamped きこえた (green, or pink for a gentle miss); speaking earns 自信 +1 (327-hud.js)
+    rec.onend = null; talkRec = null; talkMicSay('heard');
+    const c = talking.line.choices[k], T = talking;
+    T.picked = true; talkMark(k, c.miss ? 'miss' : 'ok');
+    const btn = talkQ(`.ch .rp[data-k="${k}"]`); if (btn) btn.classList.add('heard');
+    confidenceAdd(1); if (c.reward) stampReward(c.reward);   // 3685-stamp-reward.js
+    // a spoken reply never comes back as text: skip the あなた line and go straight to the other person's answer
+    setTimeout(() => { if (talking !== T || !talkChoicesUp()) return; T.picked = false; talkGo(c.next !== undefined ? c.next : T.line.next !== undefined ? T.line.next : T.i + 1); }, 900);
   };
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
-      talkMicOn = false; talkMicSay(talkMicT('noMic')); talkMicPaint();
+      talkMicOn = false; talkMicSay('noMic');
     }
   };
   // nothing usable heard: listen again while the replies are still waiting (a few tries, then you can press M or click)
@@ -5491,7 +6377,7 @@ function talkMicListen(retry) {
     if (talkRec !== rec) return;
     talkRec = null; talkMicPaint();
     if (talkMicOn && talkChoicesUp() && ++talkMicRetry < 6) talkMicWait = setTimeout(() => talkMicListen(true), 400);
-    else if (talkQ('.ms').textContent === talkMicT('listening')) talkMicSay('');
+    else if (talkMicState === 'listening') talkMicSay('');
   };
   try { rec.start(); } catch (e) { talkRec = null; }
   talkMicPaint();
@@ -5534,17 +6420,17 @@ const TANAKA_DAY1 = {
     { jp: 'この{学校|がっこう}の {先生|せんせい}です。', ro: 'Kono gakkō no sensei desu.', en: "I'm a teacher at this school.", zh: '我是这所学校的老师。' },
     { id: 'ask', jp: 'あなたは？', ro: 'Anata wa?', en: 'And you?', zh: '你呢？',
       choices: [
-        { jp: 'はじめまして。よろしく おねがいします。', ro: 'Hajimemashite. Yoroshiku onegaishimasu.', en: 'Nice to meet you. Please treat me well.', zh: '初次见面，请多关照。', next: 'good' },
-        { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye' },
-        { jp: 'ありがとう。', ro: 'Arigatō.', en: 'Thank you.', zh: '谢谢。', next: 'thanks' },
+        { jp: 'はじめまして。%NAME%です。よろしく おねがいします。', ro: 'Hajimemashite. %RO% desu. Yoroshiku onegaishimasu.', en: "Nice to meet you. I'm %RO%. Please treat me well.", zh: '初次见面，我是%RO%。请多关照。', next: 'good' },
+        { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye', miss: true },
+        { jp: 'ありがとう。', ro: 'Arigatō.', en: 'Thank you.', zh: '谢谢。', next: 'thanks', miss: true },
       ] },
     { id: 'bye', jp: 'えっ？ まだ「さようなら」じゃないですよ。', ro: 'E? Mada "sayōnara" ja nai desu yo.', en: 'Huh? It\'s not "goodbye" yet!', zh: '诶？还不是说"再见"的时候哦。', face: 'surprised', next: 'ask' },
     { id: 'thanks', jp: 'ふふ。ここは「はじめまして」ですね。', ro: 'Fufu. Koko wa "hajimemashite" desu ne.', en: 'Heh. Here you\'d say "hajimemashite".', zh: '呵呵。这里应该说"初次见面"哦。', face: 'smile', next: 'ask' },
-    { id: 'good', jp: 'はい、よろしく おねがいします！', ro: 'Hai, yoroshiku onegaishimasu!', en: 'Yes, nice to meet you too!', zh: '好的，请多关照！', face: 'smile', act: 'bow' },
+    { id: 'good', jp: '%NAME%さんですね。よろしく おねがいします！', ro: '%RO%-san desu ne. Yoroshiku onegaishimasu!', en: "%RO%-san, right? Nice to meet you too!", zh: '是%RO%同学吧。请多关照！', face: 'smile', act: 'bow' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
-    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true },
+    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 1 },
     { id: 'again', by: 'narr', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
-    { jp: 'あ、また {会|あ}いましたね。', ro: 'A, mata aimashita ne.', en: 'Oh, we meet again.', zh: '啊，又见面了。', face: 'smile', act: 'nod', next: 'class' },
+    { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
 addTalkSpot(-20.6, 13.25, 1.4, 'yobu', TANAKA_DAY1, SCH.FL);
@@ -5580,7 +6466,7 @@ scene.add(TANAKA3D.root);
       else if (by === 'me') P.face = '';
     }
     P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      (!T.done || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
     P.update(dt, camera.position);
     if (T) people3dFrame(P, SCH.FL + 1.84, -20.75, 13.9, dt);   // your view turns to him; a polite step back
   });
@@ -5597,7 +6483,8 @@ const BARISTA_DAY1 = {
     { jp: 'いらっしゃいませ！', ro: 'Irasshaimase!', en: 'Welcome!', zh: '欢迎光临！', face: 'smile', act: 'bow', introduce: true },
     { id: 'order', jp: 'ご{注文|ちゅうもん}は？', ro: 'Go-chūmon wa?', en: 'What would you like?', zh: '您要点什么？',
       choices: [
-        { jp: 'コーヒーを ください。', ro: 'Kōhī o kudasai.', en: 'A coffee, please.', zh: '请给我一杯咖啡。', next: 'coffee' },
+        { jp: 'コーヒーを ください。', ro: 'Kōhī o kudasai.', en: 'A coffee, please.', zh: '请给我一杯咖啡。', next: 'coffee',
+          reward: { place: 'カフェ', jp: 'コーヒーをください', ro: 'Kōhī o kudasai', en: 'A coffee, please', zh: '请给我咖啡' } },
         { jp: 'お{水|みず}を ください。', ro: 'O-mizu o kudasai.', en: 'Some water, please.', zh: '请给我一杯水。', next: 'water' },
         { jp: 'すみません、わかりません。', ro: 'Sumimasen, wakarimasen.', en: "Sorry, I don't understand.", zh: '对不起，我听不懂。', next: 'help' },
       ] },
@@ -5617,14 +6504,69 @@ const BARISTA_DAY1 = {
       ] },
     { id: 'in', jp: '{店内|てんない}ですね。{300|さんびゃく}{円|えん}です。', ro: 'Tennai desu ne. Sanbyaku en desu.', en: "For here. That's 300 yen.", zh: '店内用餐。300日元。', cup: 'here', next: 'pay' },
     { id: 'out', jp: 'お{持|も}ち{帰|かえ}りですね。{300|さんびゃく}{円|えん}です。', ro: 'Omochikaeri desu ne. Sanbyaku en desu.', en: "To go. That's 300 yen.", zh: '带走是吧。300日元。', cup: 'togo', next: 'pay' },
-    { id: 'pay', by: 'narr', jp: '（{300|さんびゃく}{円|えん}を はらう）', ro: '(sanbyaku en o harau)', en: '(You pay 300 yen.)', zh: '（你付了300日元。）' },
+    { id: 'pay', by: 'narr', jp: '（{300|さんびゃく}{円|えん}を はらう）', ro: '(sanbyaku en o harau)', en: '(You pay 300 yen.)', zh: '（你付了300日元。）', pay: 300 },
     { jp: 'ちょうど いただきます。{少々|しょうしょう} お{待|ま}ちください。', ro: 'Chōdo itadakimasu. Shōshō omachi kudasai.', en: 'Exact change, thank you. One moment, please.', zh: '正好，收您钱了。请稍等。', act: 'nod' },
     { by: 'narr', jp: '……', ro: '', en: '(She makes your coffee.)', zh: '（她在给你做咖啡。）', brew: true, wait: true },
     { jp: 'お{待|ま}たせしました。どうぞ！', ro: 'Omatase shimashita. Dōzo!', en: 'Sorry to keep you waiting. Here you go!', zh: '让您久等了。请慢用！', face: 'smile', act: 'offer', give: true },
-    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true },
+    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 3 },
     { id: 'again', jp: 'あ、いらっしゃいませ！ また {来|き}て くれましたね。', ro: 'A, irasshaimase! Mata kite kuremashita ne.', en: 'Oh, welcome! You came back.', zh: '啊，欢迎光临！你又来了呢。', face: 'smile', act: 'nod', next: 'order' },
   ],
 };
+//@src 3685-stamp-reward.js
+// ---------------------------------------------------------------- reward: a 駅スタンプ (station stamp) for a phrase used in real life
+// The one loud moment: an ink stamp slams onto the screen next to a ticket with the phrase, with a short "pon".
+// A reply can carry reward: { place, jp, ro, en, zh } (e.g. コーヒーをください at the café, 368-talk-barista.js);
+// choosing or saying it calls stampReward() (365-talk-interaction.js, 3655-talk-mic.js). Each phrase stamps once:
+// 自信 +2 (327-hud.js) and the phrase goes into the 手帳.
+const stampDone = new Set();
+let stampTimer = 0;
+const stampEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#stamp{position:fixed;z-index:26;left:50%;top:18%;transform:translateX(-50%);display:none;align-items:center;pointer-events:none;font-family:var(--font)}
+#stamp.on{display:flex}
+#stamp .ring{position:relative;z-index:1;width:132px;height:132px;flex:none;border-radius:50%;background:var(--paper);border:6px solid var(--hanko);color:var(--hanko);display:grid;place-content:center;text-align:center;line-height:1.1;transform:rotate(-12deg);margin-right:-26px}
+#stamp .ring::before{content:'';position:absolute;inset:7px;border-radius:50%;border:2px dashed var(--hanko)}
+#stamp .ring small{font:900 13px var(--font)}
+#stamp .ring b{font:900 44px var(--latin)}
+#stamp.on .ring{animation:stampSlam .32s cubic-bezier(.2,1.6,.4,1)}
+#stamp .tk2{padding:14px 30px 14px 42px;--n:10px;color:var(--ink2);animation:stampIn .3s ease-out}
+#stamp .tk2 > *{display:block}
+#stamp .tk2 em{font:700 12px var(--latin);font-style:normal;letter-spacing:.1em;color:var(--hanko)}
+#stamp .tk2 b{font:900 24px var(--font)}
+#stamp .tk2 small{font:600 12px var(--latin);color:var(--brown)}
+#stamp .tk2 rt{font-size:8px}
+#stamp.out{opacity:0;transition:opacity .35s}
+@keyframes stampSlam{0%{transform:rotate(-12deg) scale(1.7);opacity:0}60%{opacity:1}100%{transform:rotate(-12deg) scale(1)}}
+@keyframes stampIn{0%{transform:translateX(-24px);opacity:0}100%{transform:none;opacity:1}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'stamp'; el.setAttribute('aria-live', 'polite');
+  el.innerHTML = '<div class="ring"><small class="pl"></small><b>+1</b><small>みなと</small></div><div class="tk2 ticket"><span class="tk"></span><em>NEW PHRASE!</em><b class="ph"></b><small class="nt"></small></div>';
+  document.body.appendChild(el);
+  return el;
+})();
+function stampPon() {   // a short, soft "pon"
+  try {
+    const ac = chimeCtx = chimeCtx || new (window.AudioContext || window.webkitAudioContext)(), t = ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(300, t + .12);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.35, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .25);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .3);
+  } catch (e) {}
+}
+function stampReward(r) {
+  if (!r || stampDone.has(r.jp)) return;
+  stampDone.add(r.jp);
+  stampEl.querySelector('.pl').textContent = r.place || '';
+  stampEl.querySelector('.ph').innerHTML = r.jp;
+  stampEl.querySelector('.nt').innerHTML = (lang === 'en' ? 'used in real life' : '在真实生活中用上了') + ' · <ruby>手帳<rt>てちょう</rt></ruby> +1';
+  stampEl.classList.remove('on', 'out'); void stampEl.offsetWidth; stampEl.classList.add('on');
+  stampPon();
+  notebook.add(r.ro); hudWords(notebook.size);
+  setTimeout(() => confidenceAdd(2), 350);
+  clearTimeout(stampTimer);
+  stampTimer = setTimeout(() => { stampEl.classList.add('out'); setTimeout(() => stampEl.classList.remove('on', 'out'), 400); }, 2600);
+}
 //@src 369-barista-3d.js
 // ---------------------------------------------------------------- the barista in 3D, behind カフェ みなと's register
 // She stands behind the レジ and looks up at you when you come near. Press E there to order (368-talk-barista.js):
@@ -5709,7 +6651,7 @@ function placeBarista() {
     else if (S.brew === 2 && (S.t += dt) > 2.6) { S.brew = 0; S.served = true; P.goTo(...pickup); talkRelease(); }
     if (!T && S.line) { S.line = null; P.face = ''; S.act = null; S.brew = 0; S.served = false; walk(home); }
     P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
-      (!T.done || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
     // she looks up at you when you're in the café near the counter
     const d = Math.hypot(player.pos.x - home[0], player.pos.z - home[1]);
     P.update(dt, T || d < 5 ? camera.position : null);
@@ -5781,7 +6723,7 @@ function frame() {
   // classroom sliding doors
   for (const d of slideDoors) { d.open += (d.target - d.open) * Math.min(1, dt * 5); d.g.position.z = d.home + d.dir * d.open * d.slide; }
   const area = areaAt(player.pos.x, player.pos.z);
-  if (area !== frame.inside) { frame.inside = area; document.querySelector('.badge').innerHTML = AREA_BADGE[area]; }
+  if (area !== frame.inside) { frame.inside = area; const bg = document.querySelector('.badge'); if (bg) bg.innerHTML = AREA_BADGE[area]; }
   // floor height under you: road, sidewalk, or the school's raised floor (eased, so the step up is smooth)
   const floorY = player.fy;
   frame.fy = frame.fy === undefined ? floorY : frame.fy + (floorY - frame.fy) * Math.min(1, dt * 12);
