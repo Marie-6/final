@@ -4767,10 +4767,16 @@ kbd{font:700 12px/1.6 var(--font);background:#fff;color:#1D2B4A;border-radius:5p
 .ibtn svg{display:block}
 .hint{position:fixed;z-index:31;background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:12px;box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--sky);padding:8px 14px 8px 18px;font:700 14px var(--font);pointer-events:none}
 .hint rt{color:var(--sun)}
-.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}`;
+.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}
+.bl{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2}
+.bl small{font:700 10.5px var(--font);letter-spacing:.03em;color:inherit;opacity:.72;margin-top:1px}
+.bl i{font-style:normal}
+body:not(.zh) .bl .zh,body.zh .bl .en{display:none}`;
   document.head.appendChild(st);
 })();
 // <ruby> from [['漢字','かんじ'], ['です','']] pairs (kana never get furigana)
+// a button label: Japanese with a small translation under it, EN or 中文 by body.zh (340); 328's translation switch hides it (.tr)
+const uiBtnLabel = (jp, en, zh) => `<span class="bl"><span>${jp}</span><small class="tr"><i class="en">${en}</i><i class="zh">${zh}</i></small></span>`;
 const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
 // small line icons, drawn like the pictograms on the street's signs
 function uiIcon(name, color = '#fff', size = 18) {
@@ -5061,7 +5067,7 @@ const passportEl = (() => {
 <div class="spot"><span class="sh">ここに<br>スタンプ<small data-t="here"></small></span><div class="stamp"><small>MINATO</small><big>みなと</big>入国 · 1日目<small>${issued}</small></div></div>
 <div class="say"></div>
 </div>
-<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>しゅっぱつ ▶</button></div>
+<div class="ft"><button type="button" class="btn ticket go"><span class="tk"></span>${uiBtnLabel('しゅっぱつ ▶', "Let's go", '出发')}</button></div>
 </div>
 </div>`;
   document.body.appendChild(el);
@@ -5579,7 +5585,7 @@ function showCard() {
 document.getElementById('closeBtn').onclick = () => card.style.display = 'none';
 document.getElementById('saveBtn').onclick = () => { card.classList.add('just'); notebookSave({ ...shown, kind: 'sign' }); showCard(); };   // 3405-notebook-panel.js
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
-  lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
+  lang = b.dataset.l; document.body.classList.toggle('zh', lang === 'zh'); document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
 });
 document.querySelectorAll('#tod button').forEach(b => b.onclick = () => setTime(b.dataset.t));
 addEventListener('keydown', e => { if (e.key === 'Escape') card.style.display = 'none'; });
@@ -5691,7 +5697,7 @@ function notebookPaint() {
     ? signs.map((w, i) => `<button type="button" class="tkt ticket" data-ro="${w.ro}" style="--r:${(i % 2 ? 1.2 : -1.2)}deg;--tape:${NB_TAPE[i % 4]}"><span class="tk"></span><b>${paperRuby(w.ruby)}</b>${lines(w)}</button>`).join('')
     : `<span class="tkt blank">${en ? 'Click a sign to read it,<br>then press <b>手帳に はる</b>' : '点招牌读一读，<br>再按 <b>手帳に はる</b>'}</span><span class="tkt blank">${en ? 'and it sticks here' : '就会贴在这里'}</span>`;
   q('.kh').innerHTML = en ? 'Tap anything to hear it · <kbd>N</kbd>' : '点一下听发音 · <kbd>N</kbd>';
-  q('.x .lb').textContent = 'とじる';
+  q('.x .lb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
 }
 function notebookOpen() {
   if (typeof settingsClose === 'function') settingsClose();
@@ -6244,7 +6250,7 @@ const talkEl = (() => {
   el.innerHTML = '<div class="bd"></div><img class="pt" alt=""><div class="ch"></div>'
     + '<div class="dlg"><div class="plate"><b class="nm"></b><span class="role"></span></div>'
     + '<div class="main"><div class="jp" lang="ja" aria-live="polite"></div><div class="sub"></div>'
-    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>つぎへ ▼ <kbd>Space</kbd></button></div></div></div>`
+    + `<div class="ctl"><button type="button" class="ibtn again" aria-label="Replay (R)">${uiIcon('speaker', '#fff', 17)}</button><button type="button" class="btn ticket nx"><span class="tk"></span>${uiBtnLabel('つぎへ ▼', 'Next', '下一步')} <kbd>Space</kbd></button></div></div></div>`
     + `<button class="x ibtn" type="button" aria-label="Close (Esc)">${uiIcon('close', '#fff', 14)}<span>Esc</span></button>`;
   document.body.appendChild(el);
   return el;

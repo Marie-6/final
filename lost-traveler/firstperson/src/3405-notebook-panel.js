@@ -104,7 +104,7 @@ function notebookPaint() {
     ? signs.map((w, i) => `<button type="button" class="tkt ticket" data-ro="${w.ro}" style="--r:${(i % 2 ? 1.2 : -1.2)}deg;--tape:${NB_TAPE[i % 4]}"><span class="tk"></span><b>${paperRuby(w.ruby)}</b>${lines(w)}</button>`).join('')
     : `<span class="tkt blank">${en ? 'Click a sign to read it,<br>then press <b>手帳に はる</b>' : '点招牌读一读，<br>再按 <b>手帳に はる</b>'}</span><span class="tkt blank">${en ? 'and it sticks here' : '就会贴在这里'}</span>`;
   q('.kh').innerHTML = en ? 'Tap anything to hear it · <kbd>N</kbd>' : '点一下听发音 · <kbd>N</kbd>';
-  q('.x .lb').textContent = 'とじる';
+  q('.x .lb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
 }
 function notebookOpen() {
   if (typeof settingsClose === 'function') settingsClose();

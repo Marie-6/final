@@ -34,7 +34,7 @@ button{font:inherit;cursor:pointer;border:0}
 #card #cardJp rt{font-size:13px;font-weight:700;color:var(--brown)}
 #card .slip{position:relative;margin:-6px 14px 0;padding:18px 20px 16px;border-radius:0 0 10px 10px;background:#F3EEDF;background-image:repeating-linear-gradient(transparent 0 27px,rgba(110,198,240,.18) 27px 28px);box-shadow:inset 0 10px 10px -8px rgba(29,43,74,.35),0 14px 28px rgba(5,10,20,.4);animation:cardSlip .4s .15s ease-out both}
 #card .ro{margin:0;font-size:15px;font-weight:600;color:#6E7A93}
-#card .tr{margin:2px 0 0;font-size:18px;font-weight:900;color:var(--navy)}
+#card p.tr{margin:2px 0 0;font-size:18px;font-weight:900;color:var(--navy)}
 #card .row{display:flex;gap:10px;align-items:center;margin-top:14px}
 #card .row .btn{font-size:16px}
 #card .row .btn rt{font-size:9px;color:var(--brown)}
@@ -117,7 +117,7 @@ body.shot .help,body.shot .move{display:none}
   <div class="slip">
     <p class="ro" id="cardRo"></p>
     <p class="tr" id="cardTr"></p>
-    <div class="row"><button class="save btn ticket" id="saveBtn"><span class="tk"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D2B4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h11v-4"/></svg><span><ruby>手帳<rt>てちょう</rt></ruby>に はる</span></button><button class="close" id="closeBtn">とじる</button></div>
+    <div class="row"><button class="save btn ticket" id="saveBtn"><span class="tk"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D2B4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h11v-4"/></svg><span class="bl"><span><ruby>手帳<rt>てちょう</rt></ruby>に はる</span><small class="tr"><i class="en">Save to notebook</i><i class="zh">存进手帐</i></small></span></button><button class="close" id="closeBtn"><span class="bl"><span>とじる</span><small class="tr"><i class="en">Close</i><i class="zh">关闭</i></small></span></button></div>
     <div id="saved"></div>
   </div>
 </div>

@@ -40,10 +40,16 @@ kbd{font:700 12px/1.6 var(--font);background:#fff;color:#1D2B4A;border-radius:5p
 .ibtn svg{display:block}
 .hint{position:fixed;z-index:31;background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;border-radius:12px;box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--sky);padding:8px 14px 8px 18px;font:700 14px var(--font);pointer-events:none}
 .hint rt{color:var(--sun)}
-.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}`;
+.hint small{display:block;font:500 12px var(--font);color:#C5D0E6}
+.bl{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2}
+.bl small{font:700 10.5px var(--font);letter-spacing:.03em;color:inherit;opacity:.72;margin-top:1px}
+.bl i{font-style:normal}
+body:not(.zh) .bl .zh,body.zh .bl .en{display:none}`;
   document.head.appendChild(st);
 })();
 // <ruby> from [['漢字','かんじ'], ['です','']] pairs (kana never get furigana)
+// a button label: Japanese with a small translation under it, EN or 中文 by body.zh (340); 328's translation switch hides it (.tr)
+const uiBtnLabel = (jp, en, zh) => `<span class="bl"><span>${jp}</span><small class="tr"><i class="en">${en}</i><i class="zh">${zh}</i></small></span>`;
 const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
 // small line icons, drawn like the pictograms on the street's signs
 function uiIcon(name, color = '#fff', size = 18) {

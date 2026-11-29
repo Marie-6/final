@@ -25,7 +25,7 @@ function showCard() {
 document.getElementById('closeBtn').onclick = () => card.style.display = 'none';
 document.getElementById('saveBtn').onclick = () => { card.classList.add('just'); notebookSave({ ...shown, kind: 'sign' }); showCard(); };   // 3405-notebook-panel.js
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
-  lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
+  lang = b.dataset.l; document.body.classList.toggle('zh', lang === 'zh'); document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (card.style.display === 'block') showCard();
 });
 document.querySelectorAll('#tod button').forEach(b => b.onclick = () => setTime(b.dataset.t));
 addEventListener('keydown', e => { if (e.key === 'Escape') card.style.display = 'none'; });
