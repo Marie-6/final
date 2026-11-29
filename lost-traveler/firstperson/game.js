@@ -3190,16 +3190,18 @@ function staTex() {
     g.fillStyle = '#8FA9C2'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const x = c * 80, y = r * 90; g.fillStyle = r === 3 ? '#9EB6CC' : '#BCCFE1'; g.fillRect(x + 3, y + 3, 74, 84); g.fillStyle = '#E8EEF4'; g.fillRect(x + 52, y + 34, 18, 24); g.fillStyle = '#2B2D33'; g.fillRect(x + 58, y + 40, 6, 12); tx(g, String(r * 3 + c + 1), x + 16, y + 16, 14, '#1D2B4A', 700); }
   }, [1, 1]);
-  // the office window: the counter, two monitors and the station attendant behind the glass
+  // the office's back wall, seen through the 窓口 glass: shelves of binders above a notice board (the attendant is 3D, 3687)
   T.office = canvasTex(320, 150, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#DCE6EE'); gr.addColorStop(1, '#B9C6D2'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#C9D2DC'; for (let x = 10; x < w; x += 40) g.fillRect(x, 8, 30, 40);
-    g.fillStyle = '#1D2B4A'; g.fillRect(140, 74, 50, 40); g.fillStyle = '#F0CDB0'; g.beginPath(); g.arc(165, 58, 15, 0, 7); g.fill();
-    g.fillStyle = '#1D2B4A'; g.fillRect(148, 40, 34, 10); g.fillRect(144, 48, 42, 4); g.fillStyle = '#E8B820'; g.fillRect(160, 42, 10, 6);
-    g.fillStyle = '#8A97A6'; g.fillRect(0, 100, w, 50);
-    g.fillStyle = '#2B3442'; g.fillRect(40, 66, 56, 36); g.fillRect(226, 64, 60, 38); g.fillStyle = '#5E86B8'; g.fillRect(44, 70, 48, 26); g.fillRect(230, 68, 52, 28);
-    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(80, 0); g.lineTo(30, h); g.lineTo(-30, h); g.fill();
-    g.strokeStyle = '#6E7480'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#6E7480'; g.fillRect(w / 2 - 2, 0, 4, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#E4EAF0'); gr.addColorStop(1, '#CBD4DE'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const bind = ['#2F6FB8', '#7DB83A', '#E8B820', '#D9D3C6', '#1D2B4A', '#B8544B'];
+    for (const [x0, x1] of [[12, 128], [192, 308]]) {
+      for (const y of [10, 46]) {
+        g.fillStyle = '#9AA3AE'; g.fillRect(x0, y + 30, x1 - x0, 4);
+        for (let x = x0 + 2, i = 0; x < x1 - 8; x += 9, i++) { g.fillStyle = bind[(i * 7 + y) % bind.length]; g.fillRect(x, y + (i % 3), 7, 30 - (i % 3)); }
+      }
+    }
+    g.fillStyle = '#B98A5E'; g.fillRect(140, 14, 40, 56); g.fillStyle = '#F4F1EA'; g.fillRect(144, 18, 15, 20); g.fillRect(162, 24, 14, 18); g.fillRect(146, 44, 26, 20);
+    g.fillStyle = '#AEB8C4'; g.fillRect(0, 96, w, 54);
   });
   T.jikoku = canvasTex(180, 260, (g, w, h) => {
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
@@ -3324,8 +3326,22 @@ function buildStation() {
   for (const [a, b] of [[-78.6, -75.4], [-95.8, -90.4]]) { blk(10.27, 10.33, .158, .4, a, b, steel); blk(10.29, 10.31, .4, 1.1, a, b, glassM, false); blk(10.26, 10.34, 1.1, 1.16, a, b, steel); }
 
   // ---------- 駅事務室: the station office, with the 窓口 window toward the entrance
-  blk(8.6, 11.0, .158, CH, -90.4, -84.8, innerM);
-  { const win = mesh(cardGeo, std('#ffffff', { map: T.office, roughness: .3 }), 8.59, 1.55, -87.6, G, false); win.rotation.y = -Math.PI / 2; win.scale.set(2.6, 1.2, 1); }
+  // a hollow room (x 8.7..10.9) so the 駅員さん (3687-ekiin-3d.js) can walk from her desk to the window
+  blk(8.6, 8.7, .158, .95, -90.4, -84.8, innerM);                     // front wall: below the window,
+  blk(8.6, 8.7, 2.15, CH, -90.4, -84.8, innerM);                      // above it,
+  for (const [a, b] of [[-90.4, -88.9], [-86.3, -84.8]]) blk(8.6, 8.7, .95, 2.15, a, b, innerM);   // and either side
+  blk(10.9, 11.0, .158, CH, -90.4, -84.8, innerM);                    // back wall (the corridor side)
+  for (const [a, b] of [[-90.4, -90.3], [-84.9, -84.8]]) blk(8.7, 10.9, .158, CH, a, b, innerM);
+  blk(8.63, 8.67, .95, 2.15, -88.9, -86.3, glassM, false);            // the window glass and its frame
+  for (const [y0, y1] of [[.95, 1.0], [2.12, 2.18]]) blk(8.56, 8.64, y0, y1, -88.95, -86.25, frameM, false);
+  for (const z of [-88.92, -86.28]) blk(8.56, 8.64, .95, 2.18, z - .03, z + .03, frameM, false);
+  { const back = mesh(cardGeo, std('#ffffff', { map: T.office, roughness: .7 }), 10.89, 1.85, -87.6, G, false); back.rotation.y = -Math.PI / 2; back.scale.set(2.2, 1.03, 1); }
+  { const wood = std('#B9825A', { roughness: .6 }), dark = std('#2B3442', { roughness: .5 }), scr = std('#5E86B8', { roughness: .3, emissive: 0x1d3150 });
+    blk(8.7, 9.05, .93, .97, -88.9, -86.3, wood);                     // the inner counter under the window
+    for (const z of [-88.55, -86.65]) { blk(8.78, 8.84, .97, 1.3, z - .22, z + .22, dark); blk(8.77, 8.78, 1.0, 1.27, z - .19, z + .19, scr, false); }   // monitors facing you
+    blk(10.1, 10.9, .15, .74, -90.2, -88.6, wood);                    // her desk at the back, with a monitor
+    blk(10.7, 10.76, .74, 1.08, -89.7, -89.1, dark); blk(10.69, 10.7, .77, 1.05, -89.67, -89.13, scr, false); }   // (the hall's ceiling lights at x 9.6 light the room)
+  STA.office = { winX: 8.6, z: -87.6, floor: .15 };
   blk(8.3, 8.6, .95, 1.0, -88.9, -86.3, std('#B9825A', { roughness: .6 }));
   sign({ lines: [{ t: '窓口', size: .4 }, { t: 'きっぷ・定期券', size: .22 }], top: .45, gap: .4, w: 1.6, h: .56, bg: '#1D2B4A', fg: '#FFFFFF', stripe: '#7DB83A', frame: false, night: .9 }, 8.585, 2.6, -87.6, -Math.PI / 2, hint.madoguchi, G);
   sign({ tex: T.jikoku, w: .6, h: .86, frameColor: '#C9CDD2' }, 8.58, 1.6, -85.4, -Math.PI / 2, hint.jikoku, G);
@@ -4571,6 +4587,16 @@ function makePerson3d(o) {
     add(P3_SPHERE, M.hair, H, -.03, .13, -.01, .12, .05, .12).rotation.z = .12;   // volume on top
     for (const s of [-1, 1]) add(P3_SPHERE, M.hair, H, s * .14, .03, -.01, .03, .07, .06);   // sideburns over the ears' tops
   }
+  // ---- a station cap (hat: its colour): a flat crown on the hair, a short brim in front and a gold badge
+  if (o.hat) {
+    const hm = p3mat(o.hat, { roughness: .6 }), dk = p3mat('#111827', { roughness: .4 }), cg = grp(H, 0, .15, -.004);
+    cg.rotation.x = -.1;
+    add(new THREE.CylinderGeometry(.172, .162, .08, 32), hm, cg);
+    add(new THREE.CylinderGeometry(.163, .163, .014, 32), dk, cg, 0, -.034, 0);                  // the band
+    const brim = add(new THREE.CylinderGeometry(.25, .25, .008, 24, 1, false, -Math.PI / 2, Math.PI), dk, cg, 0, -.04, 0);
+    brim.scale.set(.68, 1, 1); brim.rotation.x = .12;
+    add(new THREE.BoxGeometry(.04, .03, .008), p3mat('#E8B820', { roughness: .3 }), cg, 0, .004, .17);
+  }
   if (o.scale) root.scale.setScalar(o.scale);
 
   root.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
@@ -4856,6 +4882,11 @@ hudEl.querySelector('.nb').addEventListener('click', () => toast(`<ruby>手帳<r
 hudEl.querySelector('.gear').addEventListener('click', () => settingsOpen());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n' && !e.repeat && !talking && lessonStep < 0) hudEl.querySelector('.nb').click(); });
 hudPaint();
+//@src 3271-game-day.js
+// ---------------------------------------------------------------- which day of your stay it is
+// Only Day 1 exists so far, so this is always 1. ?day=N sets it for testing (e.g. ?debug&day=11).
+// Things that unlock later read it: the 駅員さん's train questions only show from day 11 (3686-talk-ekiin.js).
+const gameDay = Math.max(1, Math.floor(+params.get('day') || 1));
 //@src 3275-passport.js
 // ---------------------------------------------------------------- passport: your name, asked once before you step into the street
 // An open passport booklet: the data page (left) takes your name in letters, the game writes it in katakana
@@ -5929,7 +5960,7 @@ onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z <
 // Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
-const VOICES = { tanaka: 'Haruto', barista: 'Asuka', narr: 'Jason' };   // Inworld voice IDs per speaker
+const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Jason' };   // Inworld voice IDs per speaker
 const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): the narrator reads slowly
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
@@ -5951,7 +5982,7 @@ try {
   document.head.appendChild(s);
 }
 // without an Inworld key: the computer's Japanese voices, a man's for Tanaka and a woman's for the barista when there's one
-const BUILTIN_VOICE = { tanaka: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .9 }, barista: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.15 } };
+const BUILTIN_VOICE = { tanaka: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .9 }, barista: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.15 }, ekiin: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.02 } };
 let jaVoices = [];
 function pickJaVoice() { jaVoices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); jaVoice = jaVoices[0] || null; }
 if ('speechSynthesis' in window) { pickJaVoice(); speechSynthesis.onvoiceschanged = pickJaVoice; }
@@ -6049,6 +6080,7 @@ const talkEl = (() => {
   st.textContent = `
 #talk{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--font);user-select:none;-webkit-user-select:none;--who:var(--pink);--hair:#2A2420;--face-bg:#6EC6F0}
 #talk[data-who="barista"]{--who:#2E8B7A;--hair:#3B2A20;--face-bg:var(--pink)}
+#talk[data-who="ekiin"]{--who:#7DB83A;--hair:#2A211C;--face-bg:#1D2B4A}
 #talk.on{display:block}
 #talk .bd{position:absolute;inset:0;background:rgba(12,18,34,.32);backdrop-filter:blur(7px) saturate(.75) brightness(.72);-webkit-backdrop-filter:blur(7px) saturate(.75) brightness(.72);opacity:0;transition:opacity .35s}
 #talk.show .bd{opacity:1}
@@ -6136,7 +6168,7 @@ const talkRuby = toks => toks.map(t => t.r ? `<ruby>${t.b}<rt>${t.r}</rt></ruby>
 // romaji (English track only) and translation as two lines; 328-settings.js hides them via .ro / .tr
 const talkEsc = s => String(s || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
 const talkSub = (o, tag = 'span') => (lang === 'en' && o.ro ? `<${tag} class="ro">${talkEsc(o.ro)}</${tag}>` : '') + `<${tag} class="tr">${talkEsc(lang === 'en' ? o.en : (o.zh || o.en))}</${tag}>`;
-const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' } };
+const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' }, ekiin: { en: 'station staff · みなと駅', zh: '站务员 · みなと駅' } };
 
 function startTalk(script) {
   if (talking) return;
@@ -6566,6 +6598,84 @@ function stampReward(r) {
   setTimeout(() => confidenceAdd(2), 350);
   clearTimeout(stampTimer);
   stampTimer = setTimeout(() => { stampEl.classList.add('out'); setTimeout(() => stampEl.classList.remove('on', 'out'), 400); }, 2600);
+}
+//@src 3686-talk-ekiin.js
+// ---------------------------------------------------------------- talk: the 駅員さん at みなと駅's 窓口
+// Ask the station staff at the office window. Day 1: where the Japanese school is. From day 11 (3271-game-day.js)
+// you can also ask about the train; before that the choice isn't there at all. She is 3D (3687-ekiin-3d.js).
+// face: 'smile' | 'surprised'; act: 'bow' | 'nod' | 'point' | 'wave'.
+VERBS.kiku = { r: [['聞', 'き'], ['く', '']], ro: 'kiku', en: 'Ask', zh: '询问' };
+const EKIIN_SCHOOL = { jp: 'すみません、{日本語|にほんご}{学校|がっこう}は どこですか？', ro: 'Sumimasen, Nihongo gakkō wa doko desu ka?', en: 'Excuse me, where is the Japanese school?', zh: '请问，日语学校在哪里？', next: 'school',
+  reward: { place: '駅', jp: '〜は どこですか', ro: '~ wa doko desu ka', en: 'Where is ~?', zh: '～在哪里？' } };
+const EKIIN_TRAIN = { jp: 'さくらまちへ {行|い}きたいです。', ro: 'Sakuramachi e ikitai desu.', en: 'I want to go to Sakuramachi.', zh: '我想去樱町。', next: 'train' };
+const EKIIN_HELP = { jp: 'すみません、わかりません。', ro: 'Sumimasen, wakarimasen.', en: "Sorry, I don't understand.", zh: '对不起，我听不懂。', next: 'help' };
+const EKIIN = {
+  who: 'ekiin', name: '駅員さん', again: 'again',
+  lines: [
+    { jp: 'こんにちは。', ro: 'Konnichiwa.', en: 'Hello.', zh: '你好。', face: 'smile', act: 'bow', introduce: true },
+    { id: 'ask', jp: 'どう なさいましたか？', ro: 'Dō nasaimashita ka?', en: 'How can I help you?', zh: '请问有什么事吗？', choices: [] },   // filled when the talk starts
+    { id: 'help', jp: 'だいじょうぶですよ。ゆっくりで いいですよ。', ro: 'Daijōbu desu yo. Yukkuri de ii desu yo.', en: "It's okay. Take your time.", zh: '没关系。慢慢来。', face: 'smile', next: 'ask' },
+    // the school: out of the east exit (you face the street, -x), left = north (+z), straight along the street; it's on the far side
+    { id: 'school', jp: '{日本語|にほんご}{学校|がっこう}ですね。', ro: 'Nihongo gakkō desu ne.', en: 'The Japanese school?', zh: '日语学校是吧。', act: 'nod' },
+    { jp: '{東口|ひがしぐち}を {出|で}て、{左|ひだり}へ まっすぐ {行|い}ってください。', ro: 'Higashiguchi o dete, hidari e massugu itte kudasai.', en: 'Go out the east exit, turn left and go straight.', zh: '从东口出去，往左一直走。', act: 'point' },
+    { jp: '{学校|がっこう}は {道|みち}の {向|む}こう{側|がわ}です。{歩|ある}いて {2|に}{分|ふん}ぐらいです。', ro: 'Gakkō wa michi no mukōgawa desu. Aruite ni-fun gurai desu.', en: "The school is on the other side of the street. It's about two minutes on foot.", zh: '学校在马路对面。走路大约两分钟。', next: 'thanks' },
+    { id: 'thanks', jp: 'わかりましたか？', ro: 'Wakarimashita ka?', en: 'Got it?', zh: '明白了吗？', face: 'smile',
+      choices: [
+        { jp: 'はい、ありがとうございます！', ro: 'Hai, arigatō gozaimasu!', en: 'Yes, thank you very much!', zh: '明白了，谢谢您！', next: 'bye' },
+        { jp: 'もう {一度|いちど} おねがいします。', ro: 'Mō ichido onegaishimasu.', en: 'Once more, please.', zh: '请再说一遍。', next: 'school' },
+      ] },
+    // the train (from day 11)
+    { id: 'train', jp: 'さくらまち{方面|ほうめん}は {1番線|いちばんせん}です。{改札|かいさつ}を {通|とお}って ください。', ro: 'Sakuramachi hōmen wa ichi-bansen desu. Kaisatsu o tōtte kudasai.', en: 'Trains toward Sakuramachi leave from platform 1. Go through the ticket gates.', zh: '去樱町方向在1号站台。请通过检票口。', act: 'point' },
+    { id: 'more', jp: 'ほかに なにか ありますか？', ro: 'Hoka ni nanika arimasu ka?', en: 'Anything else?', zh: '还有别的事吗？',
+      choices: [
+        { jp: 'つぎの {電車|でんしゃ}は {何時|なんじ}ですか？', ro: 'Tsugi no densha wa nanji desu ka?', en: 'What time is the next train?', zh: '下一班电车几点？', next: 'when',
+          reward: { place: '駅', jp: '何時ですか', ro: 'Nanji desu ka', en: 'What time is it?', zh: '几点？' } },
+        { jp: 'きっぷは どこで {買|か}いますか？', ro: 'Kippu wa doko de kaimasu ka?', en: 'Where do I buy a ticket?', zh: '车票在哪里买？', next: 'ticket' },
+        { jp: 'いいえ、ありがとうございます。', ro: 'Iie, arigatō gozaimasu.', en: "No, that's all. Thank you.", zh: '没有了，谢谢您。', next: 'bye' },
+      ] },
+    { id: 'when', jp: '{電車|でんしゃ}は {12分|じゅうにふん}ごとに {来|き}ますよ。{時刻表|じこくひょう}は こちらです。', ro: 'Densha wa jūni-fun goto ni kimasu yo. Jikokuhyō wa kochira desu.', en: 'A train comes every 12 minutes. The timetable is right here.', zh: '电车每12分钟一班。时刻表在这边。', act: 'point', next: 'more' },
+    { id: 'ticket', jp: 'あちらの {券売機|けんばいき}で {買|か}えます。', ro: 'Achira no kenbaiki de kaemasu.', en: 'You can buy one at the ticket machines over there.', zh: '可以在那边的售票机买。', act: 'point', next: 'more' },
+    { id: 'bye', jp: 'お{気|き}をつけて。', ro: 'Oki o tsukete.', en: 'Take care.', zh: '路上小心。', face: 'smile', act: 'bow', end: true },
+    { id: 'again', jp: 'あ、また いらっしゃいましたね。', ro: 'A, mata irasshaimashita ne.', en: 'Oh, you came back.', zh: '啊，您又来了。', face: 'smile', act: 'nod', next: 'ask' },
+  ],
+};
+// the choices at 'ask' depend on the day: no train questions in the first 10 days
+addAction(7.9, -87.6, 1.3, () => 'kiku', () => {
+  EKIIN.lines.find(l => l.id === 'ask').choices = [EKIIN_SCHOOL, ...(gameDay > 10 ? [EKIIN_TRAIN] : []), EKIIN_HELP];
+  startTalk(EKIIN);
+}, () => !talking, .15);
+//@src 3687-ekiin-3d.js
+// ---------------------------------------------------------------- 駅員さん in 3D, inside みなと駅's 窓口 office
+// She works at her desk at the back of the office (210-build-the-station.js). Ask at the window (3686) and she comes
+// to the glass, looks at you, talks, bows and points; when the talk ends she goes back to her desk.
+// She glances up when you walk past the window.
+const EKIIN3D = makePerson3d({
+  skin: '#F6D7BF', hair: '#2A211C', hairStyle: 'bob', bun: true, shirt: '#EEF1F3', vest: '#1D2B4A', tie: '#7DB83A',
+  pants: '#1D2B4A', shoes: '#1E2024', hat: '#1D2B4A', lanyard: '#7DB83A',
+});
+people3d.ekiin = EKIIN3D;
+scene.add(EKIIN3D.root);
+{
+  const P = EKIIN3D, FL = .15, DESK = [9.75, -89.4, Math.PI / 2], WIN = [9.3, -87.6, -Math.PI / 2];
+  P.root.position.set(DESK[0], FL, DESK[1]); P.root.rotation.y = DESK[2];
+  const S = { here: false, backIn: 0, line: null };
+  people3dStage.push(dt => {
+    const T = talking && talking.script.who === 'ekiin' ? talking : null;
+    if (T && !S.here) { S.here = true; S.backIn = 0; P.goTo(WIN[0], WIN[1], WIN[2]); }
+    if (!T && S.here) { S.here = false; S.backIn = .9; S.line = null; P.face = ''; }
+    if (S.backIn > 0 && (S.backIn -= dt) <= 0) P.goTo(DESK[0], DESK[1], DESK[2]);
+    if (T && T.line !== S.line) {
+      S.line = T.line;
+      const by = T.line.by || 'npc';
+      if (by === 'npc') { P.face = T.line.face || ''; if (T.line.act) P.act(T.line.act); }
+      else if (by === 'me') P.face = '';
+    }
+    P.speaking = !!(T && T.line && (T.line.by || 'npc') === 'npc' &&
+      ((T.typing && !T.done) || (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking)));
+    const near = Math.hypot(player.pos.x - WIN[0], player.pos.z - WIN[1]) < 4 && player.pos.x < 8.6;
+    P.update(dt, T || near ? camera.position : null);
+    if (T) people3dFrame(P, FL + 1.84, 7.75, -87.6, dt);   // your view turns to her at the window
+  });
 }
 //@src 369-barista-3d.js
 // ---------------------------------------------------------------- the barista in 3D, behind カフェ みなと's register

@@ -17,6 +17,7 @@ const talkEl = (() => {
   st.textContent = `
 #talk{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--font);user-select:none;-webkit-user-select:none;--who:var(--pink);--hair:#2A2420;--face-bg:#6EC6F0}
 #talk[data-who="barista"]{--who:#2E8B7A;--hair:#3B2A20;--face-bg:var(--pink)}
+#talk[data-who="ekiin"]{--who:#7DB83A;--hair:#2A211C;--face-bg:#1D2B4A}
 #talk.on{display:block}
 #talk .bd{position:absolute;inset:0;background:rgba(12,18,34,.32);backdrop-filter:blur(7px) saturate(.75) brightness(.72);-webkit-backdrop-filter:blur(7px) saturate(.75) brightness(.72);opacity:0;transition:opacity .35s}
 #talk.show .bd{opacity:1}
@@ -104,7 +105,7 @@ const talkRuby = toks => toks.map(t => t.r ? `<ruby>${t.b}<rt>${t.r}</rt></ruby>
 // romaji (English track only) and translation as two lines; 328-settings.js hides them via .ro / .tr
 const talkEsc = s => String(s || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
 const talkSub = (o, tag = 'span') => (lang === 'en' && o.ro ? `<${tag} class="ro">${talkEsc(o.ro)}</${tag}>` : '') + `<${tag} class="tr">${talkEsc(lang === 'en' ? o.en : (o.zh || o.en))}</${tag}>`;
-const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' } };
+const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'barista · カフェ みなと', zh: '店员 · カフェ みなと' }, ekiin: { en: 'station staff · みなと駅', zh: '站务员 · みなと駅' } };
 
 function startTalk(script) {
   if (talking) return;

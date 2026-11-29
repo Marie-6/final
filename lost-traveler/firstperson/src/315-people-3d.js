@@ -181,6 +181,16 @@ function makePerson3d(o) {
     add(P3_SPHERE, M.hair, H, -.03, .13, -.01, .12, .05, .12).rotation.z = .12;   // volume on top
     for (const s of [-1, 1]) add(P3_SPHERE, M.hair, H, s * .14, .03, -.01, .03, .07, .06);   // sideburns over the ears' tops
   }
+  // ---- a station cap (hat: its colour): a flat crown on the hair, a short brim in front and a gold badge
+  if (o.hat) {
+    const hm = p3mat(o.hat, { roughness: .6 }), dk = p3mat('#111827', { roughness: .4 }), cg = grp(H, 0, .15, -.004);
+    cg.rotation.x = -.1;
+    add(new THREE.CylinderGeometry(.172, .162, .08, 32), hm, cg);
+    add(new THREE.CylinderGeometry(.163, .163, .014, 32), dk, cg, 0, -.034, 0);                  // the band
+    const brim = add(new THREE.CylinderGeometry(.25, .25, .008, 24, 1, false, -Math.PI / 2, Math.PI), dk, cg, 0, -.04, 0);
+    brim.scale.set(.68, 1, 1); brim.rotation.x = .12;
+    add(new THREE.BoxGeometry(.04, .03, .008), p3mat('#E8B820', { roughness: .3 }), cg, 0, .004, .17);
+  }
   if (o.scale) root.scale.setScalar(o.scale);
 
   root.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
