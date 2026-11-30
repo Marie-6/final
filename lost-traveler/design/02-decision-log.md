@@ -93,3 +93,30 @@ How the project got from "I'm out of ideas" to a playable prototype. Each entry 
 - **Why:** a native Japanese voice teaches better pronunciation than an English voice reading Japanese, and giving each speaker a different voice (old man, young woman, narrator) lets players tell them apart by sound.
 - **Also decided:** Tanaka-sensei is now a man, to match his voice. Lesson phrases play at 0.8x so learners can follow; conversations stay at normal speed.
 - **Safety:** the API key lives in a private `key.js` that never goes to GitHub, and the built-in voice takes over if anything fails.
+
+## 16. A first-person walk through one street
+
+- **Decided (Nov 20):** the main track moves from the `prototype/` slice to `firstperson/`, a first-person 3D walk through a Tokyo-style street with a station (みなと駅), a café, a language school and an elevated railway. Still three.js from a CDN, no framework.
+- **Why:** walking the street yourself makes reading signs and asking the way part of the game, not a menu.
+- **Also decided (Nov 23):** the code is split into numbered files in `firstperson/src/`, joined into one `game.js` by a small build script, so each place or interaction lives in its own file.
+
+## 17. One UI style, borrowed from travel paper and street signs
+
+- **Decided (Nov 24):** navy glass panels with details from the street's signs: a 切符 (ticket) style for talks and replies, a 駅名標 (station name sign) for the goal, 駅スタンプ (station stamps) as rewards. The rules live in `08-ui-style.md`.
+- **Also decided (Nov 29):** every Japanese button has a small English or Chinese translation under it, and Tab hides or shows translations. Signs and voices always read in Japanese.
+
+## 18. Day 1 is a story about being lost
+
+- **Decided (Nov 29):** the day opens on the train, your bag and phone stay on it, and you find the school alone by asking the 駅員さん. After the café you go back to Tanaka to learn where to sleep, then find さくら荘 by reading signs.
+- **Why:** it fits the title 迷子 and gives every phrase a reason. The full list of Day 1 decisions is in `06-day-01.md`.
+
+## 19. A home base and days that follow each other
+
+- **Decided (Nov 30):** さくら荘 is an apartment with your own furnished room (201). Every day ends at the desk with the diary and おやすみなさい, and you wake up there on the next day.
+- **Decided (Nov 30):** the game saves to the browser. The title screen offers つづける (continue where you stood) and はじめる (start over, with the full intro).
+- **Why:** a room you come back to makes the city feel like home, and saving lets players learn over several sessions.
+
+## 20. A title screen you ride in on
+
+- **Decided (Nov 29–30):** the title screen is the train ride itself, past the sea, the countryside and Fuji, with a recorded train sound that follows the speed. はじめる plays a real-sounding arrival announcement in Japanese and English (Fish Audio "JR" voice) as the train brakes into みなと.
+- **Why:** the first thing the player hears is real Japanese in a real situation, before any lesson.
