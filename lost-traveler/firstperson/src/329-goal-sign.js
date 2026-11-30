@@ -29,9 +29,19 @@ const GOAL_STEPS = [
   { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
     hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },
     prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => ({ x: -16.95, z: -29.5, y: 3.0 }) },   // the desk chair (2595)
-  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
-    prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
+  { name: [['2', ''], ['日目', 'にちめ']], icon: 'flower', ro: 'Futsuka-me', en: 'Day 1 complete! A new day in みなと', zh: '第一天完成！みなと的新一天', hint: null,
+    prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },   // after sleeping you wake up on day 2 (3694)
+  // ---- Day 2 (a first sketch until the real day 2 is built). day: 2 → its own progress dots; reach: walk within r m and it's done
+  { day: 2, name: [['自販機', 'じはんき']], icon: 'cup', ro: 'Jihanki', en: 'Buy a morning drink at a vending machine', zh: '在自动售货机买一瓶早上的饮料',
+    hint: { en: 'Out on the street, south of さくら荘', zh: '在さくら荘南边的街上' },
+    prev: [['さくら', ''], ['荘', 'そう']], next: [['学校', 'がっこう']], at: () => ({ x: -4.85, z: -59, y: .15 }) },   // 360 buyDrink moves on
+  { day: 2, name: [['学校', 'がっこう']], icon: 'school', ro: 'Gakkō', en: 'Walk to school for your second class', zh: '走去学校上第二节课',
+    hint: { en: 'The language school, up the street', zh: '在街道那头的语言学校' },
+    prev: [['自販機', 'じはんき']], next: [['つづく', '']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }), reach: 2.5 },
+  { day: 2, name: [['つづく', '']], icon: 'flower', ro: 'Tsuzuku', en: 'Day 2 continues soon…', zh: '第二天，待续……', hint: null,
+    prev: [['学校', 'がっこう']], next: [['3', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];
+const goalDay = s => s.day || 1;   // which day a step belongs to
 let goalStep = 0;
 const goalEl = (() => {
   const st = document.createElement('style');
@@ -42,8 +52,10 @@ const goalEl = (() => {
 #goal .top rt{font-size:6px;color:var(--sun)}
 #goal .top svg{flex:none}
 #goal .top .day{color:#fff}
-#goal .dots{margin-left:auto;display:flex;gap:4px}
-#goal .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+#goal .top{gap:4px!important;letter-spacing:0!important}
+#goal .top > span{white-space:nowrap}
+#goal .dots{margin-left:auto;display:flex;gap:3px}
+#goal .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
 #goal .dots i.on{background:var(--matcha)}
 #goal .dots i.now{background:var(--sun);box-shadow:0 0 0 2px rgba(255,201,60,.35)}
 #goal .mid{display:flex;align-items:center;gap:12px;padding:4px 14px 6px 12px}
@@ -75,7 +87,7 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots">${'<i></i>'.repeat(GOAL_STEPS.length - 1)}</span></div>`
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"></span></div>`
     + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
     + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
@@ -89,8 +101,10 @@ const goalPin = (() => {
 })();
 function goalPaint() {
   const s = GOAL_STEPS[goalStep], q = c => goalEl.querySelector(c), en = lang === 'en';
-  q('.day').innerHTML = paperRuby([['1', ''], ['日目', 'にちめ']]) + (en ? ' · Day 1' : ' · 第1天');
-  q('.dots').querySelectorAll('i').forEach((d, i) => { d.className = i < goalStep ? 'on' : i === goalStep ? 'now' : ''; });
+  q('.day').innerHTML = paperRuby([[String(gameDay), ''], ['日目', 'にちめ']]) + (en ? ` · Day ${gameDay}` : ` · 第${gameDay}天`);   // 3271
+  // one dot per mission of today's day (the last step of a day is its クリア card, no dot)
+  const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done);
+  q('.dots').innerHTML = today.map(i => `<i class="${i < goalStep ? 'on' : i === goalStep ? 'now' : ''}"></i>`).join('');
   q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
   q('.nm').innerHTML = paperRuby(s.name);
   q('.task').innerHTML = (en ? `<span class="ro">${s.ro} · </span>` : '') + (en ? s.en : s.zh);
@@ -119,6 +133,7 @@ function goalTrack() {
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
   const ahead = dx * fx + dz * fz, side = dx * rx + dz * rz, ang = Math.atan2(side, ahead) * 180 / Math.PI;
   const here = d < 3, en = lang === 'en';
+  if (s.reach && d < s.reach && Math.abs((t.y || 0) - player.fy) < 1.5) { goalReach(goalStep + 1); return; }   // walked there: done
   where.classList.toggle('here', here);
   where.querySelector('.ar').style.transform = `rotate(${ang.toFixed(1)}deg)`;
   const m = Math.round(d);

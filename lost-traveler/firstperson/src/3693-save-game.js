@@ -20,21 +20,22 @@ function saveSpotTake() {
 function saveWrite() {
   if (!saveOn) return;
   saveSpotTake();
-  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
+  const s = JSON.stringify({ v: 1, day: gameDay, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
 function saveLoad() {
   const s = saveRead(); if (!s) return false;
   saveSpot = s.spot && isFinite(s.spot.x) && isFinite(s.spot.z) ? s.spot : null;
+  if (s.day > 1 && !params.get('day')) gameDay = s.day;   // 3271: which day you're on
   if (typeof s.yen === 'number') yen = s.yen;
   if (typeof s.confidence === 'number') confidence = Math.min(CONF_MAX, s.confidence);
   for (const it of s.nb || []) notebookSave(it);          // 3405: fills the 手帳 and the HUD word count
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
   if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
-  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night
-  hudPaint();
+  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 7 ? 'asa' : goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
+  goalPaint(); hudPaint();   // the goal card shows the day (3271)
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;
 }

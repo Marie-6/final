@@ -7133,9 +7133,9 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n' && !e.repeat 
 hudPaint();
 //@src 3271-game-day.js
 // ---------------------------------------------------------------- which day of your stay it is
-// Only Day 1 exists so far, so this is always 1. ?day=N sets it for testing (e.g. ?debug&day=11).
+// Starts at 1; sleeping moves to the next day (3694-new-day.js) and the save keeps it (3693). ?day=N sets it for testing (e.g. ?debug&day=11).
 // Things that unlock later read it: the 駅員さん's train questions only show from day 11 (3686-talk-ekiin.js).
-const gameDay = Math.max(1, Math.floor(+params.get('day') || 1));
+let gameDay = Math.max(1, Math.floor(+params.get('day') || 1));
 //@src 3275-passport.js
 // ---------------------------------------------------------------- passport: your name, asked once before you step into the street
 // An open passport booklet: the data page (left) takes your name in letters, the game writes it in katakana
@@ -7684,9 +7684,19 @@ const GOAL_STEPS = [
   { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
     hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },
     prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => ({ x: -16.95, z: -29.5, y: 3.0 }) },   // the desk chair (2595)
-  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
-    prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
+  { name: [['2', ''], ['日目', 'にちめ']], icon: 'flower', ro: 'Futsuka-me', en: 'Day 1 complete! A new day in みなと', zh: '第一天完成！みなと的新一天', hint: null,
+    prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },   // after sleeping you wake up on day 2 (3694)
+  // ---- Day 2 (a first sketch until the real day 2 is built). day: 2 → its own progress dots; reach: walk within r m and it's done
+  { day: 2, name: [['自販機', 'じはんき']], icon: 'cup', ro: 'Jihanki', en: 'Buy a morning drink at a vending machine', zh: '在自动售货机买一瓶早上的饮料',
+    hint: { en: 'Out on the street, south of さくら荘', zh: '在さくら荘南边的街上' },
+    prev: [['さくら', ''], ['荘', 'そう']], next: [['学校', 'がっこう']], at: () => ({ x: -4.85, z: -59, y: .15 }) },   // 360 buyDrink moves on
+  { day: 2, name: [['学校', 'がっこう']], icon: 'school', ro: 'Gakkō', en: 'Walk to school for your second class', zh: '走去学校上第二节课',
+    hint: { en: 'The language school, up the street', zh: '在街道那头的语言学校' },
+    prev: [['自販機', 'じはんき']], next: [['つづく', '']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }), reach: 2.5 },
+  { day: 2, name: [['つづく', '']], icon: 'flower', ro: 'Tsuzuku', en: 'Day 2 continues soon…', zh: '第二天，待续……', hint: null,
+    prev: [['学校', 'がっこう']], next: [['3', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];
+const goalDay = s => s.day || 1;   // which day a step belongs to
 let goalStep = 0;
 const goalEl = (() => {
   const st = document.createElement('style');
@@ -7697,8 +7707,10 @@ const goalEl = (() => {
 #goal .top rt{font-size:6px;color:var(--sun)}
 #goal .top svg{flex:none}
 #goal .top .day{color:#fff}
-#goal .dots{margin-left:auto;display:flex;gap:4px}
-#goal .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+#goal .top{gap:4px!important;letter-spacing:0!important}
+#goal .top > span{white-space:nowrap}
+#goal .dots{margin-left:auto;display:flex;gap:3px}
+#goal .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
 #goal .dots i.on{background:var(--matcha)}
 #goal .dots i.now{background:var(--sun);box-shadow:0 0 0 2px rgba(255,201,60,.35)}
 #goal .mid{display:flex;align-items:center;gap:12px;padding:4px 14px 6px 12px}
@@ -7730,7 +7742,7 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots">${'<i></i>'.repeat(GOAL_STEPS.length - 1)}</span></div>`
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"></span></div>`
     + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
     + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
@@ -7744,8 +7756,10 @@ const goalPin = (() => {
 })();
 function goalPaint() {
   const s = GOAL_STEPS[goalStep], q = c => goalEl.querySelector(c), en = lang === 'en';
-  q('.day').innerHTML = paperRuby([['1', ''], ['日目', 'にちめ']]) + (en ? ' · Day 1' : ' · 第1天');
-  q('.dots').querySelectorAll('i').forEach((d, i) => { d.className = i < goalStep ? 'on' : i === goalStep ? 'now' : ''; });
+  q('.day').innerHTML = paperRuby([[String(gameDay), ''], ['日目', 'にちめ']]) + (en ? ` · Day ${gameDay}` : ` · 第${gameDay}天`);   // 3271
+  // one dot per mission of today's day (the last step of a day is its クリア card, no dot)
+  const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done);
+  q('.dots').innerHTML = today.map(i => `<i class="${i < goalStep ? 'on' : i === goalStep ? 'now' : ''}"></i>`).join('');
   q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
   q('.nm').innerHTML = paperRuby(s.name);
   q('.task').innerHTML = (en ? `<span class="ro">${s.ro} · </span>` : '') + (en ? s.en : s.zh);
@@ -7774,6 +7788,7 @@ function goalTrack() {
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
   const ahead = dx * fx + dz * fz, side = dx * rx + dz * rz, ang = Math.atan2(side, ahead) * 180 / Math.PI;
   const here = d < 3, en = lang === 'en';
+  if (s.reach && d < s.reach && Math.abs((t.y || 0) - player.fy) < 1.5) { goalReach(goalStep + 1); return; }   // walked there: done
   where.classList.toggle('here', here);
   where.querySelector('.ar').style.transform = `rotate(${ang.toFixed(1)}deg)`;
   const m = Math.round(d);
@@ -8382,7 +8397,7 @@ function diaryEndDay() {
   night.querySelector('.dnt').textContent = lang === 'en' ? 'Oyasuminasai · Good night' : 'Oyasuminasai · 晚安';
   night.classList.add('on');
   speak('おやすみなさい', 'narr');
-  setTimeout(() => { diaryOpen(); dyView = DY_HIST.length - 1; diaryPaint(); night.classList.remove('on'); }, 2600);
+  setTimeout(() => newDayMorning(night), 2600);   // 3694: wake up in bed the next morning, 「N日目」
 }
 nbkEl.addEventListener('click', e => {
   const t = e.target.closest('.tab, .chip, button.dln, .dprev, .dnext, .dsleep');
@@ -8523,7 +8538,8 @@ function buyDrink(m, it) {
       dm.scale.setScalar(1 - .3 * p);
       dm.position.lerpVectors(out, hand, p); dm.rotation.x = Math.PI / 2 * (1 - p); dm.rotation.y = (yaw + Math.PI / 2) * (1 - p) + player.yaw * p;
     }
-  }, () => { scene.remove(dm); holdDrink(d, it.hot); toast(`${rubyHTML(d.r)} ${it.hot ? '(あたたか〜い)' : '(つめた〜い)'}`, 2200); });
+  }, () => { scene.remove(dm); holdDrink(d, it.hot); if (goalStep === 8) goalReach(9);   // 329: day 2's first mission
+    toast(`${rubyHTML(d.r)} ${it.hot ? '(あたたか〜い)' : '(つめた〜い)'}`, 2200); });
 }
 function holdDrink(d, hot) {
   if (!camera.parent) scene.add(camera);
@@ -10240,21 +10256,22 @@ function saveSpotTake() {
 function saveWrite() {
   if (!saveOn) return;
   saveSpotTake();
-  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
+  const s = JSON.stringify({ v: 1, day: gameDay, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
 function saveLoad() {
   const s = saveRead(); if (!s) return false;
   saveSpot = s.spot && isFinite(s.spot.x) && isFinite(s.spot.z) ? s.spot : null;
+  if (s.day > 1 && !params.get('day')) gameDay = s.day;   // 3271: which day you're on
   if (typeof s.yen === 'number') yen = s.yen;
   if (typeof s.confidence === 'number') confidence = Math.min(CONF_MAX, s.confidence);
   for (const it of s.nb || []) notebookSave(it);          // 3405: fills the 手帳 and the HUD word count
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
   if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
-  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night
-  hudPaint();
+  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 7 ? 'asa' : goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
+  goalPaint(); hudPaint();   // the goal card shows the day (3271)
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;
 }
@@ -10273,6 +10290,58 @@ function saveSpotEnter() {
   requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = 0; }));
   setTimeout(() => f.remove(), 1200);
   return true;
+}
+//@src 3694-new-day.js
+// ---------------------------------------------------------------- a new day: you sleep, and wake up in the morning
+// The diary's おやすみなさい (3407 diaryEndDay) fades to night, then calls newDayMorning(): the next day starts
+// (gameDay +1, 3271; kept in the save, 3693), the time turns to 朝, and you wake up lying in your bed in room 201,
+// sit up and stand beside it while a card shows 「2日目 · DAY 2」 and you hear おはようございます.
+const dayCardEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#dayCard{position:fixed;inset:0;z-index:40;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .8s ease}
+#dayCard.on{opacity:1}
+#dayCard .cd{min-width:260px;padding:18px 34px 16px;text-align:center;border-radius:16px;background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift),inset 0 4px 0 var(--sun);font-family:var(--font);color:#fff;transform:translateY(8px);transition:transform .8s ease}
+#dayCard.on .cd{transform:none}
+#dayCard .n{display:block;font:900 44px/1.25 var(--font);letter-spacing:.08em}
+#dayCard .n rt{font-size:12px;color:var(--sun)}
+#dayCard .e{display:block;margin-top:2px;font:900 13px var(--font);letter-spacing:.3em;color:var(--sun)}
+#dayCard .m{display:block;margin-top:10px;font:700 15px var(--font);color:#C5D0E6}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'dayCard'; el.innerHTML = '<div class="cd"><span class="n"></span><span class="e"></span><span class="m"></span></div>';
+  document.body.appendChild(el); return el;
+})();
+function dayCardShow() {
+  const en = lang === 'en', n = gameDay;
+  dayCardEl.querySelector('.n').innerHTML = `${n}<ruby>日目<rt>にちめ</rt></ruby>`;
+  dayCardEl.querySelector('.e').textContent = en ? `DAY ${n}` : `第${n}天`;
+  dayCardEl.querySelector('.m').innerHTML = `<ruby>朝<rt>あさ</rt></ruby> · ${en ? 'Morning in みなと' : 'みなと的早晨'}`;
+  dayCardEl.classList.add('on');
+  setTimeout(() => dayCardEl.classList.remove('on'), 3400);
+}
+function newDayMorning(night) {
+  gameDay++;
+  if (!params.get('t')) setTime('asa');
+  if (typeof goalPaint === 'function') goalPaint();
+  const R = ROOM201, b = R.bed, fl = (R.FY || 2.85) + .15;
+  if (b) {   // in bed on your back, head by the pillows, looking at the ceiling
+    if (seated) seated = null;
+    player.pos.set(-17.3, 0, b.z); player.fy = fl; player.yaw = -Math.PI / 2; player.pitch = 1.35; eyeY = .68;
+  }
+  night.classList.remove('on');
+  setTimeout(dayCardShow, 600);
+  if (!b) return;
+  setTimeout(() => {   // sit up, swing round, stand beside the bed
+    const a = player.pos.clone(), c = new THREE.Vector3(-16.6, 0, b.z - 1.0), y0 = player.yaw, y1 = angleTo(y0, -Math.PI / 2);
+    playAnim(2.6, k => {
+      const up = r201Ease(r201Seg(k, 0, .45)), out = r201Ease(r201Seg(k, .35, 1));
+      player.pitch = 1.35 + (0 - 1.35) * up; eyeY = .68 + (1.15 - .68) * up + (1.62 - 1.15) * out;
+      player.pos.lerpVectors(a, c, out); player.yaw = y0 + (y1 - y0) * out;
+    }, () => { eyeY = 1.62; player.pitch = 0; });
+    speak('おはようございます', 'narr');
+    if (goalStep === 7) setTimeout(() => goalReach(8), 2800);   // 329: today's first mission
+    toast(`<b>おはようございます！</b> · ${lang === 'en' ? 'ohayō gozaimasu · Good morning!' : '早上好！'}`, 3000);
+  }, 2600);
 }
 //@src 3695-footsteps.js
 // ---------------------------------------------------------------- 足音 footsteps
@@ -10348,6 +10417,8 @@ function playStepClip(ac, running, indoor) {
 // (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
 //   Skipped with ?title=0, ?cam=..., ?bench, or ?ui=0. Hooks: 370-loop.js calls titleTick() and skips updateTrain();
 //   3275 (passport) and 3295 (tour) wait while body.title is on.
+// the day つづける would take you back to (3693's save), else day 1
+function titleDay() { const s = saveHas() && saveRead(); return (s && s.day) || 1; }
 const TITLE = {
   on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
   go: false, goT: 0,             // START pressed: the train is braking into the station
@@ -10392,7 +10463,7 @@ body:not(.title) #title{display:none}
 #title.arrived .tt-vig,#title.arrived .tt-leak,#title.arrived .tt-grain,#title.arrived .tt-tag{display:none}`;   /* off in the black, so nothing changes when the doors open */
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'title';
-  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY 1</div>';
+  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY ' + titleDay() + '</div>';
   document.body.appendChild(el);
   return el;
 })();
@@ -10424,7 +10495,7 @@ const TT = {
     x += titleText(g, '普通', x, by + 46, 34, '#4FD86A', 900) + 20; titleText(g, 'みなと ゆき', x, by + 46, 34, '#FFC93C', 900);
     titleText(g, '迷子の旅人', 60, 380, 270, '#1D2B4A', 900, 'left', 9, 6);
     titleText(g, '[ Lost Traveler ]', 74, 500, 84, '#1D2B4A', 700, 'left', 4);
-    titleText(g, 'DAY 1 · v0.1', 1500, 574, 36, '#1D2B4A', 900, 'left', 2, 2);
+    titleText(g, `DAY ${titleDay()} · v0.1`, 1500, 574, 36, '#1D2B4A', 900, 'left', 2, 2);
     // little paper scraps stuck on the glass
     g.fillStyle = '#1D2B4A'; g.save(); g.translate(1930, 120); g.rotate(.5); g.fillRect(-14, -40, 28, 80); g.restore();
     g.save(); g.translate(1450, 560); g.rotate(-.3); g.fillRect(-10, -18, 20, 36); g.restore();

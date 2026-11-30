@@ -7,6 +7,8 @@
 // (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
 //   Skipped with ?title=0, ?cam=..., ?bench, or ?ui=0. Hooks: 370-loop.js calls titleTick() and skips updateTrain();
 //   3275 (passport) and 3295 (tour) wait while body.title is on.
+// the day つづける would take you back to (3693's save), else day 1
+function titleDay() { const s = saveHas() && saveRead(); return (s && s.day) || 1; }
 const TITLE = {
   on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
   go: false, goT: 0,             // START pressed: the train is braking into the station
@@ -51,7 +53,7 @@ body:not(.title) #title{display:none}
 #title.arrived .tt-vig,#title.arrived .tt-leak,#title.arrived .tt-grain,#title.arrived .tt-tag{display:none}`;   /* off in the black, so nothing changes when the doors open */
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'title';
-  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY 1</div>';
+  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY ' + titleDay() + '</div>';
   document.body.appendChild(el);
   return el;
 })();
@@ -83,7 +85,7 @@ const TT = {
     x += titleText(g, '普通', x, by + 46, 34, '#4FD86A', 900) + 20; titleText(g, 'みなと ゆき', x, by + 46, 34, '#FFC93C', 900);
     titleText(g, '迷子の旅人', 60, 380, 270, '#1D2B4A', 900, 'left', 9, 6);
     titleText(g, '[ Lost Traveler ]', 74, 500, 84, '#1D2B4A', 700, 'left', 4);
-    titleText(g, 'DAY 1 · v0.1', 1500, 574, 36, '#1D2B4A', 900, 'left', 2, 2);
+    titleText(g, `DAY ${titleDay()} · v0.1`, 1500, 574, 36, '#1D2B4A', 900, 'left', 2, 2);
     // little paper scraps stuck on the glass
     g.fillStyle = '#1D2B4A'; g.save(); g.translate(1930, 120); g.rotate(.5); g.fillRect(-14, -40, 28, 80); g.restore();
     g.save(); g.translate(1450, 560); g.rotate(-.3); g.fillRect(-10, -18, 20, 36); g.restore();

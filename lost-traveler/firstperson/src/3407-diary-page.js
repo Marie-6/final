@@ -174,7 +174,7 @@ function diaryEndDay() {
   night.querySelector('.dnt').textContent = lang === 'en' ? 'Oyasuminasai · Good night' : 'Oyasuminasai · 晚安';
   night.classList.add('on');
   speak('おやすみなさい', 'narr');
-  setTimeout(() => { diaryOpen(); dyView = DY_HIST.length - 1; diaryPaint(); night.classList.remove('on'); }, 2600);
+  setTimeout(() => newDayMorning(night), 2600);   // 3694: wake up in bed the next morning, 「N日目」
 }
 nbkEl.addEventListener('click', e => {
   const t = e.target.closest('.tab, .chip, button.dln, .dprev, .dnext, .dsleep');
