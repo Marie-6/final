@@ -168,6 +168,8 @@ function buildStreet() {
   // railroad crossing at z = -132
   const xing = group(0, 0, -132);
   buildRailwayLine();   // 256-build-railway-line.js: tracks, wires, fences, lanes and houses along the line
+  buildSea();          // 258-build-sea.js: the bay south-west of town, seawall, breakwaters, boats
+  buildCountryside();  // 2586-build-countryside.js: the line west of town, five scenes, the tunnel, Mount Fuji
   const plank = mesh(new THREE.PlaneGeometry(12, 5.4), std('#5A5D66'), 0, .013, 0, xing, false); plank.rotation.x = -Math.PI / 2;
   const stripe = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#F2C230' : '#1E1E22'; c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + 16, 0); c.lineTo(i * 16 + 4, h); c.lineTo(i * 16 - 12, h); c.fill(); } });
   for (const s of [-1, 1]) {

@@ -78,6 +78,7 @@ function frame() {
   sky.material.uniforms.time.value = t;
   updateLife(dt);
   updatePeople3d(dt);
+  updateSea(t);                                  // waves, glints, bobbing boats (258)
   if (train && !TITLE.on) updateTrain(dt);
   const on = Math.sin(t * 6) > 0;
   for (const m of blinkers) m.emissiveIntensity = (on ? 1 : .15) * (TIMES[current].night ? 2.2 : 1.2);

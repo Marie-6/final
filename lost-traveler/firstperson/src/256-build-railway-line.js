@@ -53,6 +53,7 @@ function buildRailwayLine() {
   for (const s of [-1, 1]) for (const zs of [-1, 1]) {
     for (let x = 66; x < RAIL_X - 8;) {
       const len = range(7, 12), d = range(7, 9), h = range(5.5, 9), xc = s * (x + len / 2), front = Z + zs * 9, zc = front + zs * d / 2;
+      if (s < 0 && x > 150) { x += len + range(.6, 2.8); continue; }   // none out west: the view from the viaduct to the bay stays open (258)
       mesh(new THREE.BoxGeometry(len, h, d), pick(houseMats), xc, h / 2, zc, scene, false);
       box(len + .4, .22, d + .4, pick(roof), xc, h + .1, zc, scene, false);
       for (let i = 0, n = 1 + Math.floor(rand() * 3); i < n; i++) box(.8, .6, .32, ac, xc + range(-len / 3, len / 3), range(.4, h - 1.2), front - zs * .16, scene, false);

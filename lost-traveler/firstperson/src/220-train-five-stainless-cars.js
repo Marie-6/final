@@ -138,8 +138,6 @@ function trainCar(T) {
   // ends: stainless outside, cream inside, a gangway door with a window
   for (const e of [-1, 1]) {
     add(.08, Y1 - Y0, 2 * hw, [e > 0 ? stain : cream, e > 0 ? cream : stain, stain, stain, stain, stain], e * 9.71, (Y0 + Y1) / 2, 0);
-    add(.02, 1.9, .8, std('#A9B0B8'), e * 9.66, F + .95, 0);
-    add(.025, .7, .5, std('#2A3038', { roughness: .1 }), e * 9.655, F + 1.4, 0);
   }
   for (const s of [-1, 1]) {
     const zw = s * (hw - .03);
@@ -176,7 +174,10 @@ function trainCar(T) {
     for (let x = -9.2; x <= 9.21; x += .32) { const m = Math.abs(x) > 7.8 ? strapP : strapM; add(.024, .24, .012, m, x, 11.29, s * .95); mesh(T.handleGeo, m, x, 11.1, s * .95, c, false); }
   }
   // ads hanging down the middle (中吊り)
-  for (const x of [-4.8, 0, 4.8, -8.7, 8.7]) { const ad = mesh(new THREE.PlaneGeometry(.75, .44), pick(T.adsD), x, 11.3, 0, c, false); ad.rotation.y = Math.PI / 2; add(.02, .1, .3, chrome, x, 11.57, 0); }
+  for (const x of [-4.8, 0, 4.8]) {     // (none near the ends: they'd hide the route map over the end door, 222) two single-sided faces back to back, so the text reads the right way from both ends
+    const m = pick(T.ads); for (const k of [1, -1]) mesh(new THREE.PlaneGeometry(.75, .44), m, x + k * .002, 11.3, 0, c, false).rotation.y = k * Math.PI / 2;
+    add(.02, .1, .3, chrome, x, 11.57, 0);
+  }
   trainInteriorDetails(c);     // panels, grab bars, heater panels, racks, frames, ceiling (222)
   return { c, seatsAt };
 }
@@ -203,7 +204,7 @@ function buildTrain() {
   mergeInto(tpl);
   const g = group(TRAIN.x, 0, VIA.z);
   for (let i = 0; i < 5; i++) {
-    const car = tpl.clone(); car.position.x = -i * 20; g.add(car);
+    const car = tpl.clone(); car.position.x = -i * 20; g.add(car); trainCarNumber(car, i);   // 号車 plates (222)
     car.traverse(o => { if (o.userData.leaf) TRAIN.leaves.push({ g: o, home: o.position.x, dir: o.userData.leaf }); if (o.isMesh && o.userData.info) tappables.push(o); });
     // the seats, where they are when the train waits at the platform
     for (const s of seatsAt) seats.push({ x: TRAIN.stop - i * 20 + s.x, z: VIA.z + s.z, ry: s.ry, yaw: s.ry + Math.PI, eye: 1.12, y: STA.PL, when: () => TRAIN.state === 'dwell' });
