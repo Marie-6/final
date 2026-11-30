@@ -20,7 +20,7 @@ const TANAKA_DAY1 = {
     { id: 'thanks', jp: 'ふふ。ここは「はじめまして」ですね。', ro: 'Fufu. Koko wa "hajimemashite" desu ne.', en: 'Heh. Here you\'d say "hajimemashite".', zh: '呵呵。这里应该说"初次见面"哦。', face: 'smile', next: 'ask' },
     { id: 'good', jp: '%NAME%さんですね。よろしく おねがいします！', ro: '%RO%-san desu ne. Yoroshiku onegaishimasu!', en: "%RO%-san, right? Nice to meet you too!", zh: '是%RO%同学吧。请多关照！', face: 'smile', act: 'bow' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
-    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 1 },
+    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 2 },
     { id: 'again', by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],

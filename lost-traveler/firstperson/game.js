@@ -6325,12 +6325,15 @@ uiSetApply();
 //@src 329-goal-sign.js
 // ---------------------------------------------------------------- goal tracker: a 駅名標 (station-name sign), top left
 // Day 1 is a train line: previous stop ← current goal → next stop. The sign says what to do and where:
-//   - the place as a big name with an icon badge (bell 受付, school 教室, cup カフェ) and progress dots (● ● ○)
+//   - the place as a big name with an icon badge (person 駅員さん, bell 受付, school 教室, cup カフェ) and progress dots (● ● ○ ○)
 //   - an amber arrow + distance that turn with you, and a short hint ("across the street from the school")
 //   - a small pin floating over the place in the world while it is in front of you
 // Hidden during conversations, in class and in settings.
 //   goalReach(n)  moves the sign to step n (it never goes back). Hooks: a script line with goal: n (365), 362 after class.
 const GOAL_STEPS = [
+  { name: [['駅員', 'えきいん'], ['さん', '']], icon: 'person', ro: 'Ekiin-san', en: 'Ask the way to the school', zh: '问去学校的路',
+    hint: { en: 'The station office window (窓口), by the ticket gates', zh: '车站的窗口，在检票口旁边' },
+    prev: [['電車', 'でんしゃ']], next: [['受付', 'うけつけ']], at: () => ({ x: 8.6, z: -87.6, y: .15 }) },   // the 窓口 (3686, 3687)
   { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Greet the teacher', zh: '跟老师打招呼',
     hint: { en: 'Inside the school, on the left of the street', zh: '在街道左边的学校里' },
     prev: [['みなと', ''], ['駅', 'えき']], next: [['教室', 'きょうしつ']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
@@ -6385,7 +6388,7 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i></span></div>`
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>`
     + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
     + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
@@ -6415,7 +6418,7 @@ function goalReach(n) {
   if (n <= goalStep || !GOAL_STEPS[n]) return;
   goalStep = n; goalPaint();
   goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved');
-  if (n === 1) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
+  if (n === 2) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
 }
 // where to go: turn the arrow toward the place, show how far, and float a pin over it when it's in front of you
 const goalV = new THREE.Vector3();
@@ -6468,8 +6471,8 @@ const TOUR_STEPS = [
   { at: '#hud .gear', title: '<ruby>設定<rt>せってい</rt></ruby>', en: { h: 'Settings', p: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day. <kbd>Esc</kbd> opens it too.' },
     zh: { h: '设置', p: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。按 <kbd>Esc</kbd> 也能打开。' },
     touch: { en: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day.', zh: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。' } },
-  { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'Start with the first mission: follow the arrow to the school.' },
-    zh: { h: '准备好了', p: '从第一个任务开始吧：跟着箭头去学校。' }, last: true },
+  { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'First mission: you don\'t know where the school is. Follow the arrow to the station office window (窓口) and ask the staff.' },
+    zh: { h: '准备好了', p: '第一个任务：你不知道学校在哪里。跟着箭头去车站的窗口，问问工作人员。' }, last: true },
 ];
 let tourI = -1;
 const tourEl = (() => {
@@ -7051,7 +7054,7 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200), goalReach(2);   // 329-goal-sign.js: next stop, the café
+  if (done) toast(lessonT('after'), 3200), goalReach(3);   // 329-goal-sign.js: next stop, the café
 }
 function lessonRender() {
   const c = LESSON1[lessonStep];
@@ -7643,7 +7646,7 @@ const TANAKA_DAY1 = {
     { id: 'thanks', jp: 'ふふ。ここは「はじめまして」ですね。', ro: 'Fufu. Koko wa "hajimemashite" desu ne.', en: 'Heh. Here you\'d say "hajimemashite".', zh: '呵呵。这里应该说"初次见面"哦。', face: 'smile', next: 'ask' },
     { id: 'good', jp: '%NAME%さんですね。よろしく おねがいします！', ro: '%RO%-san desu ne. Yoroshiku onegaishimasu!', en: "%RO%-san, right? Nice to meet you too!", zh: '是%RO%同学吧。请多关照！', face: 'smile', act: 'bow' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
-    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 1 },
+    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 2 },
     { id: 'again', by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
@@ -7722,7 +7725,7 @@ const BARISTA_DAY1 = {
     { jp: 'ちょうど いただきます。{少々|しょうしょう} お{待|ま}ちください。', ro: 'Chōdo itadakimasu. Shōshō omachi kudasai.', en: 'Exact change, thank you. One moment, please.', zh: '正好，收您钱了。请稍等。', act: 'nod' },
     { by: 'narr', jp: '……', ro: '', en: '(She makes your coffee.)', zh: '（她在给你做咖啡。）', brew: true, wait: true },
     { jp: 'お{待|ま}たせしました。どうぞ！', ro: 'Omatase shimashita. Dōzo!', en: 'Sorry to keep you waiting. Here you go!', zh: '让您久等了。请慢用！', face: 'smile', act: 'offer', give: true },
-    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 3 },
+    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 4 },
     { id: 'again', jp: 'あ、いらっしゃいませ！ また {来|き}て くれましたね。', ro: 'A, irasshaimase! Mata kite kuremashita ne.', en: 'Oh, welcome! You came back.', zh: '啊，欢迎光临！你又来了呢。', face: 'smile', act: 'nod', next: 'order' },
   ],
 };
@@ -7823,7 +7826,7 @@ const EKIIN = {
       ] },
     { id: 'when', jp: '{電車|でんしゃ}は {12分|じゅうにふん}ごとに {来|き}ますよ。{時刻表|じこくひょう}は こちらです。', ro: 'Densha wa jūni-fun goto ni kimasu yo. Jikokuhyō wa kochira desu.', en: 'A train comes every 12 minutes. The timetable is right here.', zh: '电车每12分钟一班。时刻表在这边。', act: 'point', next: 'more' },
     { id: 'ticket', jp: 'あちらの {券売機|けんばいき}で {買|か}えます。', ro: 'Achira no kenbaiki de kaemasu.', en: 'You can buy one at the ticket machines over there.', zh: '可以在那边的售票机买。', act: 'point', next: 'more' },
-    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true },
+    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true, goal: 1 },   // 329: next stop, the school's 受付
     { id: 'again', jp: 'あ、また いらっしゃいましたね。', ro: 'A, mata irasshaimashita ne.', en: 'Oh, you came back.', zh: '啊，您又来了。', face: 'smile', act: 'nod', next: 'ask' },
   ],
 };
@@ -8357,8 +8360,8 @@ const TITLE = {
   on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
   go: false, goT: 0,             // START pressed: the train is braking into the station
   v: 16, x0: -1228, x1: -273, start: -800,   // cruise speed (m/s) and the loop: your car rides x -1305 (just out of the 岬トンネル, the whole car clear of the hill) to -350 (under the road bridge), 2586
-  turnS: 3.5,                    // how long the turn to the window takes, once the train has stopped
-  dark: 1.4, jumpTo: 70, vIn: 12, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~11 s)
+  turnS: 2,                      // how long the turn to the window takes, once the train has stopped
+  dark: 1.4, jumpTo: 60, vIn: 20, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~6 s)
   vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
   fogFar: 640, fogNear: 150,     // clearer air while the title is up (the sea and sky stay blue); eases back to normal as the train brakes
   brake: 120,                    // braking distance (m), so the stop takes about 12 s
@@ -8606,7 +8609,7 @@ function titleTick(dt, t) {
   player.pos.set(camX, 0, s.z); player.fy = STA.PL + dy; frame.fy = player.fy;
   // after START, you slowly turn to look out of the window opposite (where the みなと sign will stop)
   if (TITLE.arrived && T.x >= T.stop && TITLE.stopT === undefined) TITLE.stopT = TITLE.goT;
-  const look = TITLE.stopT !== undefined ? THREE.MathUtils.smootherstep(TITLE.goT - TITLE.stopT, .4, .4 + TITLE.turnS) : 0;   // still until stopped, then a slow turn to the window
+  const look = TITLE.stopT !== undefined ? THREE.MathUtils.smootherstep(TITLE.goT - TITLE.stopT, .15, .15 + TITLE.turnS) : 0;   // still until stopped, then a slow turn to the window
   player.yaw = TITLE.yaw + (TITLE.arriveYaw - TITLE.yaw) * look + Math.sin(t * .7) * .008 * sway;
   player.pitch = TITLE.pitch * (1 - look) + .02 * look + Math.sin(t * 1.9) * .003 * sway;
   eyeY = TITLE.eye + (Math.sin(t * 8.3) * .004 + Math.sin(t * 3.1) * .005) * sway;
@@ -8634,24 +8637,32 @@ function titleEnd() {
 // While body.intro is on, 3275's and 3295's own first-visit openers stay quiet so nothing opens twice.
 // Without the title screen (?title=0, ?cam, ?bench) those first-visit openers work as before.
 const INTRO = { wait: 1200 };   // ms after the doors open before the passport comes up
-// the UI stays hidden from the train stopping until the passport is up (no flash of the mission card in between)
+// the UI stays hidden from the train stopping until the tour starts: no flash of the mission card before the passport
+// or between the passport and the note
 { const st = document.createElement('style');
-  st.textContent = 'body.intro-wait > :not(canvas):not(#passport):not(#toast):not(#loading):not(style):not(script){visibility:hidden}';
+  st.textContent = 'body.intro-wait > :not(canvas):not(#passport):not(#schoolNote):not(#toast):not(#loading):not(style):not(script){visibility:hidden}';
   document.head.appendChild(st); }
+// call fn the moment el loses its 'on' class (no polling gap)
+function introWhenClosed(el, fn) {
+  const ob = new MutationObserver(() => { if (!el.classList.contains('on')) { ob.disconnect(); fn(); } });
+  ob.observe(el, { attributes: true, attributeFilter: ['class'] });
+}
 function introStart() {
   document.body.classList.add('intro', 'intro-wait');
-  let introNoted = false;
-  const tourStep = () => {
-    if (passportEl.classList.contains('on')) return setTimeout(tourStep, 300);
-    if (!introNoted) { introNoted = true; setTimeout(noteOpen, 250); return setTimeout(tourStep, 600); }   // the school's note (3698)
-    if (noteEl.classList.contains('on')) return setTimeout(tourStep, 300);
-    setTimeout(() => {
-      tourOpen();
-      const done = () => tourI >= 0 ? setTimeout(done, 300) : document.body.classList.remove('intro');
-      done();
-    }, 400);
-  };
-  setTimeout(() => { passportOpen(); document.body.classList.remove('intro-wait'); setTimeout(tourStep, 300); }, INTRO.wait);
+  setTimeout(() => {
+    passportOpen();
+    introWhenClosed(passportEl, () => {          // passport stamped and closed → the note slips out right away (3698)
+      noteOpen();
+      introWhenClosed(noteEl, () => {            // note put away → the UI comes back and the tour starts
+        document.body.classList.remove('intro-wait');
+        setTimeout(() => {
+          tourOpen();
+          const done = () => tourI >= 0 ? setTimeout(done, 300) : document.body.classList.remove('intro');
+          done();
+        }, 300);
+      });
+    });
+  }, INTRO.wait);
 }
 //@src 3698-school-note.js
 // ---------------------------------------------------------------- the school's note (Day 1, scene 1 in design/06-day-01.md)

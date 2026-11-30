@@ -23,8 +23,8 @@ const TOUR_STEPS = [
   { at: '#hud .gear', title: '<ruby>設定<rt>せってい</rt></ruby>', en: { h: 'Settings', p: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day. <kbd>Esc</kbd> opens it too.' },
     zh: { h: '设置', p: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。按 <kbd>Esc</kbd> 也能打开。' },
     touch: { en: 'Turn furigana, romaji and translations on or off, switch EN / 中文, answer with your mic, slow the voice down, or change your name and the time of day.', zh: '可以开关假名注音、罗马字和翻译，切换 EN / 中文，用麦克风回答，放慢语速，也能改名字和时间。' } },
-  { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'Start with the first mission: follow the arrow to the school.' },
-    zh: { h: '准备好了', p: '从第一个任务开始吧：跟着箭头去学校。' }, last: true },
+  { at: null, title: 'いってらっしゃい！', en: { h: 'You\'re ready', p: 'First mission: you don\'t know where the school is. Follow the arrow to the station office window (窓口) and ask the staff.' },
+    zh: { h: '准备好了', p: '第一个任务：你不知道学校在哪里。跟着箭头去车站的窗口，问问工作人员。' }, last: true },
 ];
 let tourI = -1;
 const tourEl = (() => {

@@ -39,7 +39,7 @@ const EKIIN = {
       ] },
     { id: 'when', jp: '{電車|でんしゃ}は {12分|じゅうにふん}ごとに {来|き}ますよ。{時刻表|じこくひょう}は こちらです。', ro: 'Densha wa jūni-fun goto ni kimasu yo. Jikokuhyō wa kochira desu.', en: 'A train comes every 12 minutes. The timetable is right here.', zh: '电车每12分钟一班。时刻表在这边。', act: 'point', next: 'more' },
     { id: 'ticket', jp: 'あちらの {券売機|けんばいき}で {買|か}えます。', ro: 'Achira no kenbaiki de kaemasu.', en: 'You can buy one at the ticket machines over there.', zh: '可以在那边的售票机买。', act: 'point', next: 'more' },
-    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true },
+    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true, goal: 1 },   // 329: next stop, the school's 受付
     { id: 'again', jp: 'あ、また いらっしゃいましたね。', ro: 'A, mata irasshaimashita ne.', en: 'Oh, you came back.', zh: '啊，您又来了。', face: 'smile', act: 'nod', next: 'ask' },
   ],
 };

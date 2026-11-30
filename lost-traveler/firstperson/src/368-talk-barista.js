@@ -34,7 +34,7 @@ const BARISTA_DAY1 = {
     { jp: 'ちょうど いただきます。{少々|しょうしょう} お{待|ま}ちください。', ro: 'Chōdo itadakimasu. Shōshō omachi kudasai.', en: 'Exact change, thank you. One moment, please.', zh: '正好，收您钱了。请稍等。', act: 'nod' },
     { by: 'narr', jp: '……', ro: '', en: '(She makes your coffee.)', zh: '（她在给你做咖啡。）', brew: true, wait: true },
     { jp: 'お{待|ま}たせしました。どうぞ！', ro: 'Omatase shimashita. Dōzo!', en: 'Sorry to keep you waiting. Here you go!', zh: '让您久等了。请慢用！', face: 'smile', act: 'offer', give: true },
-    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 3 },
+    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 4 },
     { id: 'again', jp: 'あ、いらっしゃいませ！ また {来|き}て くれましたね。', ro: 'A, irasshaimase! Mata kite kuremashita ne.', en: 'Oh, welcome! You came back.', zh: '啊，欢迎光临！你又来了呢。', face: 'smile', act: 'nod', next: 'order' },
   ],
 };

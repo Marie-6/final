@@ -1,11 +1,14 @@
 // ---------------------------------------------------------------- goal tracker: a 駅名標 (station-name sign), top left
 // Day 1 is a train line: previous stop ← current goal → next stop. The sign says what to do and where:
-//   - the place as a big name with an icon badge (bell 受付, school 教室, cup カフェ) and progress dots (● ● ○)
+//   - the place as a big name with an icon badge (person 駅員さん, bell 受付, school 教室, cup カフェ) and progress dots (● ● ○ ○)
 //   - an amber arrow + distance that turn with you, and a short hint ("across the street from the school")
 //   - a small pin floating over the place in the world while it is in front of you
 // Hidden during conversations, in class and in settings.
 //   goalReach(n)  moves the sign to step n (it never goes back). Hooks: a script line with goal: n (365), 362 after class.
 const GOAL_STEPS = [
+  { name: [['駅員', 'えきいん'], ['さん', '']], icon: 'person', ro: 'Ekiin-san', en: 'Ask the way to the school', zh: '问去学校的路',
+    hint: { en: 'The station office window (窓口), by the ticket gates', zh: '车站的窗口，在检票口旁边' },
+    prev: [['電車', 'でんしゃ']], next: [['受付', 'うけつけ']], at: () => ({ x: 8.6, z: -87.6, y: .15 }) },   // the 窓口 (3686, 3687)
   { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Greet the teacher', zh: '跟老师打招呼',
     hint: { en: 'Inside the school, on the left of the street', zh: '在街道左边的学校里' },
     prev: [['みなと', ''], ['駅', 'えき']], next: [['教室', 'きょうしつ']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
@@ -60,7 +63,7 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i></span></div>`
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>`
     + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
     + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
@@ -90,7 +93,7 @@ function goalReach(n) {
   if (n <= goalStep || !GOAL_STEPS[n]) return;
   goalStep = n; goalPaint();
   goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved');
-  if (n === 1) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
+  if (n === 2) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
 }
 // where to go: turn the arrow toward the place, show how far, and float a pin over it when it's in front of you
 const goalV = new THREE.Vector3();

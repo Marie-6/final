@@ -11,8 +11,8 @@ const TITLE = {
   on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
   go: false, goT: 0,             // START pressed: the train is braking into the station
   v: 16, x0: -1228, x1: -273, start: -800,   // cruise speed (m/s) and the loop: your car rides x -1305 (just out of the 岬トンネル, the whole car clear of the hill) to -350 (under the road bridge), 2586
-  turnS: 3.5,                    // how long the turn to the window takes, once the train has stopped
-  dark: 1.4, jumpTo: 70, vIn: 12, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~11 s)
+  turnS: 2,                      // how long the turn to the window takes, once the train has stopped
+  dark: 1.4, jumpTo: 60, vIn: 20, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~6 s)
   vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
   fogFar: 640, fogNear: 150,     // clearer air while the title is up (the sea and sky stay blue); eases back to normal as the train brakes
   brake: 120,                    // braking distance (m), so the stop takes about 12 s
@@ -260,7 +260,7 @@ function titleTick(dt, t) {
   player.pos.set(camX, 0, s.z); player.fy = STA.PL + dy; frame.fy = player.fy;
   // after START, you slowly turn to look out of the window opposite (where the みなと sign will stop)
   if (TITLE.arrived && T.x >= T.stop && TITLE.stopT === undefined) TITLE.stopT = TITLE.goT;
-  const look = TITLE.stopT !== undefined ? THREE.MathUtils.smootherstep(TITLE.goT - TITLE.stopT, .4, .4 + TITLE.turnS) : 0;   // still until stopped, then a slow turn to the window
+  const look = TITLE.stopT !== undefined ? THREE.MathUtils.smootherstep(TITLE.goT - TITLE.stopT, .15, .15 + TITLE.turnS) : 0;   // still until stopped, then a slow turn to the window
   player.yaw = TITLE.yaw + (TITLE.arriveYaw - TITLE.yaw) * look + Math.sin(t * .7) * .008 * sway;
   player.pitch = TITLE.pitch * (1 - look) + .02 * look + Math.sin(t * 1.9) * .003 * sway;
   eyeY = TITLE.eye + (Math.sin(t * 8.3) * .004 + Math.sin(t * 3.1) * .005) * sway;
