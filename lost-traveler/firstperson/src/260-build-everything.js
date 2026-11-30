@@ -167,13 +167,8 @@ function buildStreet() {
 
   // railroad crossing at z = -132
   const xing = group(0, 0, -132);
-  const tieMat = std('#6B5B4E'), railMat = metal('#8E949C');
-  for (const tz of [-1.6, 1.6]) {
-    for (let x = -300; x < 300; x += .7) box(.25, .12, 2.2, tieMat, x, .02, tz, xing, false);
-    for (const rz of [-.72, .72]) box(600, .16, .08, railMat, 0, .1, tz + rz, xing, false);
-  }
+  buildRailwayLine();   // 256-build-railway-line.js: tracks, wires, fences, lanes and houses along the line
   const plank = mesh(new THREE.PlaneGeometry(12, 5.4), std('#5A5D66'), 0, .013, 0, xing, false); plank.rotation.x = -Math.PI / 2;
-  const gravel = mesh(new THREE.PlaneGeometry(600, 6), std('#9A958C'), 0, -.01, 0, xing, false); gravel.rotation.x = -Math.PI / 2;
   const stripe = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#F2C230' : '#1E1E22'; c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + 16, 0); c.lineTo(i * 16 + 4, h); c.lineTo(i * 16 - 12, h); c.fill(); } });
   for (const s of [-1, 1]) {
     const pz = s * 3.6, px = s * 4.6;

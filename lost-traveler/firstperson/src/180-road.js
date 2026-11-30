@@ -41,6 +41,6 @@ function ground() {
     const gm = mesh(new THREE.PlaneGeometry(.45, len), std('#ffffff', { map: gutter }), s * (ROAD - .22), .006, zc, scene, false); gm.rotation.x = -Math.PI / 2;
     const guide = mesh(new THREE.PlaneGeometry(.3, len), std('#E9BE2E'), s * 4.55, .153, zc, scene, false); guide.rotation.x = -Math.PI / 2;
   }
-  const base = mesh(new THREE.PlaneGeometry(1200, 1200), std('#8E918C'), 0, -.03, -100, scene, false); base.rotation.x = -Math.PI / 2;
+  const base = mesh(new THREE.PlaneGeometry(1200, 1200), cityGroundMat(), 0, -.03, -100, scene, false); base.rotation.x = -Math.PI / 2;
 }
 

@@ -298,7 +298,6 @@ function signTex(o) {
       chars.forEach((ch, i) => g.fillText(ch, W / 2, Hh * .06 + step * (i + .5)));
     } else {
       const lines = o.lines || [{ t: o.text, size: .6 }];
-      const gap = o.gap ?? .4;
       let tx = W / 2, maxW = W * .9;
       if (o.logo) {
         const r = Hh * .34, cx = Hh * .55;
@@ -306,16 +305,27 @@ function signTex(o) {
         g.fillStyle = o.logo.fg; g.font = `900 ${r * 1.3}px "Zen Maru Gothic"`; g.fillText(o.logo.t, cx, Hh * .46);
         tx = (W + Hh * 1.05) / 2; maxW = W - Hh * 1.3;
       }
-      let y = Hh * (o.top ?? .5) - (lines.length - 1) * Hh * gap / 2;
-      for (const L of lines) {
-        let size = Hh * L.size;
-        const f = () => `${L.weight || 900} ${size}px ${L.font || font}`;
-        g.font = f();
-        const tw = g.measureText(L.t).width;
-        if (tw > maxW) { size *= maxW / tw; g.font = f(); }
-        g.fillStyle = L.color || o.fg; g.fillText(L.t, tx, y);
-        y += Hh * gap;
-      }
+      // the lines are centered as a block in the free area (above the stripe / sub text), using the real glyph heights;
+      // if the block doesn't fit with a margin it shrinks. (o.top and o.gap are no longer used.)
+      const rows = lines.map(L => ({ L, size: Hh * L.size }));
+      const setF = r => { g.font = `${r.L.weight || 900} ${r.size}px ${r.L.font || font}`; };
+      const measure = () => rows.forEach(r => {
+        setF(r); let m = g.measureText(r.L.t);
+        if (m.width > maxW) { r.size *= maxW / m.width; setF(r); m = g.measureText(r.L.t); }
+        r.a = m.actualBoundingBoxAscent; r.d = m.actualBoundingBoxDescent;
+      });
+      const space = i => Math.max(rows[i - 1].size, rows[i].size) * .3;
+      const total = () => rows.reduce((s, r, i) => s + r.a + r.d + (i ? space(i) : 0), 0);
+      const bottom = Hh * (o.stripe ? .84 : o.sub ? .8 : 1), room = bottom - Hh * .16;
+      g.textBaseline = 'alphabetic';   // glyph heights are measured from the baseline they're drawn on
+      measure();
+      if (total() > room) { const k = room / total(); rows.forEach(r => r.size *= k); measure(); }
+      let y = (bottom - total()) / 2;
+      rows.forEach((r, i) => {
+        if (i) y += space(i);
+        setF(r); g.fillStyle = r.L.color || o.fg; g.fillText(r.L.t, tx, y + r.a);
+        y += r.a + r.d;
+      });
     }
     // a little weathering: darker edges, dust and rain marks, so signs belong to the street
     const ev = g.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * .3, W / 2, Hh / 2, Math.max(W, Hh) * .75);
@@ -3066,7 +3076,7 @@ function ground() {
     const gm = mesh(new THREE.PlaneGeometry(.45, len), std('#ffffff', { map: gutter }), s * (ROAD - .22), .006, zc, scene, false); gm.rotation.x = -Math.PI / 2;
     const guide = mesh(new THREE.PlaneGeometry(.3, len), std('#E9BE2E'), s * 4.55, .153, zc, scene, false); guide.rotation.x = -Math.PI / 2;
   }
-  const base = mesh(new THREE.PlaneGeometry(1200, 1200), std('#8E918C'), 0, -.03, -100, scene, false); base.rotation.x = -Math.PI / 2;
+  const base = mesh(new THREE.PlaneGeometry(1200, 1200), cityGroundMat(), 0, -.03, -100, scene, false); base.rotation.x = -Math.PI / 2;
 }
 
 //@src 190-station-and-train.js
@@ -3934,11 +3944,143 @@ function backCity() {
   // taller towers further out
   for (let i = 0; i < 150; i++) {
     const s = rand() < .5 ? -1 : 1, x = s * range(70, 175), z = range(-440, 170), h = range(18, 70), w = range(10, 20);
-    if (Math.abs(z - VIA.z) < w / 2 + 6 || Math.abs(z + 132) < w / 2 + 6) continue;
+    if (Math.abs(z - VIA.z) < w / 2 + 6 || Math.abs(z + 132) < w / 2 + 18) continue;   // the railway line and its lanes and houses (256)
     mesh(new THREE.BoxGeometry(w, h, w), matFor(h), x, h / 2, z, scene, false);
   }
 }
 
+//@src 255-railway-line-textures.js
+// ---------------------------------------------------------------- the ground-level railway line through the 踏切 (z = -132): textures
+// Used by 256-build-railway-line.js. cityGroundMat() is also the ground under the whole city (180-road.js).
+let _railMats = null;
+function railLineMats() {
+  if (_railMats) return _railMats;
+  // ballast: grey-brown crushed stone, a little rust near the middle where the rails are
+  const ballast = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#8C877E'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) {
+      const v = 95 + rand() * 90 | 0, r = 1 + rand() * 2.6;
+      g.fillStyle = `rgb(${v + 8},${v + 4},${v - 4})`; g.beginPath(); g.arc(rand() * w, rand() * h, r, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(30,25,20,.35)'; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); }
+    const rust = g.createLinearGradient(0, 0, 0, h);
+    rust.addColorStop(0, 'rgba(90,60,40,0)'); rust.addColorStop(.5, 'rgba(110,70,40,.22)'); rust.addColorStop(1, 'rgba(90,60,40,0)');
+    g.fillStyle = rust; g.fillRect(0, 0, w, h);
+  }, [1, 1]);
+  // green chain-link fence: a diamond mesh on a transparent canvas (1 m per tile)
+  const fence = canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#3F7A55'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(w, 0); g.lineTo(0, h); g.moveTo(w / 2, 0); g.lineTo(w, h / 2); g.lineTo(w / 2, h); g.lineTo(0, h / 2); g.closePath(); g.stroke();
+  }, [1, 1]);
+  // weeds along the fence: blades of grass and a few yellow flowers, transparent above them
+  const weeds = canvasTex(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) {
+      const x = rand() * w, ht = h * (.25 + rand() * .7), lean = (rand() - .5) * 14;
+      g.strokeStyle = pick(['#5E7F3A', '#6E8F45', '#7F9A4E', '#4E6B33', '#8E9A5A']); g.lineWidth = 1 + rand() * 1.4;
+      g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + lean * .3, h - ht * .6, x + lean, h - ht); g.stroke();
+    }
+    for (let i = 0; i < 14; i++) { g.fillStyle = pick(['#E9D34A', '#F2F0E6']); g.beginPath(); g.arc(rand() * w, h * (.2 + rand() * .4), 2.2, 0, 7); g.fill(); }
+  }, [1, 1]);
+  _railMats = {
+    ballast: () => { const t = ballast.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
+    sleeper: std('#A9A59B', { roughness: .92 }),
+    rail: metal('#8E949C'),
+    steel: metal('#9EA3A8'),
+    wire: std('#2E3136', { roughness: .6 }),
+    fence: len => { const t = fence.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len, 1.8);
+      return std('#ffffff', { map: t, transparent: true, alphaTest: .35, side: THREE.DoubleSide }); },
+    post: metal('#3F7A55'),
+    weeds: len => { const t = weeds.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 4, 1);
+      return std('#ffffff', { map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }); },
+    curb: std('#B9B6AE', { roughness: .95 }),
+  };
+  return _railMats;
+}
+// the ground under the city: concrete and asphalt lots in slightly different greys, joints, stains and a few weedy patches (30 m per tile)
+let _cityGround = null;
+function cityGroundMat() {
+  if (_cityGround) return _cityGround;
+  const t = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#8E918C'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {   // lots and patches
+      const x = rand() * w, y = rand() * h, pw = 40 + rand() * 160, ph = 40 + rand() * 160, v = rand();
+      g.fillStyle = v < .5 ? `rgba(70,72,78,${.12 + rand() * .2})` : v < .85 ? `rgba(200,198,190,${.1 + rand() * .15})` : `rgba(95,120,70,${.18 + rand() * .2})`;
+      g.fillRect(x, y, pw, ph); g.fillRect(x - w, y, pw, ph); g.fillRect(x, y - h, pw, ph);
+    }
+    g.strokeStyle = 'rgba(50,50,50,.1)'; g.lineWidth = 1.2;   // concrete joints
+    for (let k = 0; k <= w; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.moveTo(0, k); g.lineTo(w, k); g.stroke(); }
+    for (let i = 0; i < 40; i++) { const r = 6 + rand() * 26; const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, 'rgba(40,40,40,.18)'); gr.addColorStop(1, 'rgba(40,40,40,0)');
+      g.save(); g.translate(rand() * w, rand() * h); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); }
+    speckle(g, w, h, .06, 9000);
+  }, [40, 40]);
+  return _cityGround = std('#ffffff', { map: t, roughness: .95 });
+}
+//@src 256-build-railway-line.js
+// ---------------------------------------------------------------- the ground-level railway line through the 踏切 (z = -132)
+// Two tracks on a ballast bed with concrete sleepers, overhead wires on steel portals, green mesh fences with weeds
+// and 立入禁止 plates, a narrow lane on each side, and low houses backing onto it out past the back blocks.
+// The crossing itself (gates, lights, plank, 踏切 signs) is in 260-build-everything.js. Textures: 255-railway-line-textures.js.
+const RAIL_Z = -132, RAIL_X = 300;   // the line runs along x through the street, out to ±300
+function buildRailwayLine() {
+  const seed0 = seed;   // put the random sequence back at the end, so the rest of the town is laid out as before
+  const M = railLineMats(), Z = RAIL_Z;
+  const flat = (w, d, mat, x, y, z) => { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, scene, false); m.rotation.x = -Math.PI / 2; return m; };
+  // ballast bed and a low concrete edge, each side of the crossing plank (|x| < 6)
+  for (const s of [-1, 1]) {
+    const L = RAIL_X - 5.9, xc = s * (5.9 + L / 2), t = M.ballast(); t.repeat.set(L / 3, 7.4 / 3);
+    flat(L, 7.4, std('#ffffff', { map: t, roughness: 1 }), xc, .006, Z);
+    for (const dz of [-3.75, 3.75]) box(L, .12, .14, M.curb, xc, .06, Z + dz, scene, false);
+  }
+  // two tracks: concrete sleepers and rails
+  for (const tz of [-1.6, 1.6]) {
+    for (let x = -RAIL_X; x < RAIL_X; x += .62) box(.24, .1, 2.0, M.sleeper, x, .04, Z + tz, scene, false);
+    for (const rz of [-.72, .72]) box(RAIL_X * 2, .16, .08, M.rail, 0, .1, Z + tz + rz, scene, false);
+  }
+  // overhead wires: a steel portal every 30 m (none over the street), contact wire and messenger wire over each track
+  for (let k = 0, x = 16; x < RAIL_X - 6; x += 30, k++) for (const s of [-1, 1]) {
+    const px = s * x;
+    for (const dz of [-4.2, 4.2]) { cyl(.12, .14, 7.2, M.steel, px, 3.6, Z + dz, 8, scene, false); box(.5, .08, .5, M.curb, px, .04, Z + dz, scene, false); }
+    box(.18, .3, 8.8, M.steel, px, 7.05, Z, scene, false);
+    for (const tz of [-1.6, 1.6]) { box(.04, 1.0, .04, M.wire, px, 6.4, Z + tz, scene, false); box(.5, .05, .05, M.steel, px, 5.95, Z + tz, scene, false); }
+  }
+  for (const tz of [-1.6, 1.6]) { box(RAIL_X * 2, .025, .025, M.wire, 0, 5.4, Z + tz, scene, false); box(RAIL_X * 2, .02, .02, M.wire, 0, 6.15, Z + tz, scene, false); }
+  // fences with weeds at the foot, from behind the sidewalk out to the end of the line
+  for (const s of [-1, 1]) for (const zs of [-1, 1]) {
+    const x0 = 9.8, L = RAIL_X - x0, xc = s * (x0 + L / 2), fz = Z + zs * 4.75;
+    mesh(new THREE.PlaneGeometry(L, 1.8), M.fence(L), xc, .95, fz, scene, false);
+    box(L, .05, .05, M.post, xc, 1.85, fz, scene, false);
+    for (let x = x0; x <= RAIL_X; x += 2.5) cyl(.035, .035, 1.9, M.post, s * x, .95, fz, 6, scene, false);
+    const w = mesh(new THREE.PlaneGeometry(L, .55), M.weeds(L), xc, .27, fz - zs * .12, scene, false);
+    const w2 = mesh(new THREE.PlaneGeometry(L, .4), M.weeds(L * .7), xc, .2, fz + zs * .15, scene, false);
+    w.userData.noCollide = w2.userData.noCollide = true;
+    // 立入禁止 plates on the lane side, the first one close enough to read from the crossing
+    for (let x = 11.5; x < RAIL_X; x += x < 20 ? 55 : 60)
+      sign({ lines: [{ t: '立入禁止', size: .42 }, { t: 'KEEP OUT', size: .16, weight: 700 }], w: .9, h: .55, bg: '#FFFFFF', fg: '#C8372F', double: true, frame: false, day: .2, night: .3 },
+        s * x, 1.25, fz + zs * .05, zs > 0 ? 0 : Math.PI, { ruby: [['立入', 'たちいり'], ['禁止', 'きんし']], ro: 'tachiiri kinshi', en: 'No entry', zh: '禁止入内' });
+  }
+  // a narrow lane outside each fence, past the street's own buildings
+  for (const s of [-1, 1]) for (const zs of [-1, 1]) {
+    const x0 = 18, L = RAIL_X - x0, xc = s * (x0 + L / 2), lz = Z + zs * 6.95;
+    flat(L, 3.4, laneMat(L), xc, .008, lz);
+    flat(L, .1, std('#E8E6DE'), xc, .012, lz + zs * 1.5);
+  }
+  // low houses and small apartments backing onto the lane, out past the back blocks (which end near |x| = 64)
+  const walls = ['#E5DCCB', '#D9D4CC', '#E8E0D0', '#CDD5C8', '#E2C7B8', '#C9CED6'];
+  const houseMats = walls.map((wall, i) => { const f = facade(10, 7, { wall, style: i % 3 ? 'siding' : 'tile', floors: 2, cols: 3, groundH: 0, lit: .4, px: 16, balcony: i === 2 ? '#EEF0F2' : undefined }); return glowMat(f.map, f.night, 0, .9, { roughness: .9 }); });
+  const roof = [std('#5E6670'), std('#7A5A4C'), std('#8F918F')], ac = std('#E8E8E4'), pole = std('#B5B2AA');
+  for (const s of [-1, 1]) for (const zs of [-1, 1]) {
+    for (let x = 66; x < RAIL_X - 8;) {
+      const len = range(7, 12), d = range(7, 9), h = range(5.5, 9), xc = s * (x + len / 2), front = Z + zs * 9, zc = front + zs * d / 2;
+      mesh(new THREE.BoxGeometry(len, h, d), pick(houseMats), xc, h / 2, zc, scene, false);
+      box(len + .4, .22, d + .4, pick(roof), xc, h + .1, zc, scene, false);
+      for (let i = 0, n = 1 + Math.floor(rand() * 3); i < n; i++) box(.8, .6, .32, ac, xc + range(-len / 3, len / 3), range(.4, h - 1.2), front - zs * .16, scene, false);
+      if (rand() < .35) { const lx = xc + range(-len / 4, len / 4); box(2.2, .04, .04, pole, lx, Math.min(h - .6, 4.6), front - zs * .5, scene, false); }   // a laundry pole on the balcony side
+      x += len + range(.6, 2.8);
+    }
+  }
+  seed = seed0;
+}
 //@src 260-build-everything.js
 // ================================================================ build everything
 let train;
@@ -4109,13 +4251,8 @@ function buildStreet() {
 
   // railroad crossing at z = -132
   const xing = group(0, 0, -132);
-  const tieMat = std('#6B5B4E'), railMat = metal('#8E949C');
-  for (const tz of [-1.6, 1.6]) {
-    for (let x = -300; x < 300; x += .7) box(.25, .12, 2.2, tieMat, x, .02, tz, xing, false);
-    for (const rz of [-.72, .72]) box(600, .16, .08, railMat, 0, .1, tz + rz, xing, false);
-  }
+  buildRailwayLine();   // 256-build-railway-line.js: tracks, wires, fences, lanes and houses along the line
   const plank = mesh(new THREE.PlaneGeometry(12, 5.4), std('#5A5D66'), 0, .013, 0, xing, false); plank.rotation.x = -Math.PI / 2;
-  const gravel = mesh(new THREE.PlaneGeometry(600, 6), std('#9A958C'), 0, -.01, 0, xing, false); gravel.rotation.x = -Math.PI / 2;
   const stripe = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#F2C230' : '#1E1E22'; c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + 16, 0); c.lineTo(i * 16 + 4, h); c.lineTo(i * 16 - 12, h); c.fill(); } });
   for (const s of [-1, 1]) {
     const pz = s * 3.6, px = s * 4.6;
