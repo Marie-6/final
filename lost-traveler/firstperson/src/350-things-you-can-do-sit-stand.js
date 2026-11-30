@@ -64,5 +64,5 @@ function drink() {
     H.g.position.set(.2 - up * .2, -.2 + up * .12 - down * .3, -.45 + up * .18);
     H.g.rotation.x = up * .9 * (1 - down);
     if (H.w) H.w.scale.y = Math.max(.001, 1 - Math.max(0, (k - .25) / .5));
-  }, () => { camera.remove(H.g); holding = null; if (H.drink) toast(lang === 'en' ? 'ごちそうさま！ · gochisōsama · That hit the spot!' : 'ごちそうさま！ · 我喝完了，谢谢款待', 2000); });
+  }, () => { camera.remove(H.g); holding = null; if (H.say) toast(H.say, 2200); if (H.drink) toast(lang === 'en' ? 'ごちそうさま！ · gochisōsama · That hit the spot!' : 'ごちそうさま！ · 我喝完了，谢谢款待', 2000); });
 }

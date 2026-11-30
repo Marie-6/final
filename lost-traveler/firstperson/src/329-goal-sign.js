@@ -25,9 +25,10 @@ const GOAL_STEPS = [
   { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
     hint: { en: 'Toward the station. Read the signs: no arrow this time!', zh: '在车站那边。读一读招牌：这次没有箭头！' }, free: true,
     prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => null },
-  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Write your diary, then sleep', zh: '写日记，然后睡觉',
-    hint: { en: 'Fill in the blanks, then press おやすみなさい', zh: '填好空格，再按 おやすみなさい' }, free: true,
-    prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => null },
+  // the last mission of every day: sit at the desk in your bedroom and write the diary (3692 opens it), then おやすみなさい
+  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
+    hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },
+    prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => ({ x: -16.95, z: -29.5, y: 3.0 }) },   // the desk chair (2595)
   { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
     prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];

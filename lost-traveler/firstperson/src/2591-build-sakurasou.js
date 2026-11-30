@@ -11,7 +11,8 @@ function buildSakurasou() {
   const T = sakurasouTextures(len);
   const brown = metal('#5A3E32'), trim = std('#6B4A3A'), wallC = '#F4ECE6';
   const B = building(-1, S.z0, S.z1, { h: 6.6, wall: wallC, style: 'plaster', floors: 2, cols: 8, doors: true, ground: 'none', groundH: 0, ac: 0, roof: false, setback: 4.0, depth: 8, lit: .6 });
-  const FY = S.FY = B.f.floorH;                                   // the second floor (2.85 m)
+  const FY = S.FY = B.f.floorH;
+  S.bldg = B;                                                     // room 201 cuts itself out of it (2593)                                   // the second floor (2.85 m)
   claim(-1, 'wall', S.z1, S.z0);
   const noCol = m => (m.userData.noCollide = true, m);
   // yard, low front wall with a gate, a hedge behind the wall
@@ -59,7 +60,8 @@ function buildSakurasou() {
   // texture's own (random) number. 101 is 佐藤さん's, the manager's, with her name on it.
   const doors = B.f.wins.filter(w => w.door).map(w => ({ z: -24 - w.u, f: w.f, y: w.y }));
   for (const f of [0, 1]) doors.filter(d => d.f === f).sort((a, b) => a.z - b.z).forEach((d, i) => {
-    const no = (f + 1) * 100 + i + 1, map = no === 101 ? T.plate : sakurasouNumber(no);
+    const no = (f + 1) * 100 + i + 1; if (no === 201) return;   // 201 is a real door with its own plate (2593)
+    const map = no === 101 ? T.plate : sakurasouNumber(no);
     const pl = mesh(new THREE.PlaneGeometry(no === 101 ? .62 : .5, .23), std('#ffffff', { map }), S.wall + .03, d.y + 1.67, d.z, scene, false); pl.rotation.y = Math.PI / 2;
   });
   // mailboxes against the far wall of the yard, pots by the gate
@@ -70,6 +72,7 @@ function buildSakurasou() {
 // floor height at (x, z) for feet at `cur`: undefined = not here (use the ground), null = no floor (a wall of air)
 function sakurasouY(x, z, cur) {
   const S = SKS;
+  const rm = room201Y(x, z, cur); if (rm !== undefined) return rm;   // inside room 201 (2593)
   if (!S.FY || x < S.wall - .5 || x > -6.05 || z > S.z0 || z < S.z1) return undefined;
   const up = cur > 1.4;
   if (x > S.edge && x < S.sx1 && z > S.foot && z < S.top) {      // the stairs

@@ -40,5 +40,5 @@ const SATO_DAY1 = {
   ],
 };
 // bedtime: the にっき opens; its おやすみなさい button (3407) ends Day 1
-function satoBedtime() { if (goalStep === 6) setTimeout(diaryOpen, 500); }
+function satoBedtime() {}   // the diary now opens at your desk in room 201 (3692), the day's last mission
 addAction(SKS.wall + .4, SKS.door ? SKS.door.z : -33.75, 1.6, () => 'nokku', () => startTalk(SATO_DAY1), () => !talking && goalStep >= 5);

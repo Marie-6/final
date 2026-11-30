@@ -16,7 +16,7 @@ function backCity() {
       // keep the lane under the tracks, the railroad crossing and the space behind the school open (the school only for the first two rows)
       const g = gaps(s).find(([lo, hi]) => zBot < hi && zTop > lo && !(lo === -7 && ri === 2));
       if (g) { zTop = g[0] - .2; continue; }
-      const d = range(...r.d), h = range(...r.h), x = s * (r.x + d / 2), zc = (zTop + zBot) / 2;
+      const d = range(...r.d), h = range(...r.h), x = s * (r.x + d / 2), zc = (zTop + zBot) / 2, n0 = scene.children.length;
       mesh(new THREE.BoxGeometry(d, h, len), matFor(h), x, h / 2, zc, scene, !!r.cast);
       if (r.roof) {
         box(d + .2, .25, len + .2, roofMat, x, h + .12, zc, scene, false);
@@ -24,6 +24,7 @@ function backCity() {
         for (let i = 0, n = Math.floor(rand() * 4); i < n; i++) box(.8, .6, .5, acMat, x + range(-d / 3, d / 3), h + .55, zc + range(-len / 3, len / 3), scene, false);
         if (h > 12 && rand() < .4) box(3, 2.4, 3.2, matFor(8), x + range(-d / 5, d / 5), h + 1.2, zc + range(-len / 5, len / 5), scene, false);
       }
+      if (behindRoom201(x, zTop, zBot)) scene.children.splice(n0).forEach(o => o.parent = null);   // built (same rand() draws) then taken away
       zTop = zBot - (rand() < .25 ? range(1.6, 3.6) : .25);
     }
   });
@@ -32,7 +33,10 @@ function backCity() {
     const s = rand() < .5 ? -1 : 1, x = s * range(70, 175), z = range(-440, 170), h = range(18, 70), w = range(10, 20);
     if (Math.abs(z - VIA.z) < w / 2 + 6 || Math.abs(z + 132) < w / 2 + 18) continue;   // the railway line and its lanes and houses (256)
     if (x < -55 && z < VIA.z) continue;   // the bay south-west of town (258): open view from the viaduct
-    mesh(new THREE.BoxGeometry(w, h, w), matFor(h), x, h / 2, z, scene, false);
+    const t = mesh(new THREE.BoxGeometry(w, h, w), matFor(h), x, h / 2, z, scene, false);
+    if (behindRoom201(x, z + w / 2, z - w / 2)) scene.remove(t);
   }
 }
+// the view out of room 201's back windows (2597) needs the blocks right behind さくら荘 gone; it paints its own neighbourhood there
+const behindRoom201 = (x, zTop, zBot) => x < -10 && zTop > -48 && zBot < -16;
 
