@@ -217,6 +217,11 @@ function titleHit(e) {
 }
 titleEl.addEventListener('pointermove', e => { const i = titleHit(e); titleEl.classList.toggle('hot', i >= 0); if (i >= 0) titleSelect(i); });
 titleEl.addEventListener('click', e => { const i = titleHit(e); if (i >= 0) titleAct(i); });
+// sound on the first page: try to start it as soon as the game has loaded (it plays right away wherever the browser allows
+// sound without a click, e.g. Safari's "Allow All Auto-Play" for this site, or once Chrome knows the site). Otherwise it starts
+// on your first key or click, which still does what it normally does.
+function titleWake() { if (TITLE.on) { const ac = sfxAC(); if (ac.state !== 'running') ac.resume().catch(() => {}); } }
+for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchend']) addEventListener(ev, titleWake, true);
 addEventListener('keydown', e => {
   if (!TITLE.on || setEl.classList.contains('on') || nbkEl.classList.contains('on')) return;
   e.stopImmediatePropagation(); e.preventDefault();
@@ -232,19 +237,34 @@ addEventListener('keydown', e => {
 // the ride's sound: a real recording (sounds/train-ride.mp3, 8–20 s of a ride cut into a seamless 11 s loop), louder with the
 // train's speed and gone once you're off. Sound can only start after a click or key, so the first one on the title starts it.
 const titleRide = { src: null, g: null };
+// braking into みなと: the recording slows and fades with the speed and is silent the moment the train stops; a low brake grind
+// takes over, a squeal rises over the last few metres, and the air brakes hiss once it has stopped
 function titleRideSound(T) {
-  const buf = sfx.clips.ride; if (!buf || !chimeCtx) return;
-  const ac = sfxAC();
-  if (!titleRide.src) {
-    titleRide.g = ac.createGain(); titleRide.g.gain.value = 0; titleRide.g.connect(sfx.out);
-    const s = titleRide.src = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = .03; s.loopEnd = buf.duration - .03;   // skip the mp3's padding
-    s.connect(titleRide.g); s.start();
+  const buf = sfx.clips.ride; if (!buf) return;
+  const ac = chimeCtx && sfx.out ? chimeCtx : sfxAC();   // made right away (once, not resumed every frame); if the browser holds it until a click, the loop just begins then
+  const R = titleRide, now = ac.currentTime;
+  if (!R.src) {
+    R.g = ac.createGain(); R.g.gain.value = 0; R.g.connect(sfx.out);
+    const s = R.src = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = .03; s.loopEnd = buf.duration - .03;   // skip the mp3's padding
+    s.connect(R.g); s.start();
+    const n = ac.createBufferSource(); n.buffer = sfxNoiseBuf(ac); n.loop = true;                       // brake grind: low, rough
+    R.bp = ac.createBiquadFilter(); R.bp.type = 'bandpass'; R.bp.frequency.value = 320; R.bp.Q.value = 1.2;
+    R.grind = ac.createGain(); R.grind.gain.value = 0; n.connect(R.bp).connect(R.grind).connect(sfx.out); n.start();
+    R.sq = ac.createOscillator(); R.sq.frequency.value = 2600;                                          // the squeal, wavering
+    const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 6; vg.gain.value = 40; vib.connect(vg).connect(R.sq.frequency); vib.start();
+    R.sqG = ac.createGain(); R.sqG.gain.value = 0; R.sq.connect(R.sqG).connect(sfx.out); R.sq.start();
+    R.extra = [n, vib];
   }
-  const k = TITLE.on ? .25 + .75 * Math.min(1, T.v / TITLE.v) : 0;
-  titleRide.g.gain.setTargetAtTime(.9 * k, ac.currentTime, TITLE.on ? .3 : .8);
-  if (!TITLE.on) { const s = titleRide.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); titleRide.src = { stop() {} }; }
+  const braking = TITLE.on && TITLE.arrived, stopped = TITLE.stopT !== undefined || !TITLE.on;
+  const sp = stopped ? 0 : braking ? Math.min(1, T.v / TITLE.vIn) : Math.min(1, T.v / TITLE.v);
+  R.g.gain.setTargetAtTime(stopped ? 0 : .9 * (braking ? sp * sp : .25 + .75 * sp), now, stopped ? .12 : .25);
+  R.src.playbackRate.setTargetAtTime(braking && !stopped ? .72 + .28 * sp : 1, now, .3);              // winding down
+  R.grind.gain.setTargetAtTime(braking && !stopped ? .05 * Math.sin(Math.min(1, sp) * Math.PI) + .015 : 0, now, .15);
+  R.sqG.gain.setTargetAtTime(braking && !stopped && T.v < 5 && T.v > .2 ? .012 * (1 - T.v / 5) + .004 : 0, now, .08);
+  R.sq.frequency.setTargetAtTime(2400 + T.v * 120, now, .1);
+  if (stopped && !R.hissed && TITLE.arrived) { R.hissed = true; sfxHiss(.15, 1.4, .16, { type: 'highpass', f: 2500, a: .01, hold: .35 }); }   // プシュー
+  if (!TITLE.on && !R.done) { R.done = true; const all = [R.src, R.sq, ...R.extra]; setTimeout(() => all.forEach(o => { try { o.stop(); } catch (e) {} }), 1500); }
 }
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (TITLE.on) sfxAC(); }, true);
 // every frame while the title is up (called from 370 instead of updateTrain): run the train and ride along in it
 function titleTick(dt, t) {
   const T = TRAIN;
@@ -317,6 +337,7 @@ function titleEnd() {
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
   titleRideSound(T);   // fade the ride's recording out
+  if (sfx.tr) sfx.tr.state = 'dwell';   // 3690: the stop's hiss already played here, don't hiss again
   saveStart();     // 3693: from here on, what you do is saved
   if (TITLE.cont) saveSpotEnter();
   if (TITLE.cont) return toast(`おかえりなさい · ${lang === 'en' ? 'okaerinasai · Welcome back' : '欢迎回来'}`, 3200);   // つづける: no passport, note or tour
