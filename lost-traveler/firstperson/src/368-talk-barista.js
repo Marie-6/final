@@ -14,8 +14,9 @@ const BARISTA_DAY1 = {
         { jp: 'お{水|みず}を ください。', ro: 'O-mizu o kudasai.', en: 'Some water, please.', zh: '请给我一杯水。', next: 'water' },
         { jp: 'すみません、わかりません。', ro: 'Sumimasen, wakarimasen.', en: "Sorry, I don't understand.", zh: '对不起，我听不懂。', next: 'help' },
       ] },
-    { id: 'water', jp: 'お{水|みず}は あちらです。セルフサービスです。', ro: 'O-mizu wa achira desu. Serufu sābisu desu.', en: "The water is over there. It's self-service.", zh: '水在那边，是自助的。', act: 'point', next: 'order' },
-    { id: 'help', jp: 'だいじょうぶですよ。コーヒーは いかがですか？', ro: 'Daijōbu desu yo. Kōhī wa ikaga desu ka?', en: "That's okay! How about a coffee?", zh: '没关系哦。来杯咖啡怎么样？', face: 'smile', next: 'order' },
+    { id: 'water', jp: 'お{水|みず}は あちらです。セルフサービスです。', ro: 'O-mizu wa achira desu. Serufu sābisu desu.', en: "The water is over there. It's self-service.", zh: '水在那边，是自助的。', act: 'point', next: 'more' },
+    { id: 'help', jp: 'だいじょうぶですよ。', ro: 'Daijōbu desu yo.', en: "That's okay!", zh: '没关系哦。', face: 'smile', next: 'more' },
+    { id: 'more', jp: 'ほかに なにか ございますか？', ro: 'Hoka ni nanika gozaimasu ka?', en: 'What else can I help you with?', zh: '还有什么需要帮忙的吗？', face: 'smile', act: 'nod', end: true },
     { id: 'coffee', jp: 'コーヒーですね。ホットと アイス、どちらに しますか？', ro: 'Kōhī desu ne. Hotto to aisu, dochira ni shimasu ka?', en: 'A coffee. Hot or iced?', zh: '咖啡是吧。要热的还是冰的？',
       choices: [
         { jp: 'ホットで おねがいします。', ro: 'Hotto de onegaishimasu.', en: 'Hot, please.', zh: '请给我热的。', next: 'hot' },
