@@ -61,6 +61,7 @@ function frame() {
   }
   // classroom sliding doors
   for (const d of slideDoors) { d.open += (d.target - d.open) * Math.min(1, dt * 5); d.g.position.z = d.home + d.dir * d.open * d.slide; }
+  if (TITLE.on) titleTick(dt, t);                // title screen: ride the train in (3696)
   const area = areaAt(player.pos.x, player.pos.z);
   if (area !== frame.inside) { frame.inside = area; const bg = document.querySelector('.badge'); if (bg) bg.innerHTML = AREA_BADGE[area]; }
   // floor height under you: road, sidewalk, or the school's raised floor (eased, so the step up is smooth)
@@ -77,7 +78,7 @@ function frame() {
   sky.material.uniforms.time.value = t;
   updateLife(dt);
   updatePeople3d(dt);
-  if (train) updateTrain(dt);
+  if (train && !TITLE.on) updateTrain(dt);
   const on = Math.sin(t * 6) > 0;
   for (const m of blinkers) m.emissiveIntensity = (on ? 1 : .15) * (TIMES[current].night ? 2.2 : 1.2);
   if ((lightTimer -= dt) <= 0) {                // move the night lights to the nearest lamps

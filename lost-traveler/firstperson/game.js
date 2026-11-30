@@ -3514,6 +3514,7 @@ function updateTrain(dt) {
   for (const l of T.leaves) l.g.position.x = l.home + l.dir * T.doors * .62;
 }
 
+const SEAT_PLACES = len => Math.max(1, Math.floor(len / .46));   // seat places on a bench of this length (m)
 let _trainTex;
 function trainTex() {
   if (_trainTex) return _trainTex;
@@ -3544,9 +3545,20 @@ function trainTex() {
     g.fillStyle = '#3A3E46'; g.fillRect(6, 20, w - 12, 92); g.clearRect(10, 24, w - 20, 84);
     g.fillStyle = '#2B2D33'; g.fillRect(0, h - 4, w, 4);
   }), alphaTest: .5, ...stainless });
-  T.floor = std('#ffffff', { map: canvasTex(32, 128, (g, w, h) => { g.fillStyle = '#6E8E7A'; g.fillRect(0, 0, w, h); g.fillStyle = '#D9CCAA'; g.fillRect(0, h * .36, w, h * .28); speckle(g, w, h, .05, 120); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, 0, 1, h); }, [19, 1]), roughness: .6 });
-  const moquette = c => std('#ffffff', { map: canvasTex(64, 32, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rand() * .09})`; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); } g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, 2, h); }, [8, 1]), roughness: .95 });
-  T.seatRed = moquette('#B3303A'); T.seatBlue = moquette('#4F6FA0');
+  T.floor = std('#ffffff', { map: canvasTex(32, 128, (g, w, h) => { g.fillStyle = '#A9805E'; g.fillRect(0, 0, w, h); g.fillStyle = '#C49C76'; g.fillRect(0, h * .3, w, h * .4); speckle(g, w, h, .04, 120); g.fillStyle = 'rgba(70,40,20,.12)'; g.fillRect(0, 0, 1, h); }, [19, 1]), roughness: .32 });
+  // moquette: one canvas = ONE seat place (a soft bulge, the woven block, a seam on its left edge)
+  const moquette = (c, d) => canvasTex(64, 32, (g, w, h) => {
+    g.fillStyle = c; g.fillRect(0, 0, w, h);
+    const bulge = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w * .55); bulge.addColorStop(0, 'rgba(255,255,255,.1)'); bulge.addColorStop(1, 'rgba(0,0,0,.14)');
+    g.fillStyle = bulge; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rand() * .09})`; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); }
+    g.fillStyle = d; for (let y = 9; y < 24; y += 4) for (let x = 22; x < 44; x += 5) g.fillRect(x, y, 3, 2);     // the woven block on each seat place
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, 2, h); }, [1, 1]);
+  const moq = { green: moquette('#357A35', 'rgba(170,215,110,.4)'), blue: moquette('#4F6FA0', 'rgba(200,220,255,.4)') }, seatMats = {};
+  // the material for a bench of n seat places: the one-place canvas repeated n times along it
+  T.seatMat = (pri, n) => seatMats[pri + n] || (seatMats[pri + n] = (() => {
+    const t = moq[pri ? 'blue' : 'green'].clone(); t.repeat.set(n, 1); t.needsUpdate = true;
+    return std('#ffffff', { map: t, roughness: .95 });
+  })());
   const adTex = ([t1, t2, bg, fg]) => canvasTex(170, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); tx(g, t1, w / 2, 24, 26, fg, 900, 'center', w - 12); tx(g, t2, w / 2, 50, 15, fg, 700, 'center', w - 12); });
   const ads = [['みなと水族館', 'イルカショー 毎日', '#2F6FB8', '#FFFFFF'], ['日本語学校', '生徒募集中！', '#EAF4FF', '#1D2B4A'], ['さくら祭り', '4月1日〜7日', '#F9C2D1', '#8A2D4A'], ['新発売', 'みなとビール', '#F2C230', '#1E1E22']].map(adTex);
   T.ads = ads.map(map => std('#ffffff', { map, roughness: .7 }));
@@ -3564,7 +3576,13 @@ function trainTex() {
     for (const x of [40, w - 40]) { g.fillStyle = glow ? '#FFF6E0' : '#F4F1E8'; g.beginPath(); g.arc(x, 214, 15, 0, 7); g.fill(); g.fillStyle = glow ? '#701010' : '#C0392B'; g.fillRect(x - 12, 236, 24, 8); }
   };
   T.cab = glowMat(canvasTex(290, 280, cabDraw(false)), canvasTex(290, 280, cabDraw(true)), .5, 1.3, stainless);
-  T.handleGeo = new THREE.TorusGeometry(.065, .011, 4, 3); T.handleGeo.rotateZ(Math.PI / 2); T.handleGeo.rotateY(Math.PI / 2);
+  // strap handle: a triangle with filleted corners (apex up where the strap holds it), a round tube all the way around
+  { const pts = [], ri = .046, rf = .02;
+    for (let k = 0; k < 3; k++) {
+      const th = Math.PI / 2 + k * 2 * Math.PI / 3, vx = Math.cos(th) * ri, vy = Math.sin(th) * ri;
+      for (let j = 0; j <= 6; j++) { const a = th - Math.PI / 3 + j / 6 * 2 * Math.PI / 3; pts.push(new THREE.Vector3(vx + Math.cos(a) * rf, vy + Math.sin(a) * rf, 0)); }
+    }
+    T.handleGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 42, .009, 6, true); T.handleGeo.rotateY(Math.PI / 2); }
   return (_trainTex = T);
 }
 
@@ -3574,7 +3592,7 @@ function trainCar(T) {
   const L = 19.5, hw = 1.45, F = STA.PL, Y0 = 9.0, Y1 = 11.8;
   const add = (w, h, d, mat, x, y, z, p = c) => box(w, h, d, mat, x, y, z, p, false);
   const stain = std('#C3C8CE', { roughness: .42, metalness: .2 }), darkM = std('#2E3036', { roughness: .6 }), under = std('#3F4248', { roughness: .7 });
-  const cream = std('#EAE6DC', { roughness: .8 }), chrome = std('#D9DDE2', { roughness: .25, metalness: .8 });
+  const cream = std('#EAE6DC', { roughness: .8 }), chrome = std('#E4E8EC', { roughness: .28, metalness: .3 });
   const glass = new THREE.MeshStandardMaterial({ color: '#CFE3EC', transparent: true, opacity: .2, roughness: .05, depthWrite: false });
   // floor, under-floor equipment, two bogies on the rails
   add(L, .3, 2 * hw, under, 0, F - .15, 0);
@@ -3582,7 +3600,7 @@ function trainCar(T) {
   add(9, .32, 2.3, under, 0, 8.84, 0);
   for (const bx of [-6.9, 6.9]) {
     add(2.6, .32, 2.1, darkM, bx, 8.95, 0);
-    for (const dx of [-1, 1]) for (const z of [-.535, .535]) cyl(.43, .43, .1, darkM, bx + dx, 8.965, z, 16, c, false).rotation.x = Math.PI / 2;
+    for (const dx of [-1, 1]) for (const z of [-.535, .535]) cyl(.36, .36, .1, darkM, bx + dx, 8.895, z, 16, c, false).rotation.x = Math.PI / 2;   // on the rails, under the floor
   }
   // roof, air conditioner, ceiling with two light strips
   add(L, .15, 2 * hw, stain, 0, Y1 + .075, 0);
@@ -3613,28 +3631,27 @@ function trainCar(T) {
     }
     // long seats, with partitions and grab poles at the door ends; priority seats (blue) at the car ends
     TRAIN_SEGS.forEach(([a, b], i) => {
-      const len = b - a, x = (a + b) / 2, pri = i === 0 || i === 4, m = pri ? T.seatBlue : T.seatRed;
+      // seat places like a JR long seat: about 46-60 cm each, so 7 on the long bench and 3 on the priority bench
+      const len = b - a, x = (a + b) / 2, pri = i === 0 || i === 4, n = SEAT_PLACES(len), m = T.seatMat(pri, n);
       add(len, .12, .5, m, x, F + .39, s * (hw - .33));
       add(len, .46, .09, m, x, F + .74, s * (hw - .1)).rotation.x = s * .12;
       add(len, .33, .03, stain, x, F + .165, s * (hw - .57));
       for (const e of [a, b]) if (Math.abs(e) < 9) {
         const ex = e + (e === a ? -.03 : .03);
-        add(.04, .9, .55, stain, ex, F + .62, s * (hw - .33));
         cyl(.018, .018, 2.35, chrome, ex + (e === a ? -.03 : .03), F + 1.175, s * (hw - .62), 8, c, false);
       }
-      const n = Math.max(1, Math.round(len / .9));
       for (let k = 0; k < n; k++) seatsAt.push({ x: a + len * (k + .5) / n, z: s * (hw - .45), ry: s < 0 ? 0 : Math.PI });
-      add(len - .2, .03, .3, std('#AEB4BB', { roughness: .4, metalness: .5 }), x, 11.12, s * (hw - .2));   // luggage rack
       if (pri) { const st = mesh(new THREE.PlaneGeometry(.42, .14), T.yusen, x, 11.3, s * (hw - .066), c, false); st.rotation.y = s < 0 ? 0 : Math.PI; st.userData.info = hint.yusen; }
       else for (let k = 0; k < Math.floor(len / 1.1); k++) { const ad = mesh(new THREE.PlaneGeometry(.85, .32), pick(T.ads), a + .6 + k * 1.1, 11.3, s * (hw - .066), c, false); ad.rotation.y = s < 0 ? 0 : Math.PI; }
     });
     // a rail with hanging straps over each row of seats
     add(L - .5, .03, .03, chrome, 0, 11.42, s * .95);
-    const strapM = std('#F2F2EE', { roughness: .6 });
-    for (let x = -9.2; x <= 9.21; x += .32) { add(.024, .24, .012, strapM, x, 11.29, s * .95); mesh(T.handleGeo, strapM, x, 11.1, s * .95, c, false); }
+    const strapM = std('#F2F2EE', { roughness: .6 }), strapP = std('#F29A38', { roughness: .5 });
+    for (let x = -9.2; x <= 9.21; x += .32) { const m = Math.abs(x) > 7.8 ? strapP : strapM; add(.024, .24, .012, m, x, 11.29, s * .95); mesh(T.handleGeo, m, x, 11.1, s * .95, c, false); }
   }
   // ads hanging down the middle (中吊り)
   for (const x of [-4.8, 0, 4.8, -8.7, 8.7]) { const ad = mesh(new THREE.PlaneGeometry(.75, .44), pick(T.adsD), x, 11.3, 0, c, false); ad.rotation.y = Math.PI / 2; add(.02, .1, .3, chrome, x, 11.57, 0); }
+  trainInteriorDetails(c);     // panels, grab bars, heater panels, racks, frames, ceiling (222)
   return { c, seatsAt };
 }
 
@@ -3676,6 +3693,93 @@ function buildTrain() {
   return g;
 }
 
+//@src 222-train-interior-details.js
+// ---------------------------------------------------------------- the train car, inside details (called from trainCar in 220)
+// Closer to a real 通勤電車: tan laminate panels at the seat ends with a curved chrome grab bar, a slotted heater panel
+// under each seat, wire-mesh luggage racks on brackets, chrome window frames with a middle bar, an air-con strip down
+// the ceiling, and steel plates on the floor at each door. Car-local coordinates: x along the car, z across, y as in the world.
+let _trainIn;
+function trainInteriorTex() {
+  if (_trainIn) return _trainIn;
+  const D = {};
+  // heater panel under the seats: brushed steel with rows of slots
+  D.grille = std('#ffffff', { map: canvasTex(128, 64, (g, w, h) => {
+    g.fillStyle = '#B9BEC4'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 4) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, 0, 2, h); }
+    g.fillStyle = '#3B3F46';
+    for (let y = 14; y < h - 8; y += 9) for (let x = 6; x < w - 4; x += 15) { g.beginPath(); g.roundRect(x, y, 11, 4, 2); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3);
+  }, [6, 1]), roughness: .45, metalness: .35 });
+  // luggage rack: a steel frame around a wire mesh (see-through)
+  D.rack = std('#ffffff', { map: canvasTex(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#C9CED4'; g.lineWidth = 1.5;
+    for (let x = 0; x < w; x += 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y < h; y += 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = '#C9CED4'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+  }, [3, 1]), alphaTest: .4, side: THREE.DoubleSide, roughness: .4, metalness: .5 });
+  // seat-end panel: warm tan laminate with a darker edge
+  D.panel = std('#ffffff', { map: canvasTex(64, 96, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#E2B57A'); gr.addColorStop(1, '#C9965C');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(120,80,40,.45)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(6, 6, w - 12, 8);
+  }), roughness: .35 });
+  // air-con strip in the ceiling: louvers
+  D.louver = std('#ffffff', { map: canvasTex(64, 32, (g, w, h) => {
+    g.fillStyle = '#E4E0D6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9A9890'; for (let x = 2; x < w; x += 5) g.fillRect(x, 6, 2, h - 12);
+    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2);
+  }, [24, 1]), roughness: .7 });
+  // floor plate at the doors: checker steel
+  D.plate = std('#ffffff', { map: canvasTex(64, 16, (g, w, h) => {
+    g.fillStyle = '#A7ACB2'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 2; x < w; x += 6) for (let y = 2; y < h; y += 6) g.fillRect(x + (y % 12 ? 3 : 0), y, 3, 1.5);
+    g.fillStyle = '#E8C23A'; g.fillRect(0, h - 3, w, 3);
+  }, [4, 1]), roughness: .4, metalness: .5 });
+  D.chrome = std('#E4E8EC', { roughness: .28, metalness: .3 });   // low metalness: there is no environment map to reflect, high reads black
+  return (_trainIn = D);
+}
+
+function trainInteriorDetails(c) {
+  const D = trainInteriorTex(), F = STA.PL, hw = 1.45, L = 19.5;
+  const add = (w, h, d, mat, x, y, z) => box(w, h, d, mat, x, y, z, c, false);
+  const tube = (pts, r = .016) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, r, 6, false), D.chrome, 0, 0, 0, c, false);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const s of [-1, 1]) {
+    TRAIN_SEGS.forEach(([a, b]) => {
+      const len = b - a, x = (a + b) / 2;
+      add(len - .02, .32, .02, D.grille, x, F + .17, s * (hw - .585));                 // heater panel, just in front of 220's kick plate
+      // luggage rack: mesh shelf, chrome front bar, brackets from the wall
+      const rk = mesh(new THREE.PlaneGeometry(len - .2, .32), D.rack, x, F + 1.82, s * (hw - .2), c, false); rk.rotation.x = -Math.PI / 2;
+      cyl(.012, .012, len - .2, D.chrome, x, F + 1.83, s * (hw - .37), 6, c, false).rotation.z = Math.PI / 2;
+      for (let bx = a + .2; bx <= b - .19; bx += Math.max(.6, (len - .4) / Math.max(1, Math.round((len - .4) / 1.2)))) {
+        add(.025, .025, .36, D.chrome, bx, F + 1.76, s * (hw - .2)).rotation.x = s * -.35;
+      }
+      // the seat ends: tan panel and a grab bar following its top edge down to the seat
+      for (const e of [a, b]) if (Math.abs(e) < 9) {
+        const out = e === a ? -1 : 1, ex = e + out * .03, bx = ex + out * .035;
+        add(.035, .86, .55, D.panel, ex, F + .62, s * (hw - .33));
+        tube([V(bx, F + 1.02, s * (hw - .06)), V(bx, F + 1.03, s * (hw - .5)), V(bx, F + .96, s * (hw - .63)), V(bx, F + .78, s * (hw - .64)), V(bx, F + .5, s * (hw - .62))]);
+      }
+    });
+    // window frames: chrome around each window, a middle bar in the wide ones, a sill
+    for (const [a, b] of TRAIN_WINS) {
+      const z = s * (hw - .075), cx = (a + b) / 2, w = b - a;
+      add(w + .08, .04, .03, D.chrome, cx, 11.12, z); add(w + .08, .05, .05, D.chrome, cx, 10.13, s * (hw - .09));
+      for (const x of [a - .02, b + .02]) add(.04, 1.0, .03, D.chrome, x, 10.625, z);
+      if (w > 2) add(.05, .95, .035, D.chrome, cx, 10.625, z);
+    }
+    // door bays: a checker plate at the threshold, and a chrome pole by each door edge
+    for (const d of TRAIN.doorX) {
+      const pl = mesh(new THREE.PlaneGeometry(1.3, .26), D.plate, d, F + .006, s * (hw - .2), c, false); pl.rotation.x = -Math.PI / 2;
+      for (const k of [-1, 1]) cyl(.016, .016, 1.4, D.chrome, d + k * .72, F + 1.05, s * (hw - .09), 6, c, false);
+    }
+  }
+  // ceiling: an air-con strip down the middle, with a vent box every few meters
+  const lv = mesh(new THREE.PlaneGeometry(L - 1.4, .34), D.louver, 0, 11.58, 0, c, false); lv.rotation.x = Math.PI / 2;
+  const vent = std('#D8D3C8', { roughness: .7 });
+  for (const x of [-7, -2.4, 2.4, 7]) add(.9, .05, .5, vent, x, 11.6, 0);
+}
 //@src 230-elevated-railway-and-the.js
 // ================================================================ the elevated railway (高架橋) and the blocks behind the street
 // All of this runs inside isolated(), so it never changes the street's random numbers.
@@ -5304,7 +5408,7 @@ addEventListener('keyup', e => { if (passportEl.classList.contains('on')) e.stop
 // the first time: the card comes up once the street has loaded
 (function passportFirst() {
   if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot')) return;   // ?passport shows it again (testing)
-  if (document.getElementById('loading')) return setTimeout(passportFirst, 300);
+  if (document.getElementById('loading') || document.body.classList.contains('title')) return setTimeout(passportFirst, 300);   // waits for the title screen (3696)
   passportOpen();
 })();
 // fill a conversation script with your name (called by startTalk in 365-talk-interaction.js)
@@ -5342,61 +5446,107 @@ const setEl = (() => {
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
 body.no-trans:not(.peek) .tr{display:none!important}
-#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(10,16,30,.35);font-family:var(--font)}
+#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;font-family:var(--font);color:#fff;
+  background:radial-gradient(ellipse at 50% 40%,rgba(16,24,42,.35),rgba(8,12,24,.72)),repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 12px,transparent 12px 24px);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #set.on{display:grid}
-#set .pass{width:min(540px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:16px;background:var(--glass-hi);animation:uiIn .25s ease-out}
-#set .hd{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 20px;border-top:4px solid var(--matcha);border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;background:rgba(16,24,42,.96);border-radius:16px 16px 0 0;z-index:1}
-#set .hd .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--matcha)}
-#set .hd b{font:900 22px var(--font);line-height:1.4}
-#set .hd small{display:block;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
-#set .hd rt{font-size:8px}
-#set .hd small rt{font-size:6px}
-#set .hd .ibtn{margin-left:auto}
-#set .bd{padding:2px 20px 8px}
-#set h4{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font:700 11px var(--font);letter-spacing:.12em;color:#C5D0E6}
-#set h4::before{content:'';width:4px;height:12px;border-radius:2px;background:var(--sun)}
-#set h4 rt{font-size:6px}
-#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-#set .r:last-child{border-bottom:0}
-#set .r b{display:block;font:900 15px var(--font);line-height:1.6}
+#set .pass{position:relative;width:min(880px,100%);max-height:calc(100vh - 32px);display:grid;grid-template-rows:auto 1fr auto;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(22,33,58,.96),rgba(14,21,38,.97));box-shadow:var(--keyline),0 24px 60px rgba(4,8,18,.55);animation:setIn .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes setIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+#set .pass::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--matcha) 0 70%,#fff 70% 72%,var(--sun) 72% 100%)}
+#set .hd{display:flex;align-items:center;gap:14px;padding:22px 18px 14px 24px}
+#set .hd .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--matcha);box-shadow:0 0 0 4px rgba(125,184,58,.25)}
+#set .hd b{font:900 30px var(--font);line-height:1.25;letter-spacing:.04em}
+#set .hd rt{font-size:10px}
+#set .hd small{display:block;font:700 12px var(--font);letter-spacing:.3em;color:#C5D0E6}
+#set .hd .tk{margin-left:auto;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:var(--keyline);font:700 12px var(--font);color:#C5D0E6;letter-spacing:.06em}
+#set .hd .tk i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--matcha);color:#fff;font:900 11px var(--font);font-style:normal}
+#set .hd .tk rt{font-size:6px}
+#set .main{display:grid;grid-template-columns:230px 1fr;min-height:0;border-top:1px solid rgba(255,255,255,.1)}
+#set .tabs{display:flex;flex-direction:column;gap:6px;padding:16px 12px 16px 16px;background:rgba(0,0,0,.16);border-right:1px solid rgba(255,255,255,.08)}
+#set .tab{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;background:none;color:#C5D0E6;text-align:left;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+#set .tab .no{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 4px var(--c);color:#1D2B4A;font:900 13px var(--font)}
+#set .tab b{display:block;font:900 18px var(--font);line-height:1.3;color:inherit}
+#set .tab small{display:block;font:700 10px var(--font);letter-spacing:.18em;opacity:.8}
+#set .tab:hover{background:rgba(255,255,255,.06);color:#fff}
+#set .tab.on{background:#fff;color:#1D2B4A;transform:translateX(6px);box-shadow:0 6px 16px rgba(4,8,18,.35)}
+#set .tab.on .no{background:var(--c);color:#fff;box-shadow:none}
+#set .ps{margin-top:auto;padding-top:14px;border-top:1px dashed rgba(255,255,255,.16)}
+#set .ps > span{display:block;margin:0 0 8px 4px;font:700 10px var(--font);letter-spacing:.18em;color:#C5D0E6}
+#set .ps button{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:var(--keyline);font:900 14px var(--font);color:#fff;cursor:pointer}
+#set .ps button::after{content:'';width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+#set .ps button.on{background:var(--sun);color:#1D2B4A;box-shadow:none}
+#set .ps button.on::after{background:#1D2B4A;box-shadow:none}
+#set .ps button.on rt{color:#1D2B4A}
+#set .bd{padding:14px 22px 18px;overflow:auto}
+#set section{display:none;animation:setTab .22s ease-out}
+#set section.on{display:block}
+@keyframes setTab{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+#set h4{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px;font:900 22px var(--font)}
+#set h4 small{font:700 11px var(--font);letter-spacing:.2em;color:#C5D0E6}
+#set h4 rt{font-size:8px}
+#set .r{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0;padding:12px 14px 12px 22px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:var(--keyline);transition:background .15s,transform .15s}
+#set .r::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:5px;border-radius:0 3px 3px 0;background:transparent;transition:background .15s}
+#set .r.f{background:rgba(255,201,60,.1);box-shadow:inset 0 0 0 1.5px rgba(255,201,60,.55);transform:translateX(4px)}
+#set .r.f::before{background:var(--sun)}
+#set .r b{display:block;font:900 17px var(--font);line-height:1.5}
 #set .r span{display:block;font:500 12px var(--font);color:#C5D0E6}
-#set .sw{width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.16);position:relative;padding:0;flex:none;transition:background .15s}
-#set .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
-#set .sw[aria-checked="true"]{background:var(--matcha)}
-#set .sw[aria-checked="true"]::after{left:23px}
-#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);flex:none}
-#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:#C5D0E6}
-#set .seg button[aria-pressed="true"]{background:var(--sun);color:#1D2B4A}
+#set .sw{position:relative;display:grid;grid-template-columns:1fr 1fr;width:132px;height:38px;padding:3px;border-radius:10px;background:rgba(0,0,0,.28);box-shadow:var(--keyline);flex:none;cursor:pointer;font:900 14px var(--font)}
+#set .sw::before,#set .sw::after{position:relative;z-index:1;display:grid;place-items:center;color:#C5D0E6;transition:color .15s}
+#set .sw::before{content:'オフ'}#set .sw::after{content:'オン'}
+#set .sw[aria-checked="true"]::after,#set .sw[aria-checked="false"]::before{color:#1D2B4A}
+#set .sw > i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:#C5D0E6;transition:left .18s cubic-bezier(.3,1.4,.5,1),background .18s}
+#set .sw[aria-checked="true"] > i{left:50%;background:var(--matcha)}
+#set .sw[aria-checked="true"]::after{color:#fff}
+#set .seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:rgba(0,0,0,.28);box-shadow:var(--keyline);flex:none}
+#set .seg button{min-width:58px;padding:7px 12px;border-radius:8px;background:none;font:900 14px var(--font);color:#C5D0E6;cursor:pointer;transition:background .15s,color .15s}
+#set .seg button:hover{color:#fff;background:rgba(255,255,255,.06)}
+#set .seg button[aria-pressed="true"]{background:var(--sun);color:#1D2B4A;box-shadow:0 3px 0 #C99A1E}
 #set .seg button[aria-pressed="true"] rt{color:#1D2B4A}
-#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
-#set .ft > span{font:700 12px var(--font);color:#C5D0E6}
-#set .ft button{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3)!important;font:700 12px var(--font);color:#fff}
-#set .ft button.on{background:var(--sun);color:#1D2B4A;border-color:var(--sun)!important}
-#set .ft button.on rt{color:#1D2B4A}
-#set rt{color:var(--sun)}`;
+#set #setName{padding:8px 16px;border-radius:10px;font:900 15px var(--font)}
+#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 22px;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.2);font:700 12px var(--font);color:#C5D0E6}
+#set .ft span{display:inline-flex;align-items:center;gap:4px}
+#set .ft .back{margin-left:auto;padding:8px 18px;border-radius:10px;background:#fff;color:#1D2B4A;font:900 14px var(--font);cursor:pointer;box-shadow:0 3px 0 #9AA7BD}
+#set .ft .back:active{transform:translateY(2px);box-shadow:0 1px 0 #9AA7BD}
+#set rt{color:var(--sun)}
+@media (max-width:640px){#set .main{grid-template-columns:1fr}#set .tabs{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
+  #set .tab{width:auto;flex:1;gap:8px;padding:8px}#set .tab .no{width:28px;height:28px;font-size:11px}#set .tab b{font-size:15px;white-space:nowrap}#set .tab.on{transform:none}#set .tab small{display:none}
+  #set .r{flex-wrap:wrap}#set .bd{padding:12px 14px 16px}#set .ps{display:none}#set .ft .k{display:none}#set .hd .tk{display:none}}`;
   document.head.appendChild(st);
-  const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"></button>`;
+  const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"><i></i></button>`;
   const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>`;
   const row = (jp, id, ctl) => `<div class="r"><div><b>${jp}</b><span data-t="${id}"></span></div>${ctl}</div>`;
+  const tab = (id, no, c, jp, en) => `<button type="button" class="tab" data-tab="${id}" style="--c:${c}"><span class="no">${no}</span><span><b>${jp}</b><small>${en}</small></span></button>`;
   const el = document.createElement('div'); el.id = 'set'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Settings');
-  el.innerHTML = `<div class="pass paper">
-<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 20)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
+  el.innerHTML = `<div class="pass">
+<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 24)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS</small></div>
+  <span class="tk"><i>M</i>みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></span><button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
+<div class="main">
+<div class="tabs">
+  ${tab('help', 'S1', 'var(--matcha)', 'ことば', 'LEARNING HELP')}
+  ${tab('voice', 'S2', 'var(--sky)', 'こえ', 'VOICE &amp; MIC')}
+  ${tab('other', 'S3', 'var(--sun)', 'そのほか', 'OTHER')}
+  <div class="ps"><span>おすすめ · PRESETS</span><button type="button" data-p="hajimete"><span>はじめて</span></button><button type="button" data-p="narete"><span>なれてきた</span></button><button type="button" data-p="nihongo"><span><ruby>日本語<rt>にほんご</rt></ruby>だけ</span></button></div>
+</div>
 <div class="bd">
-<h4>ことばのヒント · LEARNING HELP</h4>
+<section data-tab="help"><h4>ことばのヒント<small>LEARNING HELP</small></h4>
 ${row('ふりがな', 'furi', sw('furi'))}
 ${row('ローマ<ruby>字<rt>じ</rt></ruby>', 'romaji', sw('romaji'))}
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>', 'trans', sw('trans'))}
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のことば', 'lang', '<div class="seg" id="lang"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="zh" aria-pressed="false">中文</button></div>')}
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のタイミング', 'when', seg('when', [['now', 'すぐ'], ['after', '<ruby>声<rt>こえ</rt></ruby>のあと'], ['tab', 'Tab だけ']]))}
-<h4>こえ · VOICE &amp; MIC</h4>
-${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role="switch" data-k="mic"></button>')}
+</section>
+<section data-tab="voice"><h4>こえ<small>VOICE &amp; MIC</small></h4>
+${row('マイクで こたえる', 'mic', sw('mic'))}
 ${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
 ${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
-<h4>そのほか · OTHER</h4>
+</section>
+<section data-tab="other"><h4>そのほか<small>OTHER</small></h4>
 ${row('なまえ', 'name', '<button type="button" class="btn2" id="setName"></button>')}
 ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"><button type="button" data-t="asa"><ruby>朝<rt>あさ</rt></ruby></button><button type="button" data-t="hiru"><ruby>昼<rt>ひる</rt></ruby></button><button type="button" data-t="yoru"><ruby>夜<rt>よる</rt></ruby></button></div>')}
+</section>
 </div>
-<div class="ft"><span>Presets:</span><button type="button" data-p="hajimete">はじめて</button><button type="button" data-p="narete">なれてきた</button><button type="button" data-p="nihongo"><ruby>日本語<rt>にほんご</rt></ruby>だけ</button></div>
+</div>
+<div class="ft"><span class="k"><kbd>Q</kbd><kbd>E</kbd> タブ</span><span class="k"><kbd>↑</kbd><kbd>↓</kbd> えらぶ</span><span class="k"><kbd>←</kbd><kbd>→</kbd> かえる</span><button type="button" class="back"><kbd>Esc</kbd> もどる</button></div>
 </div>`;
   document.body.appendChild(el);
   return el;
@@ -5413,23 +5563,57 @@ function settingsPaint() {
   setEl.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === 'mic' ? talkMicOn : !!UI_SET[b.dataset.k])));
   setEl.querySelectorAll('.seg[data-k] button').forEach(b => b.setAttribute('aria-pressed', String(UI_SET[b.parentNode.dataset.k] === b.dataset.v)));
   setEl.querySelector('#setName').textContent = (playerName.kanji || playerName.kana || '—') + ' ✎';   // 3275-passport.js
-  setEl.querySelectorAll('.ft button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
+  setEl.querySelectorAll('.ps button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
 }
-function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); setEl.classList.add('on'); }
+function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); settingsTab(setTabNow); setEl.classList.add('on'); }
+// tabs and the focused row (keyboard: Q/E tab, ↑↓ row, ←→ value, Enter/Space toggle or open)
+const SET_TABS = ['help', 'voice', 'other'];
+let setTabNow = 'help', setRow = 0;
+function settingsTab(id) {
+  setTabNow = id; setRow = 0;
+  setEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+  setEl.querySelectorAll('section').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+  settingsFocus(0);
+}
+const setRows = () => [...setEl.querySelectorAll('section.on .r')];
+function settingsFocus(i) {
+  const R = setRows(); setRow = (i + R.length) % R.length;
+  R.forEach((r, k) => r.classList.toggle('f', k === setRow));
+  R[setRow] && R[setRow].scrollIntoView({ block: 'nearest' });
+}
+function settingsNudge(d) {           // d = -1 / +1: move the focused row's value; 0: toggle / open
+  const r = setRows()[setRow]; if (!r) return;
+  const s = r.querySelector('.sw'), seg = r.querySelector('.seg'), nm = r.querySelector('#setName');
+  if (s) { const on = s.getAttribute('aria-checked') === 'true'; if (d === 0 || (d > 0) !== on) s.click(); }
+  else if (seg) { const B = [...seg.querySelectorAll('button')], i = B.findIndex(b => b.getAttribute('aria-pressed') === 'true'); const j = Math.max(0, Math.min(B.length - 1, (i < 0 ? 0 : i) + (d || 1))); if (j !== i) B[j].click(); }
+  else if (nm && d === 0) nm.click();
+}
+setEl.addEventListener('pointerover', e => { const r = e.target.closest('section.on .r'); if (r) settingsFocus(setRows().indexOf(r)); });
 function settingsClose() { setEl.classList.remove('on'); }
 setEl.addEventListener('click', e => {
-  if (e.target === setEl || e.target.closest('.x')) return settingsClose();
+  if (e.target === setEl || e.target.closest('.x') || e.target.closest('.back')) return settingsClose();
+  const tb = e.target.closest('.tab'); if (tb) return settingsTab(tb.dataset.tab);
   if (e.target.closest('#setName')) { settingsClose(); return passportOpen(); }
   const s = e.target.closest('.sw');
   if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
   if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; return uiSetSave(); }
-  const p = e.target.closest('.ft button');
+  const p = e.target.closest('.ps button');
   if (p) { Object.assign(UI_SET, UI_PRESETS[p.dataset.p]); return uiSetSave(); }
   if (e.target.closest('#lang button')) setTimeout(() => { settingsPaint(); goalPaint(); }, 0);   // lang itself changes in 340
 });
 addEventListener('keydown', e => {
-  if (setEl.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') settingsClose(); return; }
+  if (setEl.classList.contains('on')) {
+    e.stopImmediatePropagation(); const k = e.key.toLowerCase();
+    if (k === 'escape') settingsClose();
+    else if (k === 'q' || k === 'e') { e.preventDefault(); settingsTab(SET_TABS[(SET_TABS.indexOf(setTabNow) + (k === 'e' ? 1 : 2)) % 3]); }
+    else if (k === 'arrowup' || k === 'w') { e.preventDefault(); settingsFocus(setRow - 1); }
+    else if (k === 'arrowdown' || k === 's') { e.preventDefault(); settingsFocus(setRow + 1); }
+    else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); settingsNudge(-1); }
+    else if (k === 'arrowright' || k === 'd') { e.preventDefault(); settingsNudge(1); }
+    else if ((k === 'enter' || k === ' ') && !e.repeat) { e.preventDefault(); settingsNudge(0); }
+    return;
+  }
   if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
   if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
 }, true);
@@ -5684,8 +5868,8 @@ addEventListener('keyup', e => { if (tourI >= 0) e.stopImmediatePropagation(); }
 (function tourFirst() {
   let seen = false; try { seen = !!localStorage.getItem('tourDone'); } catch (e) {}
   if ((seen && !params.has('tour')) || document.body.classList.contains('shot')) return;
-  if (document.getElementById('loading') || passportEl.classList.contains('on')) return setTimeout(tourFirst, 300);
-  setTimeout(tourOpen, 400);
+  if (document.getElementById('loading') || passportEl.classList.contains('on') || document.body.classList.contains('title')) return setTimeout(tourFirst, 300);
+  setTimeout(() => passportEl.classList.contains('on') ? tourFirst() : tourOpen(), 400);   // the passport may open just after the title screen (3696)
 })();
 //@src 330-controls.js
 // ================================================================ controls
@@ -7129,6 +7313,261 @@ function playStepClip(ac, running, indoor) {
   src.connect(lp).connect(g).connect(ac.destination);
   src.start(t, Math.max(0, STEP_AT[i] - .01)); src.stop(t + len + .01);
 }
+//@src 3696-title-screen.js
+// ---------------------------------------------------------------- title screen: you ride the train toward みなと
+// The game opens with you sitting on the long seat of the front car, looking across the aisle at the opposite seat and
+// window while the train runs along the viaduct (it loops over the same stretch, with a short dark blink like passing
+// under a bridge). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
+// the seat back, the controls on the panel under the seat. Sunlight patches on the floor flicker as poles go by, dust
+// floats in the air. はじめる / START fades the words out and the train brakes slowly into 1番線. When it stops
+// (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
+//   Skipped with ?title=0, ?cam=..., ?bench, or ?ui=0. Hooks: 370-loop.js calls titleTick() and skips updateTrain();
+//   3275 (passport) and 3295 (tour) wait while body.title is on.
+const TITLE = {
+  on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
+  go: false, goT: 0,             // START pressed: the train is braking into the station
+  v: 20, x0: -150, x1: 12,       // cruise speed (m/s) and the stretch it loops over
+  brake: 120,                    // braking distance (m), so the stop takes about 12 s
+  sel: 1, lang: '', hover: -1,
+  seatX: -6.3, yaw: -.62, pitch: -.13, eye: 1.12,   // your seat (car-local x, north side), looking across and down the car
+  seg: [-6.55, -3.05],           // the opposite seat (south side) the words are printed on
+  seat: null, meshes: [], dust: null, sun: [], mats: [],
+};
+if (TITLE.on) document.body.classList.add('title');
+
+// ---- the screen-space layer: vignette, light leaks, grain, the loop blink, a tiny corner tag
+const titleEl = (() => {
+  const st = document.createElement('style');
+  const grain = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")`;
+  st.textContent = `
+body.title > :not(canvas):not(#title):not(#set):not(#toast):not(#loading):not(style):not(script){visibility:hidden}
+#title{position:fixed;inset:0;z-index:20;font-family:var(--font);color:#fff;user-select:none;-webkit-user-select:none;cursor:default}
+#title.hot{cursor:pointer}
+body:not(.title) #title{display:none}
+#title > div{position:absolute;inset:0;pointer-events:none}
+#title .tt-vig{background:radial-gradient(ellipse 75% 70% at 52% 48%,transparent 55%,rgba(18,14,34,.5) 100%);transition:opacity 2s}
+#title .tt-leak{mix-blend-mode:screen;background:
+  radial-gradient(ellipse 18% 55% at 0% 62%,rgba(255,90,140,.32),transparent 70%),
+  radial-gradient(ellipse 14% 40% at 100% 70%,rgba(80,220,255,.22),transparent 70%),
+  radial-gradient(ellipse 35% 20% at 70% 0%,rgba(255,236,190,.28),transparent 70%);animation:ttLeak 7s ease-in-out infinite alternate}
+@keyframes ttLeak{from{opacity:.65}to{opacity:1}}
+#title .tt-grain{background-image:${grain};opacity:.13;mix-blend-mode:overlay;animation:ttGrain .5s steps(4) infinite}
+@keyframes ttGrain{0%{background-position:0 0}25%{background-position:-40px 30px}50%{background-position:30px -50px}75%{background-position:-20px -10px}}
+#title .tt-fade{background:#0C1220;opacity:0}
+#title .tt-tag{inset:auto 20px 16px auto;font-size:12px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.6);text-shadow:0 1px 6px rgba(0,0,0,.4);transition:opacity 1s}
+#title.going .tt-tag{opacity:0}
+#title.going .tt-vig{opacity:.5}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'title';
+  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY 1</div>';
+  document.body.appendChild(el);
+  return el;
+})();
+const titleFade = titleEl.querySelector('.tt-fade');
+
+// ---- the words, painted on canvases that go on the wall, the seat back and the panel under the seat
+function titleText(g, t, x, y, size, color, weight = 900, align = 'left', chroma = 0, spacing = 0) {
+  g.font = `${weight} ${size}px "Zen Maru Gothic"`; g.textAlign = align; g.textBaseline = 'alphabetic';
+  if ('letterSpacing' in g) g.letterSpacing = spacing + 'px';
+  if (chroma) {     // a printed-slightly-off look: red and cyan ghosts either side
+    g.globalAlpha = .55; g.fillStyle = '#FF3E78'; g.fillText(t, x - chroma, y);
+    g.fillStyle = '#2EC9FF'; g.fillText(t, x + chroma, y); g.globalAlpha = 1;
+  }
+  g.fillStyle = color; g.fillText(t, x, y);
+  const w = g.measureText(t).width; if ('letterSpacing' in g) g.letterSpacing = '0px';
+  return w;
+}
+const TT = {
+  // the window: 3.4 x 1.0 m
+  title: { w: 2048, h: 600, draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    // the line badge, like a sticker on the glass
+    g.fillStyle = 'rgba(29,43,74,.88)'; g.beginPath(); g.roundRect(70, 40, 560, 64, 32); g.fill();
+    g.fillStyle = '#7DB83A'; g.beginPath(); g.arc(104, 72, 24, 0, 7); g.fill();
+    titleText(g, 'M', 104, 86, 34, '#fff', 900, 'center');
+    let x = 146; x += titleText(g, 'みなと線', x, 86, 34, '#C5D0E6', 700) + 20;
+    x += titleText(g, '普通', x, 86, 34, '#4FD86A', 900) + 20; titleText(g, 'みなと ゆき', x, 86, 34, '#FFC93C', 900);
+    titleText(g, '迷子の旅人', 60, 380, 270, '#1D2B4A', 900, 'left', 9, 6);
+    titleText(g, '[ Lost Traveler ]', 74, 500, 84, '#1D2B4A', 700, 'left', 4);
+    titleText(g, 'DAY 1 · v0.1', 1580, 500, 44, '#1D2B4A', 900, 'left', 2, 2);
+    // little paper scraps stuck on the glass
+    g.fillStyle = '#1D2B4A'; g.save(); g.translate(1930, 120); g.rotate(.5); g.fillRect(-14, -40, 28, 80); g.restore();
+    g.save(); g.translate(1450, 560); g.rotate(-.3); g.fillRect(-10, -18, 20, 36); g.restore();
+  } },
+  // the seat back: 3.4 x .46 m. Item hit boxes are in canvas x.
+  menu: { w: 2048, h: 280, items: [[420, 1000], [1120, 1760]], draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const en = lang === 'en', L = [['設定', en ? 'OPTIONS' : '选项'], ['はじめる', en ? 'START' : '开始']];
+    L.forEach(([jp, sub], i) => {
+      const [a] = this.items[i], on = TITLE.sel === i, col = on ? '#FFC93C' : '#FFFFFF';
+      if (on) { g.fillStyle = col; g.beginPath(); g.moveTo(a - 70, 112); g.lineTo(a - 26, 140); g.lineTo(a - 70, 168); g.fill(); }
+      titleText(g, jp, a, 190, 170, col, 900, 'left', 6, 4);
+      titleText(g, sub, a + 6, 254, 46, on ? '#FFC93C' : 'rgba(255,255,255,.8)', 900, 'left', 0, 10);
+    });
+  } },
+  // the panel under the seat: 3.4 x .33 m
+  // the panel under the seat: 3.4 x .33 m. A notice plate screwed onto the steel, dressed like the game's signs:
+  // navy plate, green line stripe on top, corner bolts, white keycaps, a Japanese word with small EN / 中文 under it.
+  keys: { w: 2048, h: 200, draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const en = lang === 'en', x0 = 70, x1 = w - 70, y0 = 26, y1 = h - 22;
+    g.fillStyle = 'rgba(10,16,30,.35)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 6, x1 - x0, y1 - y0, 18); g.fill();     // a soft shadow on the steel
+    g.fillStyle = '#1D2B4A'; g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, 18); g.fill();
+    g.save(); g.clip(); g.fillStyle = '#7DB83A'; g.fillRect(x0, y0, x1 - x0, 12); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.beginPath(); g.roundRect(x0 + 10, y0 + 20, x1 - x0 - 20, y1 - y0 - 30, 10); g.stroke();
+    for (const [bx, by] of [[x0 + 24, y0 + 34], [x1 - 24, y0 + 34], [x0 + 24, y1 - 16], [x1 - 24, y1 - 16]]) {
+      g.fillStyle = '#8E98A8'; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill(); g.fillStyle = '#C5D0E6'; g.beginPath(); g.arc(bx - 1.5, by - 1.5, 3, 0, 7); g.fill();
+    }
+    const key = (t, x, y) => {          // a white keycap; returns its width
+      g.font = '900 38px "Zen Maru Gothic"'; const kw = Math.max(62, g.measureText(t).width + 34);
+      g.fillStyle = '#B9C3D6'; g.beginPath(); g.roundRect(x, y + 5, kw, 62, 12); g.fill();
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(x, y, kw, 60, 12); g.fill();
+      g.fillStyle = '#1D2B4A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + kw / 2, y + 32);
+      return kw;
+    };
+    const items = [
+      [['A', 'D'], 'えらぶ', en ? 'CHOOSE' : '选择'],
+      [['Enter'], 'けってい', en ? 'CONFIRM' : '确认'],
+      [['Esc'], 'せってい', en ? 'OPTIONS' : '设置'],
+      [['Click'], 'ことばをおす', en ? 'OR CLICK A WORD' : '或点击文字'],
+    ];
+    const cw = (x1 - x0 - 80) / items.length, ky = 80;
+    items.forEach(([ks, jp, sub], i) => {
+      let x = x0 + 60 + i * cw;
+      for (const k of ks) x += key(k, x, ky - 22) + 12;
+      x += 10;
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.font = '900 44px "Zen Maru Gothic"'; g.fillStyle = '#FFFFFF'; g.fillText(jp, x, ky + 16);
+      g.font = '700 26px "Zen Maru Gothic"'; g.fillStyle = '#C5D0E6'; if ('letterSpacing' in g) g.letterSpacing = '3px';
+      g.fillText(sub, x, ky + 56); if ('letterSpacing' in g) g.letterSpacing = '0px';
+      if (i) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0 + 40 + i * cw, y0 + 40, 2, y1 - y0 - 66); }
+    });
+  } },
+};
+for (const k in TT) {
+  const T = TT[k], cv = document.createElement('canvas'); cv.width = T.w; cv.height = T.h;
+  T.g = cv.getContext('2d'); T.tex = new THREE.CanvasTexture(cv); T.tex.colorSpace = THREE.SRGBColorSpace; T.tex.anisotropy = 8;
+}
+function titlePaint() {
+  TITLE.lang = lang;
+  for (const k in TT) { TT[k].draw(TT[k].g, TT[k].w, TT[k].h); TT[k].tex.needsUpdate = true; }
+}
+// put the words, the floor light and the dust into the front car (car-local: x along, z across, y as in the world)
+function titleBuild() {
+  const car = train.children[0], F = STA.PL, [a, b] = TITLE.seg, cx = (a + b) / 2, hw = 1.45;
+  const word = (T, w, h, x, y, z, rx = 0) => {
+    const m = new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.x = rx; p.renderOrder = 5;
+    car.add(p); TITLE.meshes.push(p); TITLE.mats.push(m); return p;
+  };
+  word(TT.title, 3.4, 1.0, cx + .25, F + 1.36, -(hw - .07));
+  TITLE.menuMesh = word(TT.menu, 3.4, .46, cx, F + .74, -(hw - .155), -.12);
+  word(TT.keys, 3.4, .33, cx, F + .165, -(hw - .61));   // just in front of the heater panel (222)
+  // sunlight through the south windows, lying on the floor and the seats; it flickers as poles pass outside
+  const sunM = new THREE.MeshBasicMaterial({ color: '#FFE2A0', transparent: true, opacity: .0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  for (const [wa, wb] of TRAIN_WINS) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry((wb - wa) * .9, .7), sunM.clone());
+    p.rotation.x = -Math.PI / 2; p.rotation.z = .25; p.position.set((wa + wb) / 2 + .6, F + .012, .2); p.renderOrder = 4;
+    car.add(p); TITLE.meshes.push(p); TITLE.sun.push(p);
+  }
+  // dust floating in the light
+  const n = 160, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) pos.set([-9 + rand() * 18, F + .2 + rand() * 2.2, -1.3 + rand() * 2.6], i * 3);
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const dot = document.createElement('canvas'); dot.width = dot.height = 32;
+  { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,248,225,1)'); r.addColorStop(1, 'rgba(255,248,225,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  const dm = new THREE.PointsMaterial({ size: .035, map: new THREE.CanvasTexture(dot), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  TITLE.dust = new THREE.Points(dg, dm); TITLE.dust.renderOrder = 6; car.add(TITLE.dust); TITLE.meshes.push(TITLE.dust); TITLE.mats.push(dm);
+  // your seat: the nearest train seat slot to TITLE.seatX on the north side of car 0
+  const want = TRAIN.stop + TITLE.seatX;
+  TITLE.seat = seats.filter(s => s.y === STA.PL && s.z > VIA.z && Math.abs(s.x - TRAIN.stop) < 10).sort((p, q) => Math.abs(p.x - want) - Math.abs(q.x - want))[0];
+  titlePaint();
+}
+function titleSelect(i) { if (TITLE.sel === i) return; TITLE.sel = i; titlePaint(); }
+function titleAct(i) {
+  if (TITLE.go) return;
+  if (i === 0) return settingsOpen();
+  TITLE.go = true; titleEl.classList.add('going');
+  TITLE.brake = Math.min(TITLE.brake, Math.max(TRAIN.stop - TRAIN.x, 1));   // brake over at most 120 m, starting now if closer titleEl.classList.remove('hot');
+  const en = lang === 'en';
+  setTimeout(() => toast(`まもなく、みなとです · ${en ? 'mamonaku, minato desu · Arriving at Minato soon' : '即将到达みなと站'}`, 4200), 1200);
+}
+// the mouse: which word on the seat back is under the pointer
+const _ttRay = new THREE.Raycaster(), _ttP = new THREE.Vector2();
+function titleHit(e) {
+  if (!TITLE.menuMesh || TITLE.go) return -1;
+  _ttP.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); _ttRay.setFromCamera(_ttP, camera);
+  const h = _ttRay.intersectObject(TITLE.menuMesh)[0]; if (!h) return -1;
+  const x = h.uv.x * TT.menu.w; return TT.menu.items.findIndex(([a, b]) => x > a - 80 && x < b);
+}
+titleEl.addEventListener('pointermove', e => { const i = titleHit(e); titleEl.classList.toggle('hot', i >= 0); if (i >= 0) titleSelect(i); });
+titleEl.addEventListener('click', e => { const i = titleHit(e); if (i >= 0) titleAct(i); });
+addEventListener('keydown', e => {
+  if (!TITLE.on || setEl.classList.contains('on')) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (TITLE.go || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'arrowleft') titleSelect(0);
+  else if (k === 'd' || k === 'arrowright') titleSelect(1);
+  else if (k === 'enter' || k === ' ' || k === 'f') titleAct(TITLE.sel);
+  else if (k === 'escape') settingsOpen();
+}, true);
+
+// every frame while the title is up (called from 370 instead of updateTrain): run the train and ride along in it
+function titleTick(dt, t) {
+  const T = TRAIN;
+  if (!TITLE.seat) titleBuild();
+  if (TITLE.lang !== lang) titlePaint();
+  if (T.state !== 'title') { T.state = 'title'; T.x = TITLE.x0 + 40; T.v = TITLE.v; T.doors = 0; T.said = 'soon'; }
+  let fade = 0;
+  if (!TITLE.go) {
+    T.x += T.v * dt;
+    if (T.x > TITLE.x1) T.x -= TITLE.x1 - TITLE.x0;
+    fade = Math.max(0, 1 - (TITLE.x1 - T.x) / 6, 1 - (T.x - TITLE.x0) / 6);   // a short blink each side of the loop seam
+  } else {
+    TITLE.goT += dt;
+    const left = T.stop - T.x;
+    T.v = left > TITLE.brake ? TITLE.v : TITLE.v * Math.sqrt(left / TITLE.brake) + .15;
+    T.x = Math.min(T.stop, T.x + T.v * dt);
+  }
+  titleFade.style.opacity = fade.toFixed(3);
+  train.position.x = T.x;
+  for (const l of T.leaves) l.g.position.x = l.home;
+  // the words fade out once you've pressed START
+  const wa = TITLE.go ? Math.max(0, 1 - TITLE.goT / 1.4) : 1;
+  for (const m of TITLE.mats) m.opacity = m.isPointsMaterial ? .8 : wa;
+  // sun patches: bright, broken up by poles and wires passing outside (slower as the train slows)
+  const sway = Math.min(1, T.v / TITLE.v), inStation = T.x > STA.px0 + 10;
+  TITLE.sun.forEach((p, i) => {
+    const pass = Math.sin(T.x * .9 + i * 1.7) * Math.sin(T.x * .37 + i), cut = pass > .55 ? .25 : 1;
+    p.material.opacity = (inStation ? .02 : .07) * cut;
+  });
+  // the dust drifts up and sideways, wrapping around inside the car
+  const dp = TITLE.dust.geometry.attributes.position;
+  for (let i = 0; i < dp.count; i++) {
+    let y = dp.getY(i) + dt * (.03 + (i % 7) * .006), x = dp.getX(i) + Math.sin(t * .4 + i) * dt * .05;
+    if (y > STA.PL + 2.4) y = STA.PL + .2;
+    dp.setXY(i, x, y);
+  }
+  dp.needsUpdate = true;
+  // sitting: a little rocking that fades out as the train slows
+  const s = TITLE.seat;
+  player.pos.set(T.x + (s.x - T.stop), 0, s.z); player.fy = STA.PL; frame.fy = STA.PL;
+  player.yaw = TITLE.yaw + Math.sin(t * .7) * .008 * sway;
+  player.pitch = TITLE.pitch + Math.sin(t * 1.9) * .003 * sway;
+  eyeY = TITLE.eye + (Math.sin(t * 8.3) * .004 + Math.sin(t * 3.1) * .005) * sway;
+  if (T.x >= T.stop) titleEnd();
+}
+// the train has stopped at 1番線: hand it back to the station loop (doors open), leave you sitting with control
+function titleEnd() {
+  const T = TRAIN, s = TITLE.seat;
+  T.x = T.stop; T.v = 0; T.state = 'dwell'; T.t = 0; T.said = '';
+  TITLE.on = false; titleFade.style.opacity = 0;
+  for (const m of TITLE.meshes) m.parent.remove(m);
+  player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
+  seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
+  document.body.classList.remove('title');
+}
 //@src 370-loop.js
 // ================================================================ loop
 const clock = new THREE.Clock();
@@ -7193,6 +7632,7 @@ function frame() {
   }
   // classroom sliding doors
   for (const d of slideDoors) { d.open += (d.target - d.open) * Math.min(1, dt * 5); d.g.position.z = d.home + d.dir * d.open * d.slide; }
+  if (TITLE.on) titleTick(dt, t);                // title screen: ride the train in (3696)
   const area = areaAt(player.pos.x, player.pos.z);
   if (area !== frame.inside) { frame.inside = area; const bg = document.querySelector('.badge'); if (bg) bg.innerHTML = AREA_BADGE[area]; }
   // floor height under you: road, sidewalk, or the school's raised floor (eased, so the step up is smooth)
@@ -7209,7 +7649,7 @@ function frame() {
   sky.material.uniforms.time.value = t;
   updateLife(dt);
   updatePeople3d(dt);
-  if (train) updateTrain(dt);
+  if (train && !TITLE.on) updateTrain(dt);
   const on = Math.sin(t * 6) > 0;
   for (const m of blinkers) m.emissiveIntensity = (on ? 1 : .15) * (TIMES[current].night ? 2.2 : 1.2);
   if ((lightTimer -= dt) <= 0) {                // move the night lights to the nearest lamps
