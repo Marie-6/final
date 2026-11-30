@@ -5,7 +5,7 @@
 //   signs   (340-reading-signs.js): { kind: 'sign', ruby: [['漢字','かんじ'],…], ro, en, zh }
 //   phrases (3685-stamp-reward.js): { kind: 'phrase', jp: '<ruby>…</ruby>', ro, en, zh, place }
 // `notebook` (340) stays the Set of romaji the sign card checks; NB_ITEMS keeps the full entries, newest last.
-// Like 円 and 自信, it lasts for this visit only (not saved in localStorage).
+// Like 円 and 自信, it's kept in the save for つづける (3693-save-game.js).
 const NB_ITEMS = new Map();
 function notebookSave(it) {
   if (!it || !it.ro) return;

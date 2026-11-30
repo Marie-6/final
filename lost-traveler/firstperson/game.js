@@ -6647,7 +6647,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') card.style.display = 
 //   signs   (340-reading-signs.js): { kind: 'sign', ruby: [['漢字','かんじ'],…], ro, en, zh }
 //   phrases (3685-stamp-reward.js): { kind: 'phrase', jp: '<ruby>…</ruby>', ro, en, zh, place }
 // `notebook` (340) stays the Set of romaji the sign card checks; NB_ITEMS keeps the full entries, newest last.
-// Like 円 and 自信, it lasts for this visit only (not saved in localStorage).
+// Like 円 and 自信, it's kept in the save for つづける (3693-save-game.js).
 const NB_ITEMS = new Map();
 function notebookSave(it) {
   if (!it || !it.ro) return;
@@ -7054,7 +7054,7 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200), goalReach(3);   // 329-goal-sign.js: next stop, the café
+  if (done) toast(lessonT('after'), 3200), goalReach(3), setTime('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
 }
 function lessonRender() {
   const c = LESSON1[lessonStep];
@@ -8283,6 +8283,40 @@ function sfxTick(dt) {
     if (chimeCtx && train) sfxTrainTick(dt, sfxAC());   // the train only once sound has started (after your first click or step)
   } catch (e) {}
 }
+//@src 3693-save-game.js
+// ---------------------------------------------------------------- save game: つづける / CONTINUE on the title screen
+// What you've done is kept in localStorage ('save') so the title screen can offer つづける: 円, 自信, the goal sign step,
+// the 手帳 (sign words and stamped phrases), the stamps already given, and who you've met. Your name is kept by the passport (3275).
+// Hooks in 3696: つづける calls saveLoad() and skips the arrival intro (passport, school note, tour); はじめる starts over
+// with saveClear(); titleEnd calls saveStart(). Written every 2 s while you play (only when something changed) and on close.
+// Nothing is saved without the title screen (?title=0, ?cam, ?bench), so test runs never touch your save.
+const SAVE_KEY = 'save';
+let saveLast = '', saveOn = false;
+function saveRead() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
+function saveHas() { return !!(saveRead() && playerName.kana); }
+function saveWrite() {
+  if (!saveOn) return;
+  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet] });
+  if (s === saveLast) return;
+  saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
+}
+function saveLoad() {
+  const s = saveRead(); if (!s) return false;
+  if (typeof s.yen === 'number') yen = s.yen;
+  if (typeof s.confidence === 'number') confidence = Math.min(CONF_MAX, s.confidence);
+  for (const it of s.nb || []) notebookSave(it);          // 3405: fills the 手帳 and the HUD word count
+  for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
+  for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
+  if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
+  if (goalStep >= 3 && !params.get('t')) setTime('hiru');   // 362: after class it's noon
+  hudPaint();
+  try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
+  return true;
+}
+function saveClear() { saveLast = ''; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function saveStart() { saveOn = true; saveWrite(); }
+setInterval(saveWrite, 2000);
+addEventListener('pagehide', saveWrite);
 //@src 3695-footsteps.js
 // ---------------------------------------------------------------- 足音 footsteps
 // Recorded concrete steps (sounds/footsteps-concrete.mp3); until that loads, a synthesized step: filtered noise plus a low thump.
@@ -8366,7 +8400,8 @@ const TITLE = {
   vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
   fogFar: 640, fogNear: 150,     // clearer air while the title is up (the sea and sky stay blue); eases back to normal as the train brakes
   brake: 120,                    // braking distance (m), so the stop takes about 12 s
-  sel: 1, lang: '', hover: -1,
+  ids: saveHas() ? ['set', 'cont', 'go'] : ['set', 'go'],   // the menu on the seat back; つづける only once there's a save (3693)
+  sel: 1, lang: '', hover: -1, cont: false,
   carI: 4,                       // the last car: when it stops, its door at x 29.2 opens right by the 駅名標 (x 28, 210)
   seatX: 3.3, yaw: -.62, pitch: -.13, eye: 1.26,     // your seat (car-local x, north side), looking across and down the car
   arriveYaw: -.35,               // where you end up looking when the train stops: through the window at the 駅名標
@@ -8438,14 +8473,16 @@ const TT = {
     g.save(); g.translate(1450, 560); g.rotate(-.3); g.fillRect(-10, -18, 20, 36); g.restore();
   } },
   // the seat back: 3.4 x .46 m. Item hit boxes are in canvas x.
-  menu: { w: 2048, h: 280, items: [[420, 1000], [1120, 1760]], draw(g, w, h) {
+  menu: { w: 2048, h: 280, items: [], draw(g, w, h) {
     g.clearRect(0, 0, w, h);
-    const en = lang === 'en', L = [['設定', en ? 'OPTIONS' : '选项'], ['はじめる', en ? 'START' : '开始']];
-    L.forEach(([jp, sub], i) => {
-      const [a] = this.items[i], on = TITLE.sel === i, col = on ? '#FFC93C' : '#FFFFFF';
+    const en = lang === 'en', three = TITLE.ids.length > 2, fs = three ? 140 : 170;
+    const L = { set: ['設定', en ? 'OPTIONS' : '选项'], cont: ['つづける', en ? 'CONTINUE' : '继续'], go: ['はじめる', en ? 'START' : '开始'] };
+    this.items = three ? [[170, 500], [640, 1220], [1360, 1940]] : [[420, 1000], [1120, 1760]];
+    TITLE.ids.forEach((id, i) => {
+      const [jp, sub] = L[id], [a] = this.items[i], on = TITLE.sel === i, col = on ? '#FFC93C' : '#FFFFFF';
       if (on) { g.fillStyle = col; g.beginPath(); g.moveTo(a - 70, 112); g.lineTo(a - 26, 140); g.lineTo(a - 70, 168); g.fill(); }
-      titleText(g, jp, a, 190, 170, col, 900, 'left', 6, 4);
-      titleText(g, sub, a + 6, 254, 46, on ? '#FFC93C' : 'rgba(255,255,255,.8)', 900, 'left', 0, 10);
+      titleText(g, jp, a, 190, fs, col, 900, 'left', 6, 4);
+      titleText(g, sub, a + 6, 254, three ? 40 : 46, on ? '#FFC93C' : 'rgba(255,255,255,.8)', 900, 'left', 0, 10);
     });
   } },
   // the panel under the seat: 3.4 x .33 m
@@ -8531,7 +8568,9 @@ function titleBuild() {
 function titleSelect(i) { if (TITLE.sel === i) return; TITLE.sel = i; titlePaint(); }
 function titleAct(i) {
   if (TITLE.go) return;
-  if (i === 0) return settingsOpen();
+  const id = TITLE.ids[i];
+  if (id === 'set') return settingsOpen();
+  if (id === 'cont') TITLE.cont = saveLoad(); else saveClear();   // 3693: つづける picks up your save, はじめる starts over
   TITLE.go = true; titleEl.classList.add('going');
   titleEl.classList.remove('hot');
   const en = lang === 'en';
@@ -8552,8 +8591,8 @@ addEventListener('keydown', e => {
   e.stopImmediatePropagation(); e.preventDefault();
   if (TITLE.go || e.repeat) return;
   const k = e.key.toLowerCase();
-  if (k === 'a' || k === 'arrowleft') titleSelect(0);
-  else if (k === 'd' || k === 'arrowright') titleSelect(1);
+  if (k === 'a' || k === 'arrowleft') titleSelect(Math.max(0, TITLE.sel - 1));
+  else if (k === 'd' || k === 'arrowright') titleSelect(Math.min(TITLE.ids.length - 1, TITLE.sel + 1));
   else if (k === 'enter' || k === ' ' || k === 'f') titleAct(TITLE.sel);
   else if (k === 'escape') settingsOpen();
   else if (k === 'n') notebookOpen();   // 3405
@@ -8628,6 +8667,8 @@ function titleEnd() {
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
+  saveStart();     // 3693: from here on, what you do is saved
+  if (TITLE.cont) return toast(`おかえりなさい · ${lang === 'en' ? 'okaerinasai · Welcome back' : '欢迎回来'}`, 3200);   // つづける: no passport, note or tour
   introStart();   // passport, then the tour (3697)
 }
 //@src 3697-intro.js
