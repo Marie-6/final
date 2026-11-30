@@ -28,7 +28,7 @@ const nbkEl = (() => {
 #nbk .pg.r{border-radius:2px 8px 8px 2px;box-shadow:inset 18px 0 22px -14px rgba(29,43,74,.35);transform-origin:left center;animation:ppOpen .7s .15s cubic-bezier(.3,.8,.3,1) both}
 #nbk .top{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:14px;border-bottom:1.5px solid rgba(29,43,74,.18);font:900 11px var(--font);letter-spacing:.16em;color:var(--brown)}
 #nbk .top b{font:900 18px var(--font);letter-spacing:.08em;color:var(--ink)}
-#nbk .top b rt{font-size:8px;color:var(--brown)}
+#nbk .top b rt{font:700 10px var(--font);color:#4A5878}
 #nbk .top .seal{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--pg),0 0 0 3.5px var(--sun)}
 #nbk .top .no{margin-left:auto;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--red)}
 #nbk .stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;justify-items:center}
@@ -38,15 +38,15 @@ const nbkEl = (() => {
 #nbk .st.got.new{animation:nbStamp .35s cubic-bezier(.5,0,.7,1.4) backwards}
 @keyframes nbStamp{0%{opacity:0;transform:rotate(var(--r,-10deg)) scale(2.4)}70%{opacity:1;transform:rotate(var(--r,-10deg)) scale(.94)}}
 #nbk .st em{font:900 9px var(--font);font-style:normal;letter-spacing:.14em}
-#nbk .st b{font:900 15px/1.3 var(--font);margin:2px 0}
-#nbk .st b rt{font-size:6px;color:var(--red)}
+#nbk .st b{font:900 15px/1.6 var(--font);margin:2px 0}
+#nbk .st b rt{font:700 9px var(--font);color:var(--red)}
 #nbk .st small{font:700 7.5px var(--font);letter-spacing:.14em}
 #nbk .st.empty{border:2.5px dotted rgba(200,55,47,.3);color:rgba(200,55,47,.4);font:900 22px var(--font)}
 #nbk .st.empty small{display:block;font:700 8px var(--font);letter-spacing:.14em}
 #nbk .pick{margin-top:auto;padding-top:14px;min-height:62px}
 #nbk .say{padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 1.5px rgba(29,43,74,.12)}
-#nbk .say b{display:block;font:900 17px var(--font);line-height:1.8}
-#nbk .say b rt{font-size:8px;color:var(--brown)}
+#nbk .say b{display:block;font:900 17px var(--font);line-height:2.3}
+#nbk .say b rt{font:700 11px var(--font);color:#4A5878}
 #nbk .say .ro{display:block;font:600 12px var(--font);color:#6E7A93}
 #nbk .say .tr{display:block;font:500 13px var(--font);color:var(--ink)}
 #nbk .say small.k{display:flex;align-items:center;gap:6px;font:700 10px var(--font);letter-spacing:.08em;color:#6E7A93}
@@ -56,8 +56,8 @@ const nbkEl = (() => {
 #nbk .tkt:hover{transform:rotate(var(--r,0deg)) translateY(-2px)}
 #nbk .tkt::before{content:'';position:absolute;left:50%;top:-7px;width:44px;height:14px;margin-left:-22px;background:var(--tape,rgba(244,169,190,.75));transform:rotate(-4deg);z-index:1;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 #nbk .tkt > *:not(.tk){display:block}
-#nbk .tkt b{font:900 18px var(--font);line-height:1.9}
-#nbk .tkt b rt{font-size:8px;color:var(--brown)}
+#nbk .tkt b{font:900 18px var(--font);line-height:2.3}
+#nbk .tkt b rt{font:700 11px var(--font);color:#4A5878}
 #nbk .tkt .ro{font:600 11px var(--font);color:#6E7A93}
 #nbk .tkt .tr{font:500 12px var(--font);color:var(--ink)}
 #nbk .tkt.blank{cursor:default;color:rgba(29,43,74,.35);border:2px dashed rgba(29,43,74,.2);border-radius:12px;text-align:center;font:700 12px/1.6 var(--font)}
@@ -112,7 +112,8 @@ function notebookOpen() {
   if (typeof settingsClose === 'function') settingsClose();
   if (locked()) document.exitPointerLock();
   keys.clear(); notebookPaint(); nbkEl.classList.add('on');
-  const sc = nbkEl.querySelector('.pass'); if (sc) sc.scrollTop = 0;   // (the panel may not have a .pass wrapper)
+  diaryPaint();   // 3407-diary-page.js (only if the にっき tab is open)
+  nbkEl.querySelectorAll('.pg').forEach(p => p.scrollTop = 0);
 }
 function notebookClose() { nbkEl.classList.remove('on'); }
 nbkEl.addEventListener('click', e => {

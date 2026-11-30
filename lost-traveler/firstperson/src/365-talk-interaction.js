@@ -143,6 +143,7 @@ function talkShow(line, after) {
   talkQ('.role').textContent = role; talkQ('.dlg').dataset.by = by;
   if (line.pay) walletPay(line.pay);    // 327-hud.js
   if (line.goal) goalReach(line.goal);  // 329-goal-sign.js
+  diaryTalk(S.who, line);               // 3406-diary-log.js
   const pt = talkQ('.pt');
   if (people3d[S.who] || (by === 'narr' && !T.shown)) pt.classList.remove('in');   // 3D people need no portrait
   else { talkPortrait(S.who, line.face); pt.classList.add('in'); T.shown = true; }
