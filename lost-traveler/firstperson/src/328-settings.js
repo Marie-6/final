@@ -23,7 +23,8 @@ const setEl = (() => {
   st.textContent = `
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
-body.no-trans:not(.peek) .tr{display:none!important}
+body.no-trans:not(.peek) .tr:not(#talk .tr):not(#nbk .tr){display:none!important}
+body.no-trans:not(.peek) :is(#talk,#nbk) .tr{visibility:hidden}
 #set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;font-family:var(--font);color:#fff;background:radial-gradient(ellipse at 50% 45%,rgba(10,16,30,.25),rgba(10,16,30,.62))}
 #set.on{display:grid}
 #set .pass{position:relative;width:min(820px,100%);height:min(620px,calc(100vh - 32px));display:grid;grid-template-rows:auto 1fr auto;border-radius:14px;overflow:hidden;
