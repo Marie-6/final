@@ -65,7 +65,7 @@ function sfxBell(f, at, vol, dur = 1.2, out) {
 const sfxRnd = (a, b) => a + Math.random() * (b - a);
 // ---- recordings in sounds/ (trimmed and level-matched). Decoded once at load (an offline context can decode before
 // you've clicked); until one has loaded, the synthesized version plays instead.
-const SFX_CLIPS = { drink: 'drinking', pour: 'pouring-water', bell: 'desk-bell' };
+const SFX_CLIPS = { drink: 'drinking', pour: 'pouring-water', bell: 'desk-bell', annJa: 'announce-minato-ja', annEn: 'announce-minato-en' };   // ann*: the train announcement (3696), Fish Audio voice "JR"
 sfx.clips = {};
 for (const [k, f] of Object.entries(SFX_CLIPS)) {
   try { fetch(`sounds/${f}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(buf => { sfx.clips[k] = buf; }).catch(() => {}); } catch (e) {}

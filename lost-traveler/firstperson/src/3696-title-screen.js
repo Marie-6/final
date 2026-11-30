@@ -192,7 +192,20 @@ function titleAct(i) {
   TITLE.go = true; titleEl.classList.add('going');
   titleEl.classList.remove('hot');
   const en = lang === 'en';
-  setTimeout(() => toast(`まもなく、みなとです · ${en ? 'mamonaku, minato desu · Arriving at Minato soon' : '即将到达みなと站'}`, 4200), 1200);
+  if (!TITLE.cont) titleAnnounce();   // only when you start a new game (はじめる), not on つづける
+}
+// the train announcement as you pull into みなと: a two-tone chime, then the Japanese and the English recordings
+// (sounds/announce-minato-ja.mp3 / -en.mp3, made with Fish Audio's "JR" voice), each with its subtitle.
+// Until the recordings have loaded, just the subtitle shows.
+function titleAnnounce() {
+  const en = lang === 'en', ja = sfx.clips.annJa, eng = sfx.clips.annEn, t0 = .8, tJa = t0 + 1.0;
+  sfxBell(1046, t0, .1); sfxBell(784, t0 + .38, .1);
+  sfxClip('annJa', tJa);
+  setTimeout(() => toast(`まもなく、みなと、みなとです。お<ruby>出口<rt>でぐち</rt></ruby>は、<ruby>左側<rt>ひだりがわ</rt></ruby>です。 · ${en ? 'Arriving at Minato soon.' : '即将到达みなと站。'}`, ja ? ja.duration * 1000 : 4200), tJa * 1000);
+  if (!ja || !eng) return;
+  const tEn = tJa + ja.duration + .5;
+  sfxClip('annEn', tEn);
+  setTimeout(() => toast('The next station is Minato. The doors on the left side will open.', eng.duration * 1000 + 300), tEn * 1000);
 }
 // the mouse: which word on the seat back is under the pointer
 const _ttRay = new THREE.Raycaster(), _ttP = new THREE.Vector2();
