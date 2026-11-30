@@ -31,6 +31,7 @@ function backCity() {
   for (let i = 0; i < 150; i++) {
     const s = rand() < .5 ? -1 : 1, x = s * range(70, 175), z = range(-440, 170), h = range(18, 70), w = range(10, 20);
     if (Math.abs(z - VIA.z) < w / 2 + 6 || Math.abs(z + 132) < w / 2 + 18) continue;   // the railway line and its lanes and houses (256)
+    if (x < -55 && z < VIA.z) continue;   // the bay south-west of town (258): open view from the viaduct
     mesh(new THREE.BoxGeometry(w, h, w), matFor(h), x, h / 2, z, scene, false);
   }
 }

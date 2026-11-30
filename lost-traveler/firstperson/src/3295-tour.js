@@ -117,6 +117,6 @@ addEventListener('keyup', e => { if (tourI >= 0) e.stopImmediatePropagation(); }
 (function tourFirst() {
   let seen = false; try { seen = !!localStorage.getItem('tourDone'); } catch (e) {}
   if ((seen && !params.has('tour')) || document.body.classList.contains('shot')) return;
-  if (document.getElementById('loading') || passportEl.classList.contains('on')) return setTimeout(tourFirst, 300);
-  setTimeout(tourOpen, 400);
+  if (document.getElementById('loading') || passportEl.classList.contains('on') || document.body.classList.contains('title')) return setTimeout(tourFirst, 300);
+  setTimeout(() => passportEl.classList.contains('on') ? tourFirst() : tourOpen(), 400);   // the passport may open just after the title screen (3696)
 })();
