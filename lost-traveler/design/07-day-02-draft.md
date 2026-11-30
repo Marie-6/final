@@ -1,6 +1,6 @@
 # Day 2 (draft)
 
-Nov 20, 2026 · @Marie
+Nov 20, 2026 · updated Nov 30, 2026 · @Marie
 
 The first full day. Rules, characters and style live in Lost Traveler: Game Rules.
 
@@ -9,6 +9,8 @@ The first full day. Rules, characters and style live in Lost Traveler: Game Rule
 - **Switched on:** main tasks, daily tasks, hidden discovery, night exploring, the diary. The lesson is skippable.
 - **Morning main task:** buy breakfast at the konbini for Satō-san, when its shutter goes up.
 - **Afternoon and evening main tasks:** still to be planned.
+
+**Built so far (Nov 30), a first sketch:** you wake in room 201 at さくら荘 with a 2日目 · DAY 2 card. The goal board shows three steps: buy a morning drink at a vending machine (自販機), walk to school for your second class (学校), then "Day 2 continues soon…" (つづく). The konbini breakfast task isn't built yet. Like every day, it ends at the desk with the diary and おやすみなさい.
 
 ## Optional tasks and hidden discovery
 
