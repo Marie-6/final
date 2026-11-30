@@ -228,6 +228,7 @@ function titleTick(dt, t) {
   } else {
     TITLE.goT += dt;
     // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
+    if (!TITLE.arrived && TITLE.goT >= TITLE.dark && TITLE.cont && saveSpot) return titleEnd();   // つづける off the station: no pull-in, you fade in where you were (3693)
     if (!TITLE.arrived && TITLE.goT >= TITLE.dark) { TITLE.arrived = true; titleEl.classList.add('arrived'); T.x = T.stop - TITLE.jumpTo; T.v = TITLE.vIn; }
     if (!TITLE.arrived) T.x += T.v * dt;
     else { const left = T.stop - T.x; T.v = TITLE.vIn * Math.sqrt(Math.max(left, 0) / TITLE.jumpTo) + .15; T.x = Math.min(T.stop, T.x + T.v * dt); }
@@ -284,6 +285,7 @@ function titleEnd() {
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
   saveStart();     // 3693: from here on, what you do is saved
+  if (TITLE.cont) saveSpotEnter();
   if (TITLE.cont) return toast(`おかえりなさい · ${lang === 'en' ? 'okaerinasai · Welcome back' : '欢迎回来'}`, 3200);   // つづける: no passport, note or tour
   introStart();   // passport, then the tour (3697)
 }

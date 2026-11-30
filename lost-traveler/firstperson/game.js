@@ -7707,7 +7707,13 @@ const BARISTA_DAY1 = {
       ] },
     { id: 'water', jp: 'お{水|みず}は あちらです。セルフサービスです。', ro: 'O-mizu wa achira desu. Serufu sābisu desu.', en: "The water is over there. It's self-service.", zh: '水在那边，是自助的。', act: 'point', next: 'more' },
     { id: 'help', jp: 'だいじょうぶですよ。', ro: 'Daijōbu desu yo.', en: "That's okay!", zh: '没关系哦。', face: 'smile', next: 'more' },
-    { id: 'more', jp: 'ほかに なにか ございますか？', ro: 'Hoka ni nanika gozaimasu ka?', en: 'What else can I help you with?', zh: '还有什么需要帮忙的吗？', face: 'smile', act: 'nod', end: true },
+    { id: 'more', jp: 'ほかに なにか ございますか？', ro: 'Hoka ni nanika gozaimasu ka?', en: 'What else can I help you with?', zh: '还有什么需要帮忙的吗？', face: 'smile', act: 'nod',
+      choices: [
+        { jp: 'コーヒーを ください。', ro: 'Kōhī o kudasai.', en: 'A coffee, please.', zh: '请给我一杯咖啡。', next: 'coffee',
+          reward: { place: 'カフェ', jp: 'コーヒーをください', ro: 'Kōhī o kudasai', en: 'A coffee, please', zh: '请给我咖啡' } },
+        { jp: 'だいじょうぶです。ありがとうございます。', ro: 'Daijōbu desu. Arigatō gozaimasu.', en: "No, that's all. Thank you.", zh: '不用了，谢谢。', next: 'bye' },
+      ] },
+    { id: 'bye', jp: 'はい、ありがとうございました！', ro: 'Hai, arigatō gozaimashita!', en: 'Okay, thank you very much!', zh: '好的，谢谢光临！', face: 'smile', act: 'bow', end: true },
     { id: 'coffee', jp: 'コーヒーですね。ホットと アイス、どちらに しますか？', ro: 'Kōhī desu ne. Hotto to aisu, dochira ni shimasu ka?', en: 'A coffee. Hot or iced?', zh: '咖啡是吧。要热的还是冰的？',
       choices: [
         { jp: 'ホットで おねがいします。', ro: 'Hotto de onegaishimasu.', en: 'Hot, please.', zh: '请给我热的。', next: 'hot' },
@@ -8289,19 +8295,30 @@ function sfxTick(dt) {
 // the 手帳 (sign words and stamped phrases), the stamps already given, and who you've met. Your name is kept by the passport (3275).
 // Hooks in 3696: つづける calls saveLoad() and skips the arrival intro (passport, school note, tour); はじめる starts over
 // with saveClear(); titleEnd calls saveStart(). Written every 2 s while you play (only when something changed) and on close.
+// Where you were: the last spot you stood on freely (not seated, talking, in class or in the train). Off the station, つづける
+// fades in there instead of pulling into 1番線 (3696 titleTick → titleEnd → saveSpotEnter). At the station you ride in as usual.
 // Nothing is saved without the title screen (?title=0, ?cam, ?bench), so test runs never touch your save.
 const SAVE_KEY = 'save';
-let saveLast = '', saveOn = false;
+let saveLast = '', saveOn = false, saveSpot = null;   // saveSpot: { x, z, fy, yaw } or null (the station)
 function saveRead() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
 function saveHas() { return !!(saveRead() && playerName.kana); }
+// your spot, only while you're standing free; otherwise the last good one stays
+function saveSpotTake() {
+  const p = player.pos;
+  if (seated || seatAnim || actAnim || talking || lessonStep >= 0 || inTrain(p.x, p.z)) return;
+  const atStation = player.fy > STA.PL - 1 || (p.x > STA.x0 - 1 && p.x < STA.x1 + 1 && p.z < STA.zN + 1 && p.z > STA.zS - 1);
+  saveSpot = atStation ? null : { x: +p.x.toFixed(2), z: +p.z.toFixed(2), fy: +player.fy.toFixed(3), yaw: +player.yaw.toFixed(3) };
+}
 function saveWrite() {
   if (!saveOn) return;
-  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet] });
+  saveSpotTake();
+  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
 function saveLoad() {
   const s = saveRead(); if (!s) return false;
+  saveSpot = s.spot && isFinite(s.spot.x) && isFinite(s.spot.z) ? s.spot : null;
   if (typeof s.yen === 'number') yen = s.yen;
   if (typeof s.confidence === 'number') confidence = Math.min(CONF_MAX, s.confidence);
   for (const it of s.nb || []) notebookSave(it);          // 3405: fills the 手帳 and the HUD word count
@@ -8313,10 +8330,22 @@ function saveLoad() {
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;
 }
-function saveClear() { saveLast = ''; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function saveClear() { saveLast = ''; saveSpot = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function saveStart() { saveOn = true; saveWrite(); }
 setInterval(saveWrite, 2000);
 addEventListener('pagehide', saveWrite);
+// つづける off the station: stand where you left off and fade in from the black of the title ride
+function saveSpotEnter() {
+  const sp = saveSpot; if (!sp) return false;
+  seated = null; eyeY = 1.62;
+  player.pos.set(sp.x, 0, sp.z); player.fy = sp.fy; frame.fy = sp.fy; player.yaw = sp.yaw || 0; player.pitch = .05;
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;z-index:30;background:#0C1220;opacity:1;pointer-events:none;transition:opacity .9s ease';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = 0; }));
+  setTimeout(() => f.remove(), 1200);
+  return true;
+}
 //@src 3695-footsteps.js
 // ---------------------------------------------------------------- 足音 footsteps
 // Recorded concrete steps (sounds/footsteps-concrete.mp3); until that loads, a synthesized step: filtered noise plus a low thump.
@@ -8612,6 +8641,7 @@ function titleTick(dt, t) {
   } else {
     TITLE.goT += dt;
     // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
+    if (!TITLE.arrived && TITLE.goT >= TITLE.dark && TITLE.cont && saveSpot) return titleEnd();   // つづける off the station: no pull-in, you fade in where you were (3693)
     if (!TITLE.arrived && TITLE.goT >= TITLE.dark) { TITLE.arrived = true; titleEl.classList.add('arrived'); T.x = T.stop - TITLE.jumpTo; T.v = TITLE.vIn; }
     if (!TITLE.arrived) T.x += T.v * dt;
     else { const left = T.stop - T.x; T.v = TITLE.vIn * Math.sqrt(Math.max(left, 0) / TITLE.jumpTo) + .15; T.x = Math.min(T.stop, T.x + T.v * dt); }
@@ -8668,6 +8698,7 @@ function titleEnd() {
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
   saveStart();     // 3693: from here on, what you do is saved
+  if (TITLE.cont) saveSpotEnter();
   if (TITLE.cont) return toast(`おかえりなさい · ${lang === 'en' ? 'okaerinasai · Welcome back' : '欢迎回来'}`, 3200);   // つづける: no passport, note or tour
   introStart();   // passport, then the tour (3697)
 }

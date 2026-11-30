@@ -16,7 +16,13 @@ const BARISTA_DAY1 = {
       ] },
     { id: 'water', jp: 'お{水|みず}は あちらです。セルフサービスです。', ro: 'O-mizu wa achira desu. Serufu sābisu desu.', en: "The water is over there. It's self-service.", zh: '水在那边，是自助的。', act: 'point', next: 'more' },
     { id: 'help', jp: 'だいじょうぶですよ。', ro: 'Daijōbu desu yo.', en: "That's okay!", zh: '没关系哦。', face: 'smile', next: 'more' },
-    { id: 'more', jp: 'ほかに なにか ございますか？', ro: 'Hoka ni nanika gozaimasu ka?', en: 'What else can I help you with?', zh: '还有什么需要帮忙的吗？', face: 'smile', act: 'nod', end: true },
+    { id: 'more', jp: 'ほかに なにか ございますか？', ro: 'Hoka ni nanika gozaimasu ka?', en: 'What else can I help you with?', zh: '还有什么需要帮忙的吗？', face: 'smile', act: 'nod',
+      choices: [
+        { jp: 'コーヒーを ください。', ro: 'Kōhī o kudasai.', en: 'A coffee, please.', zh: '请给我一杯咖啡。', next: 'coffee',
+          reward: { place: 'カフェ', jp: 'コーヒーをください', ro: 'Kōhī o kudasai', en: 'A coffee, please', zh: '请给我咖啡' } },
+        { jp: 'だいじょうぶです。ありがとうございます。', ro: 'Daijōbu desu. Arigatō gozaimasu.', en: "No, that's all. Thank you.", zh: '不用了，谢谢。', next: 'bye' },
+      ] },
+    { id: 'bye', jp: 'はい、ありがとうございました！', ro: 'Hai, arigatō gozaimashita!', en: 'Okay, thank you very much!', zh: '好的，谢谢光临！', face: 'smile', act: 'bow', end: true },
     { id: 'coffee', jp: 'コーヒーですね。ホットと アイス、どちらに しますか？', ro: 'Kōhī desu ne. Hotto to aisu, dochira ni shimasu ka?', en: 'A coffee. Hot or iced?', zh: '咖啡是吧。要热的还是冰的？',
       choices: [
         { jp: 'ホットで おねがいします。', ro: 'Hotto de onegaishimasu.', en: 'Hot, please.', zh: '请给我热的。', next: 'hot' },

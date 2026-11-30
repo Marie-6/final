@@ -3,19 +3,30 @@
 // the 手帳 (sign words and stamped phrases), the stamps already given, and who you've met. Your name is kept by the passport (3275).
 // Hooks in 3696: つづける calls saveLoad() and skips the arrival intro (passport, school note, tour); はじめる starts over
 // with saveClear(); titleEnd calls saveStart(). Written every 2 s while you play (only when something changed) and on close.
+// Where you were: the last spot you stood on freely (not seated, talking, in class or in the train). Off the station, つづける
+// fades in there instead of pulling into 1番線 (3696 titleTick → titleEnd → saveSpotEnter). At the station you ride in as usual.
 // Nothing is saved without the title screen (?title=0, ?cam, ?bench), so test runs never touch your save.
 const SAVE_KEY = 'save';
-let saveLast = '', saveOn = false;
+let saveLast = '', saveOn = false, saveSpot = null;   // saveSpot: { x, z, fy, yaw } or null (the station)
 function saveRead() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
 function saveHas() { return !!(saveRead() && playerName.kana); }
+// your spot, only while you're standing free; otherwise the last good one stays
+function saveSpotTake() {
+  const p = player.pos;
+  if (seated || seatAnim || actAnim || talking || lessonStep >= 0 || inTrain(p.x, p.z)) return;
+  const atStation = player.fy > STA.PL - 1 || (p.x > STA.x0 - 1 && p.x < STA.x1 + 1 && p.z < STA.zN + 1 && p.z > STA.zS - 1);
+  saveSpot = atStation ? null : { x: +p.x.toFixed(2), z: +p.z.toFixed(2), fy: +player.fy.toFixed(3), yaw: +player.yaw.toFixed(3) };
+}
 function saveWrite() {
   if (!saveOn) return;
-  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet] });
+  saveSpotTake();
+  const s = JSON.stringify({ v: 1, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
 function saveLoad() {
   const s = saveRead(); if (!s) return false;
+  saveSpot = s.spot && isFinite(s.spot.x) && isFinite(s.spot.z) ? s.spot : null;
   if (typeof s.yen === 'number') yen = s.yen;
   if (typeof s.confidence === 'number') confidence = Math.min(CONF_MAX, s.confidence);
   for (const it of s.nb || []) notebookSave(it);          // 3405: fills the 手帳 and the HUD word count
@@ -27,7 +38,19 @@ function saveLoad() {
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;
 }
-function saveClear() { saveLast = ''; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function saveClear() { saveLast = ''; saveSpot = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function saveStart() { saveOn = true; saveWrite(); }
 setInterval(saveWrite, 2000);
 addEventListener('pagehide', saveWrite);
+// つづける off the station: stand where you left off and fade in from the black of the title ride
+function saveSpotEnter() {
+  const sp = saveSpot; if (!sp) return false;
+  seated = null; eyeY = 1.62;
+  player.pos.set(sp.x, 0, sp.z); player.fy = sp.fy; frame.fy = sp.fy; player.yaw = sp.yaw || 0; player.pitch = .05;
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;z-index:30;background:#0C1220;opacity:1;pointer-events:none;transition:opacity .9s ease';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = 0; }));
+  setTimeout(() => f.remove(), 1200);
+  return true;
+}
