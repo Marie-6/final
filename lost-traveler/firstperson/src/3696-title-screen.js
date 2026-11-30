@@ -276,4 +276,5 @@ function titleEnd() {
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
+  introStart();   // passport, then the tour (3697)
 }

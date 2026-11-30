@@ -116,7 +116,7 @@ addEventListener('keyup', e => { if (tourI >= 0) e.stopImmediatePropagation(); }
 // the first time: wait for the street to load and the passport card to close, then start
 (function tourFirst() {
   let seen = false; try { seen = !!localStorage.getItem('tourDone'); } catch (e) {}
-  if ((seen && !params.has('tour')) || document.body.classList.contains('shot')) return;
+  if ((seen && !params.has('tour')) || document.body.classList.contains('shot') || document.body.classList.contains('intro')) return;   // the arrival intro (3697) opens it instead
   if (document.getElementById('loading') || passportEl.classList.contains('on') || document.body.classList.contains('title')) return setTimeout(tourFirst, 300);
   setTimeout(() => passportEl.classList.contains('on') ? tourFirst() : tourOpen(), 400);   // the passport may open just after the title screen (3696)
 })();

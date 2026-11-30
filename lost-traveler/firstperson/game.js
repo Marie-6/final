@@ -6081,7 +6081,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (passportEl.classList.contains('on')) e.stopImmediatePropagation(); }, true);
 // the first time: the card comes up once the street has loaded
 (function passportFirst() {
-  if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot')) return;   // ?passport shows it again (testing)
+  if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot') || document.body.classList.contains('intro')) return;   // the arrival intro (3697) opens it instead   // ?passport shows it again (testing)
   if (document.getElementById('loading') || document.body.classList.contains('title')) return setTimeout(passportFirst, 300);   // waits for the title screen (3696)
   passportOpen();
 })();
@@ -6560,7 +6560,7 @@ addEventListener('keyup', e => { if (tourI >= 0) e.stopImmediatePropagation(); }
 // the first time: wait for the street to load and the passport card to close, then start
 (function tourFirst() {
   let seen = false; try { seen = !!localStorage.getItem('tourDone'); } catch (e) {}
-  if ((seen && !params.has('tour')) || document.body.classList.contains('shot')) return;
+  if ((seen && !params.has('tour')) || document.body.classList.contains('shot') || document.body.classList.contains('intro')) return;   // the arrival intro (3697) opens it instead
   if (document.getElementById('loading') || passportEl.classList.contains('on') || document.body.classList.contains('title')) return setTimeout(tourFirst, 300);
   setTimeout(() => passportEl.classList.contains('on') ? tourFirst() : tourOpen(), 400);   // the passport may open just after the title screen (3696)
 })();
@@ -8621,6 +8621,28 @@ function titleEnd() {
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
+  introStart();   // passport, then the tour (3697)
+}
+//@src 3697-intro.js
+// ---------------------------------------------------------------- intro: what happens when the train pulls into みなと
+// Every time you press はじめる and ride in (3696 titleEnd calls introStart), the game starts the same way:
+//   1. the doors open, a short beat, then the passport comes up (3275): make your own name (a saved name is filled in,
+//      so Enter keeps it)
+//   2. once the passport is stamped and closed, the tour guide walks you through the screen (3295)
+// While body.intro is on, 3275's and 3295's own first-visit openers stay quiet so nothing opens twice.
+// Without the title screen (?title=0, ?cam, ?bench) those first-visit openers work as before.
+const INTRO = { wait: 1200 };   // ms after the doors open before the passport comes up
+function introStart() {
+  document.body.classList.add('intro');
+  const tourStep = () => {
+    if (passportEl.classList.contains('on')) return setTimeout(tourStep, 300);
+    setTimeout(() => {
+      tourOpen();
+      const done = () => tourI >= 0 ? setTimeout(done, 300) : document.body.classList.remove('intro');
+      done();
+    }, 400);
+  };
+  setTimeout(() => { passportOpen(); setTimeout(tourStep, 300); }, INTRO.wait);
 }
 //@src 370-loop.js
 // ================================================================ loop

@@ -270,7 +270,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (passportEl.classList.contains('on')) e.stopImmediatePropagation(); }, true);
 // the first time: the card comes up once the street has loaded
 (function passportFirst() {
-  if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot')) return;   // ?passport shows it again (testing)
+  if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot') || document.body.classList.contains('intro')) return;   // the arrival intro (3697) opens it instead   // ?passport shows it again (testing)
   if (document.getElementById('loading') || document.body.classList.contains('title')) return setTimeout(passportFirst, 300);   // waits for the title screen (3696)
   passportOpen();
 })();
