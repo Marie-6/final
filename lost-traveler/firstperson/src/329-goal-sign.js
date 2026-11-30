@@ -17,9 +17,19 @@ const GOAL_STEPS = [
     prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
   { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Order a coffee', zh: '点一杯咖啡',
     hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
-    prev: [['教室', 'きょうしつ']], next: [['つづく', '']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
-  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
-    prev: [['教室', 'きょうしつ']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
+    prev: [['教室', 'きょうしつ']], next: [['受付', 'うけつけ']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+  // after the café (3662-talk-tanaka-room.js → 3688-wrong-doors.js → 3689-talk-sato.js → 3407-diary-page.js)
+  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
+    hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
+    prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
+  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
+    hint: { en: 'Toward the station. Read the signs: no arrow this time!', zh: '在车站那边。读一读招牌：这次没有箭头！' }, free: true,
+    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => null },
+  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Write your diary, then sleep', zh: '写日记，然后睡觉',
+    hint: { en: 'Fill in the blanks, then press おやすみなさい', zh: '填好空格，再按 おやすみなさい' }, free: true,
+    prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => null },
+  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
+    prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];
 let goalStep = 0;
 const goalEl = (() => {
@@ -49,6 +59,7 @@ const goalEl = (() => {
 #goal .stamp{position:absolute;right:8px;top:14px;width:70px;height:70px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 17px var(--font);transform:rotate(-14deg);background:rgba(255,248,238,.92)}
 #goal.done .stamp{display:grid;animation:goalStamp .35s ease-out}
 #goal.done .where{display:none}
+#goal.free .where .ar,#goal.free .where b{display:none}
 #goal.moved .bd{animation:goalMove .5s ease-out}
 @keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
 @keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
@@ -63,7 +74,7 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>`
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots">${'<i></i>'.repeat(GOAL_STEPS.length - 1)}</span></div>`
     + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
     + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
@@ -86,6 +97,7 @@ function goalPaint() {
   q('.pv').innerHTML = '← ' + paperRuby(s.prev);
   q('.nx').innerHTML = paperRuby(s.next) + ' →';
   goalEl.classList.toggle('done', !!s.done);
+  goalEl.classList.toggle('free', !!s.free);   // no arrow: read the street yourself
   goalPin.querySelector('i').innerHTML = uiIcon(s.icon, '#fff', 13);
   goalPin.querySelector('.pn').innerHTML = paperRuby(s.name);
 }

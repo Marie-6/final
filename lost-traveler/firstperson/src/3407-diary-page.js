@@ -2,7 +2,7 @@
 // Left page: today's entry, built from the log (3406-diary-log.js) as past-tense sentences with one blank each.
 // Pick the right word for the blank and the line is written in; tap a written line to hear it. Flip back with ‹ › to earlier days.
 // Right page: today at a glance (stamps, words, yen, people you met).
-// Ending the day is TEST ONLY for now: with ?debug an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
+// Ending the day: after 佐藤さん's おやすみなさい (goal step 6, 3689-talk-sato.js), or any time with ?debug, an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
 // (To clear old pages: localStorage.removeItem('diary'))
 let DY_HIST = []; try { DY_HIST = JSON.parse(localStorage.getItem('diary') || '[]') || []; } catch (e) {}
 let DY_FILL = {}, dyView = -1, dySaid = [];   // chosen word per line today; -1 = today's page, else an index into DY_HIST; what each shown line says
@@ -18,7 +18,7 @@ const DY_VERB = {
 };
 const DY_NUM = ['', '{一|ひと}つ', '{二|ふた}つ', '{三|みっ}つ', '{四|よっ}つ', '{五|いつ}つ', '{六|むっ}つ', '{七|なな}つ', '{八|やっ}つ', '{九|ここの}つ', '{十|とお}'];
 const DY_NUM_RO = ['', 'hitotsu', 'futatsu', 'mittsu', 'yottsu', 'itsutsu', 'muttsu', 'nanatsu', 'yattsu', 'kokonotsu', 'tō'];
-const DY_WHO = { tanaka: '{田中|たなか}{先生|せんせい}', barista: '{店員|てんいん}さん', ekiin: '{駅員|えきいん}さん' };
+const DY_WHO = { tanaka: '{田中|たなか}{先生|せんせい}', barista: '{店員|てんいん}さん', ekiin: '{駅員|えきいん}さん', sato: '{佐藤|さとう}さん', shoten: '{本屋|ほんや}さん', shika: '{歯医者|はいしゃ}さん', kuraya: 'くらやの {人|ひと}' };
 // one sentence: ％ is the blank, opts[0] is the right word (any: every word is right, e.g. how the day felt)
 const dyS = (key, jp, ro, en, zh, opts, any) => ({ key, jp, ro, en, zh, opts, any });
 function diaryLines() {
@@ -32,6 +32,7 @@ function diaryLines() {
   const C = { hot: dyV('ホットコーヒー', 'hotto kōhī', 'a hot coffee', '热咖啡'), ice: dyV('アイスコーヒー', 'aisu kōhī', 'an iced coffee', '冰咖啡'), mizu: dyV('お{水|みず}', 'o-mizu', 'water', '水') };
   DIARY_LOG.filter(e => e.kind === 'order').forEach(e => out.push(dyS('order-' + e.data, 'カフェで ％を {頼|たの}みました。', 'Kafe de % o tanomimashita.', 'At the café I ordered %.', '在咖啡店点了%。',
     e.data === 'ice' ? [C.ice, C.hot, C.mizu] : [C.hot, C.ice, C.mizu])));
+  if (has('met', 'sato')) out.push(dyS('sou', '％{荘|そう}に とまります。', '%-sō ni tomarimasu.', "I'm staying at %-sō.", '我住在%庄。', [dyV('さくら', 'sakura', 'Sakura', 'さくら'), dyV('さくま', 'sakuma', 'Sakuma', 'さくま'), dyV('くらや', 'kuraya', 'Kuraya', 'くらや')]));   // 3689
   const dk = Object.keys(DRINKS), dOpt = id => { const d = DRINKS[id]; return dyV(d.r.map(([k, r]) => r ? `{${k}|${r}}` : k).join(''), d.ro, d.en.toLowerCase(), d.zh); };
   DIARY_LOG.filter(e => e.kind === 'drink').slice(0, 2).forEach(e => {
     const i = dk.indexOf(e.data);
@@ -152,7 +153,7 @@ function diaryPaint() {
     + row('ことば', en ? 'NEW WORDS' : '新词', `× ${S.words}`)
     + row('{使|つか}ったお{金|かね}', en ? 'YEN SPENT' : '花的钱', `${S.yen}円`)
     + row('{会|あ}った{人|ひと}', en ? 'PEOPLE YOU MET' : '遇见的人', S.met.length ? dyR(S.met.map(w => DY_WHO[w] || w).join('、')) : '—', 'who');
-  q('.dsl').innerHTML = !past && params.has('debug') ? '<button type="button" class="dsleep">おやすみなさい<small>TEST</small></button>' : '';
+  q('.dsl').innerHTML = !past && (params.has('debug') || goalStep === 6) ? `<button type="button" class="dsleep">おやすみなさい${goalStep === 6 ? '' : '<small>TEST</small>'}</button>` : '';
   q('.dlb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
 }
 function diaryTab(on) {
@@ -165,6 +166,7 @@ function diaryOpen() { notebookOpen(); diaryTab(true); }   // for the end of the
 function diaryEndDay() {
   const lines = diaryLines().map(L => { const s = dyFill(L, L.opts[DY_FILL[L.key] ?? 0]); return { jp: s.jp, say: s.say, ro: s.ro, en: s.en, zh: s.zh }; });
   DY_HIST.push({ date: dyDate(new Date()), lines, stats: diaryStats() });
+  if (goalStep === 6) goalReach(7);   // 329: Day 1 complete
   try { localStorage.setItem('diary', JSON.stringify(DY_HIST)); } catch (e) {}
   DIARY_LOG = []; DY_FILL = {}; diaryDayStart();
   notebookClose();

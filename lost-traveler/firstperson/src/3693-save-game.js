@@ -33,7 +33,7 @@ function saveLoad() {
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
   if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
-  if (goalStep >= 3 && !params.get('t')) setTime('hiru');   // 362: after class it's noon
+  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night
   hudPaint();
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;

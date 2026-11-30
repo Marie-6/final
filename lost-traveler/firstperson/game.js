@@ -3114,6 +3114,7 @@ function floorAt(x, z, cur) {
   if (x > STA.wall && x < STA.x1 && z > STA.zBot && z < STA.zTop) h = x < STA.mid ? stairY(z) : escY(z);
   else {
     h = groundY(x, z);
+    const sk = sakurasouY(x, z, cur); if (sk === null) return null; if (sk !== undefined) h = sk;   // さくら荘 stairs and corridor (2591)
     if ((onPlatform(x, z) || inTrain(x, z)) && Math.abs(STA.PL - cur) < Math.abs(h - cur)) h = STA.PL;
   }
   return Math.abs(h - cur) < .7 ? h : null;
@@ -4856,6 +4857,123 @@ function buildCountryside() {
   }
   seed = seed0;
 }
+//@src 2590-sakurasou-textures.js
+// ---------------------------------------------------------------- さくら荘 textures (2591-build-sakurasou.js)
+// Made inside buildSakurasou (which runs isolated), never at load time, so the street's random numbers stay the same.
+function sakurasouTextures(len) {
+  // the pink board panels along the second-floor corridor, like the reference アパート
+  const rail = canvasTex(512, 96, (g, w, h) => {
+    g.fillStyle = '#E8A7AE'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(120,50,60,.22)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 2, 0, 3, h); }
+    g.fillStyle = 'rgba(90,40,40,.25)'; g.fillRect(0, h - 5, w, 5);
+  }, [len / 4, 1]);
+  // concrete for the yard
+  const yard = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#CFCAC0'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(80,70,60,.25)'; g.lineWidth = 2;
+    for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  }, [1.5, len / 2]);
+  // a small name plate for the manager's door: 管理人 佐藤
+  const plate = canvasTex(256, 96, (g, w, h) => {
+    g.fillStyle = '#FFF8EE'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#8A6A45'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+    canvasText(g, '101  管理人 佐藤', w / 2, h / 2 + 2, 34, '#3A2A22', 900, 'center', w - 24);
+  });
+  return { rail, yard, plate };
+}
+// a room number plate (102 … 204); 101 is the manager's plate above
+function sakurasouNumber(no) {
+  return canvasTex(200, 96, (g, w, h) => {
+    g.fillStyle = '#FFF8EE'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#8A6A45'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+    canvasText(g, String(no), w / 2, h / 2 + 2, 50, '#3A2A22', 900, 'center', w - 24);
+  });
+}
+//@src 2591-build-sakurasou.js
+// ---------------------------------------------------------------- さくら荘: the guesthouse where you sleep on Day 1
+// A two-story アパート set back 4 m from the street (left side, z -24 … -36) behind a low wall, with a small concrete yard.
+// The gate and the さくら荘 sign are at the station end; steel stairs at the school end climb to a landing, and the
+// second-floor corridor with its pink panel rail runs the whole length, so every upstairs door has floor in front of it.
+// You can walk up: sakurasouY() gives the floor height of the stairs, the landing and the corridor (hook in floorAt, 190).
+// 佐藤さん, the manager, lives in 101 by the gate (3689-talk-sato.js).
+// Built with isolated() in 260, so it doesn't change the street's random numbers.
+const SKS = { z0: -24, z1: -36, wall: -10.0, edge: -8.5, sx1: -7.3, foot: -30.0, top: -25.6, end: -24.4, far: -35.6, gate0: -31.7, gate1: -35.9, FY: 0, door: null };
+function buildSakurasou() {
+  const S = SKS, len = S.z0 - S.z1, zc = (S.z0 + S.z1) / 2;
+  const T = sakurasouTextures(len);
+  const brown = metal('#5A3E32'), trim = std('#6B4A3A'), wallC = '#F4ECE6';
+  const B = building(-1, S.z0, S.z1, { h: 6.6, wall: wallC, style: 'plaster', floors: 2, cols: 8, doors: true, ground: 'none', groundH: 0, ac: 0, roof: false, setback: 4.0, depth: 8, lit: .6 });
+  const FY = S.FY = B.f.floorH;                                   // the second floor (2.85 m)
+  claim(-1, 'wall', S.z1, S.z0);
+  const noCol = m => (m.userData.noCollide = true, m);
+  // yard, low front wall with a gate, a hedge behind the wall
+  noCol(box(-6 - S.wall, .15, len, std('#ffffff', { map: T.yard }), (S.wall - 6) / 2, .075, zc, scene, false));
+  box(.18, .95, S.z0 - S.gate0, std('#D8D2C8'), -6.05, .15 + .475, (S.z0 + S.gate0) / 2);
+  box(.24, .06, S.z0 - S.gate0, std('#BFB7AA'), -6.05, 1.13, (S.z0 + S.gate0) / 2, scene, false);
+  for (const z of [S.gate0, S.gate1]) { box(.3, 1.35, .3, std('#C9C1B4'), -6.05, .15 + .675, z); box(.36, .06, .36, std('#B3AA9C'), -6.05, 1.53, z, scene, false); }
+  // the sign at the gate, facing the street: nothing in front of it
+  cyl(.05, .05, .5, std('#6E4F3E'), -5.78, .4, S.gate0 - .02, 6);
+  sign({ text: 'さくら荘', vertical: true, w: .5, h: 1.7, bg: '#FFF7EC', fg: '#C0466A', stripe: '#F4A9BE', frameColor: '#8A6A45', grad: true }, -5.78, 1.5, S.gate0 - .02, Math.PI / 2, hint.sakurasou);
+  // second-floor corridor: deck, fascia, pink panel rail (open where the landing joins), posts down to the yard
+  const deckX = (S.wall + S.edge) / 2, deckW = S.edge - S.wall;
+  noCol(box(deckW, .2, S.end - S.far + .3, std('#CFCBC2'), deckX, FY - .1, (S.end + S.far) / 2 - .05));
+  box(.08, .3, S.end - S.far + .3, trim, S.edge, FY - .15, (S.end + S.far) / 2 - .05, scene, false);
+  const railLen = S.top - S.far - .2, railZ = (S.top + S.far) / 2 - .1;
+  noCol(box(.06, 1.0, railLen, std('#ffffff', { map: T.rail }), S.edge, FY + .5, railZ));
+  noCol(box(.1, .06, railLen, trim, S.edge, FY + 1.02, railZ, scene, false));
+  noCol(box(deckW, 1.0, .06, std('#ffffff', { map: T.rail }), deckX, FY + .5, S.far - .2));
+  for (const z of [S.end, -28.1, -31.6, S.far]) box(.12, FY, .12, brown, S.edge - .02, FY / 2, z);
+  // landing at the school end, joining the corridor
+  const lx = (S.edge + S.sx1) / 2, lw = S.sx1 - S.edge;
+  noCol(box(lw, .2, S.end - S.top + .2, std('#CFCBC2'), lx, FY - .1, (S.end + S.top) / 2));
+  noCol(box(.05, 1.0, S.end - S.top + .2, brown, S.sx1, FY + .5, (S.end + S.top) / 2, scene, false));
+  box(.1, FY, .1, brown, S.sx1, FY / 2, S.end);
+  // steel stairs: the foot faces the gate, they climb toward the school end
+  const run = S.top - S.foot, n = 15, ang = Math.atan2(FY, run);
+  for (let i = 0; i < n; i++) noCol(box(lw - .08, .05, run / n + .04, brown, lx, FY * (i + 1) / n - .025, S.foot + run * (i + .5) / n));
+  const len2 = Math.hypot(run, FY);
+  for (const dx of [-lw / 2 + .03, lw / 2 - .03]) { const s = noCol(box(.05, .22, len2, brown, lx + dx, FY / 2, S.foot + run / 2)); s.rotation.x = -ang; }
+  const hr = noCol(box(.04, .04, len2, brown, S.sx1, FY / 2 + .9, S.foot + run / 2, scene, false)); hr.rotation.x = -ang;
+  for (let i = 0; i < 5; i++) { const t = (i + .5) / 5; noCol(box(.03, .9, .03, brown, S.sx1, FY * t + .45, S.foot + run * t, scene, false)); }
+  // eaves over the corridor, a gutter and downpipe
+  box(2.0, .12, len + .4, trim, S.wall + .9, 6.55, zc, scene, false);
+  box(.12, .14, len + .4, std('#8A6A55'), S.wall + 1.9, 6.5, zc, scene, false);
+  noCol(cyl(.05, .05, 6.5, std('#8A6A55'), S.edge + .05, 3.25, S.z1 + .15, 8));
+  // by each door: a warm lamp, and a water heater on the ground floor
+  const lamp = glowMat(null, null, .15, 2.4, { color: '#FFF3D6', emissive: 0xffe2a8 });
+  for (const w of B.f.wins) if (w.door) {
+    const z = -24 - w.u;
+    box(.08, .12, .26, lamp, S.wall + .05, w.y + w.h + .25, z + .75, scene, false);
+    if (w.f === 0 && z > S.gate0) box(.25, .6, .4, std('#F2F2EE'), S.wall + .13, 1.5, z - .85, scene, false);
+    if (w.f === 0 && (!S.door || z < S.door.z)) S.door = { z, y: w.y };
+  }
+  // room numbers in order, from the gate end: 101–104 downstairs, 201–204 upstairs. Each plate covers the door
+  // texture's own (random) number. 101 is 佐藤さん's, the manager's, with her name on it.
+  const doors = B.f.wins.filter(w => w.door).map(w => ({ z: -24 - w.u, f: w.f, y: w.y }));
+  for (const f of [0, 1]) doors.filter(d => d.f === f).sort((a, b) => a.z - b.z).forEach((d, i) => {
+    const no = (f + 1) * 100 + i + 1, map = no === 101 ? T.plate : sakurasouNumber(no);
+    const pl = mesh(new THREE.PlaneGeometry(no === 101 ? .62 : .5, .23), std('#ffffff', { map }), S.wall + .03, d.y + 1.67, d.z, scene, false); pl.rotation.y = Math.PI / 2;
+  });
+  // mailboxes against the far wall of the yard, pots by the gate
+  for (let i = 0; i < 4; i++) box(.3, .28, .3, metal('#A9B0B8'), S.wall + .5 + i * .32, 1.0, S.z1 + .2, scene, false);
+  plantPot(-6.4, .15, S.gate1 + .45, 1.1); plantPot(S.wall + .35, .15, S.door.z - .9, .9);   // by 101 (not by the stair foot)
+  lampPositions.push(new THREE.Vector3(-6.3, 2.2, S.gate0));
+}
+// floor height at (x, z) for feet at `cur`: undefined = not here (use the ground), null = no floor (a wall of air)
+function sakurasouY(x, z, cur) {
+  const S = SKS;
+  if (!S.FY || x < S.wall - .5 || x > -6.05 || z > S.z0 || z < S.z1) return undefined;
+  const up = cur > 1.4;
+  if (x > S.edge && x < S.sx1 && z > S.foot && z < S.top) {      // the stairs
+    const h = .15 + (S.FY - .15) * (z - S.foot) / (S.top - S.foot);
+    if (Math.abs(h - cur) < .7) return h;
+    return !up && h > 1.9 ? undefined : null;                       // under the high end there's headroom
+  }
+  const r = up ? .3 : 0;                                          // upstairs, keep a body's width from the rails
+  if (x > S.edge && x < S.sx1 - r && z >= S.top && z < S.end) return up ? S.FY : undefined;   // the landing
+  if (x >= S.wall && x <= (z >= S.top ? S.edge : S.edge - r) && z < S.end && z > S.far + r) return up ? S.FY : undefined; // the corridor
+  return up ? null : undefined;
+}
 //@src 260-build-everything.js
 // ================================================================ build everything
 let train;
@@ -4930,10 +5048,13 @@ function buildStreet() {
   B = building(-1, -6, -24, { h: 18, wall: '#D9DDE2', style: 'mosaic', bars: true, floors: 5, cols: 5, balcony: '#E8EEF4', lit: .55, ground: 'konbini', groundBand: '#1F8F5A' });
   konbiniFront(B, STORE_BRANDS[0]);
   nobori(-1, -7.5, '新発売', '#E8524A', '#FFFFFF'); nobori(-1, -8.4, 'からあげ', '#F2C230', '#B8322B');
-  B = apato(-1, -24, -36, { h: 6.6, wall: '#E2C7B8', style: 'siding', steel: '#7B5E57', rail: '#E7DDCD' });
-  // a standing wooden sign for the guesthouse, by the stairs
-  cyl(.05, .05, 1.0, std('#6E4F3E'), -5.0, .55, -32.6, 6);
-  sign({ text: 'さくら荘', vertical: true, w: .5, h: 1.7, bg: '#FFF7EC', fg: '#C0466A', stripe: '#F4A9BE', frameColor: '#8A6A45', grad: true }, -5.0, 1.65, -32.6, Math.PI / 2, hint.sakurasou);
+  ghostBuild(() => {   // the old アパート, built and thrown away only to keep the street's random numbers (like the school)
+    B = apato(-1, -24, -36, { h: 6.6, wall: '#E2C7B8', style: 'siding', steel: '#7B5E57', rail: '#E7DDCD' });
+    // a standing wooden sign for the guesthouse, by the stairs
+    cyl(.05, .05, 1.0, std('#6E4F3E'), -5.0, .55, -32.6, 6);
+    sign({ text: 'さくら荘', vertical: true, w: .5, h: 1.7, bg: '#FFF7EC', fg: '#C0466A', stripe: '#F4A9BE', frameColor: '#8A6A45', grad: true }, -5.0, 1.65, -32.6, Math.PI / 2, hint.sakurasou);
+  });
+  isolated(buildSakurasou);   // 2591: さくら荘, set back with a yard, walkable stairs and corridor
   B = building(-1, -36, -52, { h: 15, wall: '#D9D4CC', style: 'panel', floors: 4, cols: 4, balcony: '#F4F2EE', ground: 'shop', shutter: false, posters: false }); wafuFront(B, '酒', hint.izakaya); sign({ text: '居酒屋 たぬき', w: 3.2, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, Math.PI / 2, hint.izakaya); blade(B, '居酒屋', ['#C0392B', '#FFFFFF'], hint.izakaya);
   building(-1, -52, -66, { h: 11, wall: '#C9BBA6', style: 'plaster', floors: 3, cols: 3, ground: 'house', ac: .7 });
 
@@ -5103,7 +5224,7 @@ function buildStreet() {
   for (const [x, z] of [[4.0, -112], [-4.0, 28.5], [4.0, -196]]) if (claim(Math.sign(x), 'curb', z - 1, z + 1)) streetTree(x, z, 'maple', .8);
 
   // cars parked along the road
-  car(2.95, 58, '#E36A6A', -Math.PI / 2); car(-2.95, -28, '#F2F2EE', Math.PI / 2); car(2.95, -106, '#3A6EA5', -Math.PI / 2); car(-2.95, -162, '#E9C46A', Math.PI / 2);
+  car(2.95, 58, '#E36A6A', -Math.PI / 2); car(-2.95, -60, '#F2F2EE', Math.PI / 2); car(2.95, -106, '#3A6EA5', -Math.PI / 2); car(-2.95, -162, '#E9C46A', Math.PI / 2);
   // street trees
   for (const [x, z] of [[4.0, 80], [-4.0, -100], [4.0, -150], [-4.0, -190], [4.0, -210], [-4.0, 47], [4.0, 3]]) if (claim(Math.sign(x), 'curb', z - 1, z + 1)) streetTree(x, z, 'green', .85);
 
@@ -5223,6 +5344,19 @@ function setTime(t) {
   document.querySelectorAll('#tod button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
 }
 
+//@src 2805-time-fade.js
+// ---------------------------------------------------------------- a short fade to a new time of day
+// timeFade('yoru'): the screen dips to black, the light changes (setTime, 280), and it fades back in.
+// Used after class (362: 昼) and at the end of Tanaka's second talk (365 line.time: 夜). ?t= in the URL keeps its time for testing.
+function timeFade(t, then) {
+  if (params.get('t') || current === t) { if (then) then(); return; }
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;z-index:25;background:#0C1220;opacity:0;pointer-events:none;transition:opacity .8s ease';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = 1; }));
+  setTimeout(() => { setTime(t); f.style.opacity = 0; if (then) then(); }, 1100);
+  setTimeout(() => f.remove(), 2100);
+}
 //@src 290-post-processing.js
 // ================================================================ post-processing
 const composer = new EffectComposer(renderer);
@@ -5915,6 +6049,7 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 #passport .stamp small{display:block;font:700 10px var(--font);letter-spacing:.12em}
 #passport.stamped .stamp{display:grid;animation:ppStamp .35s cubic-bezier(.5,0,.7,1.4) both}
 #passport.stamped .sh{visibility:hidden}
+#passport.stamped .pg.r{overflow:visible}   /* the stamp comes down 2.4x big: don't cut it at the page edge */
 #passport.stamped .book{animation:ppThud .25s .28s ease-out}
 #passport .say{position:relative;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 1.5px rgba(29,43,74,.12);font:900 17px var(--font);text-align:left}
 #passport .say small{display:block;font:700 10.5px var(--font);letter-spacing:.06em;color:#6E7A93;margin-bottom:2px}
@@ -6120,7 +6255,8 @@ const setEl = (() => {
   st.textContent = `
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
-body.no-trans:not(.peek) .tr{display:none!important}
+body.no-trans:not(.peek) .tr:not(#talk .tr):not(#nbk .tr){display:none!important}
+body.no-trans:not(.peek) :is(#talk,#nbk) .tr{visibility:hidden}
 #set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;font-family:var(--font);color:#fff;background:radial-gradient(ellipse at 50% 45%,rgba(10,16,30,.25),rgba(10,16,30,.62))}
 #set.on{display:grid}
 #set .pass{position:relative;width:min(820px,100%);height:min(620px,calc(100vh - 32px));display:grid;grid-template-rows:auto 1fr auto;border-radius:14px;overflow:hidden;
@@ -6342,9 +6478,19 @@ const GOAL_STEPS = [
     prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
   { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Order a coffee', zh: '点一杯咖啡',
     hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
-    prev: [['教室', 'きょうしつ']], next: [['つづく', '']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
-  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
-    prev: [['教室', 'きょうしつ']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
+    prev: [['教室', 'きょうしつ']], next: [['受付', 'うけつけ']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+  // after the café (3662-talk-tanaka-room.js → 3688-wrong-doors.js → 3689-talk-sato.js → 3407-diary-page.js)
+  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
+    hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
+    prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
+  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
+    hint: { en: 'Toward the station. Read the signs: no arrow this time!', zh: '在车站那边。读一读招牌：这次没有箭头！' }, free: true,
+    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => null },
+  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Write your diary, then sleep', zh: '写日记，然后睡觉',
+    hint: { en: 'Fill in the blanks, then press おやすみなさい', zh: '填好空格，再按 おやすみなさい' }, free: true,
+    prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => null },
+  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Day 1 complete!', zh: '第一天完成！', hint: null,
+    prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];
 let goalStep = 0;
 const goalEl = (() => {
@@ -6374,6 +6520,7 @@ const goalEl = (() => {
 #goal .stamp{position:absolute;right:8px;top:14px;width:70px;height:70px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 17px var(--font);transform:rotate(-14deg);background:rgba(255,248,238,.92)}
 #goal.done .stamp{display:grid;animation:goalStamp .35s ease-out}
 #goal.done .where{display:none}
+#goal.free .where .ar,#goal.free .where b{display:none}
 #goal.moved .bd{animation:goalMove .5s ease-out}
 @keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
 @keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
@@ -6388,7 +6535,7 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>`
+  el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots">${'<i></i>'.repeat(GOAL_STEPS.length - 1)}</span></div>`
     + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
     + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
@@ -6411,6 +6558,7 @@ function goalPaint() {
   q('.pv').innerHTML = '← ' + paperRuby(s.prev);
   q('.nx').innerHTML = paperRuby(s.next) + ' →';
   goalEl.classList.toggle('done', !!s.done);
+  goalEl.classList.toggle('free', !!s.free);   // no arrow: read the street yourself
   goalPin.querySelector('i').innerHTML = uiIcon(s.icon, '#fff', 13);
   goalPin.querySelector('.pn').innerHTML = paperRuby(s.name);
 }
@@ -6661,7 +6809,7 @@ const nbkEl = (() => {
   st.textContent = `
 #nbk{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:radial-gradient(rgba(10,16,30,.3),rgba(10,16,30,.68));font-family:var(--font);perspective:1600px}
 #nbk.on{display:grid}
-#nbk .book{--ink:#1D2B4A;--pg:#F3EEDF;--red:#C8372F;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(860px,100%);max-height:calc(100vh - 24px);padding:10px;border-radius:16px;background:linear-gradient(135deg,#24345A,#16213C);box-shadow:0 30px 60px rgba(5,10,20,.55),inset 0 0 0 2px rgba(255,201,60,.35);animation:ppIn .45s cubic-bezier(.2,.9,.3,1)}
+#nbk .book{--ink:#1D2B4A;--pg:#F3EEDF;--red:#C8372F;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(860px,100%);height:min(680px,calc(100vh - 24px));grid-template-rows:minmax(0,1fr);padding:10px;border-radius:16px;background:linear-gradient(135deg,#24345A,#16213C);box-shadow:0 30px 60px rgba(5,10,20,.55),inset 0 0 0 2px rgba(255,201,60,.35);animation:ppIn .45s cubic-bezier(.2,.9,.3,1)}
 #nbk .book::after{content:'';position:absolute;left:50%;top:10px;bottom:10px;width:2px;margin-left:-1px;background:rgba(29,43,74,.25);pointer-events:none}
 #nbk .rib{position:absolute;top:-6px;right:58px;width:22px;height:64px;background:var(--hanko);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 2px 4px rgba(0,0,0,.3);z-index:2;pointer-events:none}
 #nbk .pg{position:relative;display:flex;flex-direction:column;min-height:420px;padding:20px 22px 16px;background:var(--pg);color:var(--ink);overflow:auto;
@@ -6693,7 +6841,19 @@ const nbkEl = (() => {
 #nbk .say .tr{display:block;font:500 13px var(--font);color:var(--ink)}
 #nbk .say small.k{display:flex;align-items:center;gap:6px;font:700 10px var(--font);letter-spacing:.08em;color:#6E7A93}
 #nbk .tip{margin:0;font:500 12px/1.6 var(--font);color:#5A6782}
-#nbk .tickets{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;align-content:start}
+#nbk .tickets{position:relative;flex:1;min-height:0;overflow:hidden;margin:-8px -6px 0;padding:8px 6px 4px;display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;align-content:start}
+#nbk .book > .pg{overflow:visible}   /* a stamp slamming in starts 2.4x big: let it hang over the page edges instead of being cut */
+#nbk .st.got.new{z-index:5}
+#nbk .pc{display:flex;flex-direction:column;flex:1;min-height:0}
+#nbk .leaf{position:absolute;z-index:3;pointer-events:none;transform-style:preserve-3d;transform-origin:left center;will-change:transform}
+#nbk .leaf > .pg{position:absolute;inset:0;margin:0;min-height:0;overflow:hidden;animation:none!important;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#nbk .leaf > .pg.l{transform:rotateY(180deg)}
+#nbk .leaf > .pg::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(29,43,74,.18),transparent 30%)}
+@keyframes nbFw{from{transform:perspective(2000px) rotateY(0deg)}to{transform:perspective(2000px) rotateY(-180deg)}}
+@keyframes nbBk{from{transform:perspective(2000px) rotateY(-180deg)}to{transform:perspective(2000px) rotateY(0deg)}}
+#nbk .pgr{display:flex;align-items:center;gap:6px}#nbk .pgr[hidden]{display:none}
+#nbk .pgr button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:#fff;color:var(--ink);font:900 16px var(--font);cursor:pointer;box-shadow:0 2px 0 rgba(29,43,74,.25)}
+#nbk .pgr button:disabled{opacity:.35;cursor:default}#nbk .pgr .pn{font:700 12px ui-monospace,Menlo,monospace;color:var(--red);min-width:34px;text-align:center}
 #nbk .tkt{position:relative;padding:12px 12px 10px 16px;text-align:left;border:0;background:none;color:var(--ink);cursor:pointer;--n:7px;transform:rotate(var(--r,0deg));transition:transform .15s}
 #nbk .tkt:hover{transform:rotate(var(--r,0deg)) translateY(-2px)}
 #nbk .tkt::before{content:'';position:absolute;left:50%;top:-7px;width:44px;height:14px;margin-left:-22px;background:var(--tape,rgba(244,169,190,.75));transform:rotate(-4deg);z-index:1;box-shadow:0 1px 1px rgba(0,0,0,.08)}
@@ -6707,59 +6867,111 @@ const nbkEl = (() => {
 #nbk .ft{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:14px;font:700 11px var(--font);color:#6E7A93}
 #nbk .ft kbd{box-shadow:0 2px 0 rgba(29,43,74,.25);background:#fff}
 #nbk .ft .btn{margin-left:auto}
-@media (max-width:680px){#nbk .book{grid-template-columns:1fr;overflow:auto}#nbk .book::after,#nbk .rib{display:none}#nbk .pg{min-height:0;border-radius:8px!important;box-shadow:none!important}#nbk .pg.r{margin-top:6px;animation:none}#nbk .st{width:92px;height:92px}#nbk .st b{font-size:12px}}`;
+@media (max-width:680px){#nbk .book{grid-template-columns:1fr;grid-template-rows:auto;height:auto;max-height:calc(100vh - 24px);overflow:auto}#nbk .tickets{overflow:visible}#nbk .book::after,#nbk .rib{display:none}#nbk .pg{min-height:0;border-radius:8px!important;box-shadow:none!important}#nbk .pg.r{margin-top:6px;animation:none}#nbk .st{width:92px;height:92px}#nbk .st b{font-size:12px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'nbk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Notebook');
   el.innerHTML = `<div class="book"><span class="rib"></span>
-<div class="pg l"><div class="top"><span class="seal">${uiIcon('bell', '#FFC93C', 15)}</span><div><b><ruby>駅<rt>えき</rt></ruby>スタンプ</b><br><span class="lt"></span></div><span class="no sn"></span></div>
-<div class="stamps"></div><div class="pick"></div></div>
-<div class="pg r"><div class="top"><span class="seal">${uiIcon('book', '#FFC93C', 15)}</span><div><b>ことば</b><br><span class="rt2"></span></div><span class="no wn"></span></div>
-<div class="tickets"></div>
-<div class="ft"><span class="kh"></span><button type="button" class="btn ticket x"><span class="tk"></span><span class="lb"></span></button></div></div>
+<div class="pg l"><div class="pc"></div></div>
+<div class="pg r"><div class="pc"></div>
+<div class="ft"><span class="kh"></span><span class="pgr" hidden><button type="button" class="pv" aria-label="Previous page">‹</button><span class="pn"></span><button type="button" class="nx2" aria-label="Next page">›</button></span><button type="button" class="btn ticket x"><span class="tk"></span><span class="lb"></span></button></div></div>
 </div>`;
   document.body.appendChild(el);
   return el;
 })();
+// The 手帳 is a run of pages shown two at a time, like a real book: page 0 is the 駅スタンプ, then the ことば tickets
+// fill as many pages as they need (the book never changes size). Turning a page swings the right page over the spine;
+// its back is the next spread's left page (nbkFlip).
 let nbkPick = null, nbkSeen = 0;   // the stamp shown under the grid; how many stamps the last open showed (new ones slam in)
+let nbkPages = [], nbkSpread = 0, nbkTurning = false;   // page HTML; which pair of pages is open
 const NB_TILT = [-10, 7, -4, 9, -13, 4], NB_TAPE = ['rgba(244,169,190,.75)', 'rgba(110,198,240,.6)', 'rgba(255,201,60,.65)', 'rgba(125,184,58,.55)'];
 const nbkText = jp => jp.replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]+>/g, '');
 // 〜は with nothing before it gets read "ha" by the voice: say the particle as わ (wa) and drop the 〜
 const nbkSpeech = t => t.replace(/〜は/g, 'わ').replace(/〜/g, '');
 function nbkSay(it) { speak(it.kind === 'phrase' ? nbkSpeech(nbkText(it.jp)) : it.ruby.map(([k, r]) => r || k).join(''), 'narr'); }
+const nbkSpreads = () => Math.ceil(nbkPages.length / 2);
 function notebookPaint() {
   const en = lang === 'en', all = [...NB_ITEMS.values()];
   const phrases = all.filter(i => i.kind === 'phrase'), signs = all.filter(i => i.kind !== 'phrase').reverse();
-  const q = c => nbkEl.querySelector(c), lines = i => (en ? `<span class="ro">${i.ro}</span>` : '') + `<span class="tr">${en ? i.en : i.zh}</span>`;
-  q('.lt').textContent = en ? 'PHRASES USED IN REAL LIFE' : '真实生活中用上的句子';
-  q('.rt2').textContent = en ? 'WORDS FROM SIGNS' : '招牌上的词';
-  q('.sn').textContent = `× ${phrases.length}`;
-  q('.wn').textContent = `× ${signs.length}`;
-  // stamps: in the order you earned them, then empty spots still to collect
+  const lines = i => (en ? `<span class="ro">${i.ro}</span>` : '') + `<span class="tr">${en ? i.en : i.zh}</span>`;
+  const top = (icon, title, sub, n) => `<div class="top"><span class="seal">${uiIcon(icon, '#FFC93C', 15)}</span><div><b>${title}</b><br><span>${sub}</span></div><span class="no">× ${n}</span></div>`;
+  // page 0: stamps in the order you earned them, then empty spots still to collect, and the one you tapped
   const slots = Math.max(6, Math.ceil((phrases.length + 1) / 3) * 3);
-  q('.stamps').innerHTML = phrases.map((p, i) => `<button type="button" class="st got${i >= nbkSeen ? ' new' : ''}" data-ro="${p.ro}" style="--r:${NB_TILT[i % 6]}deg;animation-delay:${.5 + (i - nbkSeen) * .15}s"><em>${p.place || 'みなと'}</em><b>${p.jp}</b><small>MINATO</small></button>`).join('')
-    + Array.from({ length: slots - phrases.length }, () => `<span class="st empty">?<small>${en ? 'NOT YET' : '还没有'}</small></span>`).join('');
-  nbkSeen = phrases.length;
   const p = phrases.find(x => x.ro === nbkPick) || phrases[phrases.length - 1];
-  q('.pick').innerHTML = p
-    ? `<div class="say"><small class="k">${uiIcon('speaker', '#6E7A93', 13)}${en ? 'Tap a stamp to hear it' : '点印章听发音'}</small><b>${p.jp}</b>${lines(p)}</div>`
-    : `<p class="tip">${en ? 'Say or choose the right phrase in a real conversation, like ordering a coffee at the café, and its station stamp is pressed here.' : '在真实对话里说出或选对句子（比如在咖啡店点咖啡），这里就会盖上一个车站印章。'}</p>`;
-  // words: tickets taped in, newest first
-  q('.tickets').innerHTML = signs.length
-    ? signs.map((w, i) => `<button type="button" class="tkt ticket" data-ro="${w.ro}" style="--r:${(i % 2 ? 1.2 : -1.2)}deg;--tape:${NB_TAPE[i % 4]}"><span class="tk"></span><b>${paperRuby(w.ruby)}</b>${lines(w)}</button>`).join('')
-    : `<span class="tkt blank">${en ? 'Click a sign to read it,<br>then press <b>手帳に はる</b>' : '点招牌读一读，<br>再按 <b>手帳に はる</b>'}</span><span class="tkt blank">${en ? 'and it sticks here' : '就会贴在这里'}</span>`;
-  q('.kh').innerHTML = en ? 'Tap anything to hear it · <kbd>N</kbd>' : '点一下听发音 · <kbd>N</kbd>';
-  q('.x .lb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
+  const stampsPage = top('bell', '<ruby>駅<rt>えき</rt></ruby>スタンプ', en ? 'PHRASES USED IN REAL LIFE' : '真实生活中用上的句子', phrases.length)
+    + '<div class="stamps">' + phrases.map((p, i) => `<button type="button" class="st got${i >= nbkSeen ? ' new' : ''}" data-ro="${p.ro}" style="--r:${NB_TILT[i % 6]}deg;animation-delay:${.5 + (i - nbkSeen) * .15}s"><em>${p.place || 'みなと'}</em><b>${p.jp}</b><small>MINATO</small></button>`).join('')
+    + Array.from({ length: slots - phrases.length }, () => `<span class="st empty">?<small>${en ? 'NOT YET' : '还没有'}</small></span>`).join('') + '</div>'
+    + '<div class="pick">' + (p
+      ? `<div class="say"><small class="k">${uiIcon('speaker', '#6E7A93', 13)}${en ? 'Tap a stamp to hear it' : '点印章听发音'}</small><b>${p.jp}</b>${lines(p)}</div>`
+      : `<p class="tip">${en ? 'Say or choose the right phrase in a real conversation, like ordering a coffee at the café, and its station stamp is pressed here.' : '在真实对话里说出或选对句子（比如在咖啡店点咖啡），这里就会盖上一个车站印章。'}</p>`) + '</div>';
+  nbkSeen = phrases.length;
+  // the ことば pages: tickets taped in, newest first, as many per page as fit (measured in the right page, which also holds the footer)
+  const wordsTop = top('book', 'ことば', en ? 'WORDS FROM SIGNS' : '招牌上的词', signs.length);
+  const tk = signs.length
+    ? signs.map((w, i) => `<button type="button" class="tkt ticket" data-ro="${w.ro}" style="--r:${(i % 2 ? 1.2 : -1.2)}deg;--tape:${NB_TAPE[i % 4]}"><span class="tk"></span><b>${paperRuby(w.ruby)}</b>${lines(w)}</button>`)
+    : [`<span class="tkt blank">${en ? 'Click a sign to read it,<br>then press <b>手帳に はる</b>' : '点招牌读一读，<br>再按 <b>手帳に はる</b>'}</span>`, `<span class="tkt blank">${en ? 'and it sticks here' : '就会贴在这里'}</span>`];
+  const chunks = nbkEl.classList.contains('on') ? nbkMeasure(wordsTop, tk) : [tk];
+  nbkPages = [stampsPage, ...chunks.map(c => wordsTop + `<div class="tickets">${c.join('')}</div>`)];
+  if (nbkPages.length % 2) nbkPages.push('');   // a blank last page
+  nbkSpread = Math.min(nbkSpread, nbkSpreads() - 1);
+  nbkEl.querySelector('.kh').innerHTML = en ? 'Tap anything to hear it · <kbd>N</kbd>' : '点一下听发音 · <kbd>N</kbd>';
+  nbkEl.querySelector('.x .lb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
+  nbkShow();
+  nbkPages[0] = nbkPages[0].replace(/"st got new"/g, '"st got"');   // the new stamps slam in once, not on every turn back
 }
+// split the tickets into pages: lay them all out in the right page and break between rows that run past its bottom
+function nbkMeasure(head, tk) {
+  const pc = nbkEl.querySelector('.pg.r .pc');
+  pc.innerHTML = head + `<div class="tickets">${tk.join('')}</div>`;
+  const box = pc.querySelector('.tickets'), els = [...box.children], H = box.clientHeight - 12, out = [[]];
+  let top = 8;
+  els.forEach((e, i) => {
+    if (e.offsetTop > top && e.offsetTop + e.offsetHeight - top > H) { out.push([]); top = e.offsetTop; }
+    out[out.length - 1].push(tk[i]);
+  });
+  return out;
+}
+const nbkPageEl = side => nbkEl.querySelector('.book > .pg.' + side);
+function nbkFill(side, i) { nbkPageEl(side).querySelector('.pc').innerHTML = nbkPages[i] || ''; }
+function nbkPager() {
+  const g = nbkEl.querySelector('.pgr'), n = nbkSpreads(); g.hidden = n < 2;
+  g.querySelector('.pn').textContent = `${nbkSpread + 1} / ${n}`;
+  g.querySelector('.pv').disabled = nbkSpread === 0; g.querySelector('.nx2').disabled = nbkSpread >= n - 1;
+}
+function nbkShow() { nbkFill('l', nbkSpread * 2); nbkFill('r', nbkSpread * 2 + 1); nbkPager(); }
+// a turning leaf: front = a right page, back = a left page, hinged on the spine.
+// Next: the leaf starts flat on the right (the old right page) and swings over; its back lands as the new left page.
+// Back: the leaf starts flat on the left (its back = the old left page) and swings to the right (the new right page).
+function nbkFlip(d) {
+  const n = Math.max(0, Math.min(nbkSpreads() - 1, nbkSpread + d));
+  if (n === nbkSpread || nbkTurning) return;
+  const R = nbkPageEl('r'), L = nbkPageEl('l');
+  if (innerWidth <= 680) { nbkSpread = n; return nbkShow(); }   // pages stacked on a phone: no leaf
+  nbkTurning = true;
+  const leaf = document.createElement('div'); leaf.className = 'leaf';
+  const face = (el, i) => { const f = el.cloneNode(true); f.querySelector('.pc').innerHTML = nbkPages[i] || ''; return f; };
+  const front = face(R, d > 0 ? nbkSpread * 2 + 1 : n * 2 + 1), back = face(L, d > 0 ? n * 2 : nbkSpread * 2);
+  leaf.append(front, back);
+  Object.assign(leaf.style, { left: R.offsetLeft + 'px', top: R.offsetTop + 'px', width: R.offsetWidth + 'px', height: R.offsetHeight + 'px',
+    animation: `${d > 0 ? 'nbFw' : 'nbBk'} .7s cubic-bezier(.45,.05,.3,1) forwards` });
+  // under the leaf: the page it uncovers shows the new spread right away; the page it lands on swaps when it lands
+  if (d > 0) nbkFill('r', n * 2 + 1); else nbkFill('l', n * 2);
+  R.parentNode.appendChild(leaf);
+  nbkSpread = n; nbkPager();
+  leaf.addEventListener('animationend', () => { nbkShow(); leaf.remove(); nbkTurning = false; }, { once: true });
+}
+addEventListener('resize', () => { if (nbkEl.classList.contains('on') && !nbkTurning) notebookPaint(); });
 function notebookOpen() {
   if (typeof settingsClose === 'function') settingsClose();
   if (locked()) document.exitPointerLock();
-  keys.clear(); notebookPaint(); nbkEl.classList.add('on');
+  keys.clear(); nbkSpread = 0; nbkEl.classList.add('on'); notebookPaint();
   diaryPaint();   // 3407-diary-page.js (only if the にっき tab is open)
   nbkEl.querySelectorAll('.pg').forEach(p => p.scrollTop = 0);
 }
-function notebookClose() { nbkEl.classList.remove('on'); }
+function notebookClose() { nbkEl.classList.remove('on'); nbkEl.querySelectorAll('.leaf').forEach(x => x.remove()); nbkTurning = false; }   // a turn cut short never ends on its own
 nbkEl.addEventListener('click', e => {
   if (e.target === nbkEl || e.target.closest('.x')) return notebookClose();
+  if (e.target.closest('.pv')) return nbkFlip(-1);
+  if (e.target.closest('.nx2')) return nbkFlip(1);
   const b = e.target.closest('[data-ro]'), it = b && NB_ITEMS.get(b.dataset.ro);
   if (!it) return;
   nbkSay(it);
@@ -6770,6 +6982,8 @@ addEventListener('keydown', e => {
   if (!nbkEl.classList.contains('on') || e.key === 'Tab') return;
   e.stopImmediatePropagation();
   if (!e.repeat && (e.key === 'Escape' || e.key.toLowerCase() === 'n')) notebookClose();
+  else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') nbkFlip(1);
+  else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') nbkFlip(-1);
 }, true);
 //@src 3406-diary-log.js
 // ---------------------------------------------------------------- にっき diary: what you did today (the log the diary page writes from)
@@ -6801,7 +7015,7 @@ function diaryStats() {
 // Left page: today's entry, built from the log (3406-diary-log.js) as past-tense sentences with one blank each.
 // Pick the right word for the blank and the line is written in; tap a written line to hear it. Flip back with ‹ › to earlier days.
 // Right page: today at a glance (stamps, words, yen, people you met).
-// Ending the day is TEST ONLY for now: with ?debug an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
+// Ending the day: after 佐藤さん's おやすみなさい (goal step 6, 3689-talk-sato.js), or any time with ?debug, an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
 // (To clear old pages: localStorage.removeItem('diary'))
 let DY_HIST = []; try { DY_HIST = JSON.parse(localStorage.getItem('diary') || '[]') || []; } catch (e) {}
 let DY_FILL = {}, dyView = -1, dySaid = [];   // chosen word per line today; -1 = today's page, else an index into DY_HIST; what each shown line says
@@ -6817,7 +7031,7 @@ const DY_VERB = {
 };
 const DY_NUM = ['', '{一|ひと}つ', '{二|ふた}つ', '{三|みっ}つ', '{四|よっ}つ', '{五|いつ}つ', '{六|むっ}つ', '{七|なな}つ', '{八|やっ}つ', '{九|ここの}つ', '{十|とお}'];
 const DY_NUM_RO = ['', 'hitotsu', 'futatsu', 'mittsu', 'yottsu', 'itsutsu', 'muttsu', 'nanatsu', 'yattsu', 'kokonotsu', 'tō'];
-const DY_WHO = { tanaka: '{田中|たなか}{先生|せんせい}', barista: '{店員|てんいん}さん', ekiin: '{駅員|えきいん}さん' };
+const DY_WHO = { tanaka: '{田中|たなか}{先生|せんせい}', barista: '{店員|てんいん}さん', ekiin: '{駅員|えきいん}さん', sato: '{佐藤|さとう}さん', shoten: '{本屋|ほんや}さん', shika: '{歯医者|はいしゃ}さん', kuraya: 'くらやの {人|ひと}' };
 // one sentence: ％ is the blank, opts[0] is the right word (any: every word is right, e.g. how the day felt)
 const dyS = (key, jp, ro, en, zh, opts, any) => ({ key, jp, ro, en, zh, opts, any });
 function diaryLines() {
@@ -6831,6 +7045,7 @@ function diaryLines() {
   const C = { hot: dyV('ホットコーヒー', 'hotto kōhī', 'a hot coffee', '热咖啡'), ice: dyV('アイスコーヒー', 'aisu kōhī', 'an iced coffee', '冰咖啡'), mizu: dyV('お{水|みず}', 'o-mizu', 'water', '水') };
   DIARY_LOG.filter(e => e.kind === 'order').forEach(e => out.push(dyS('order-' + e.data, 'カフェで ％を {頼|たの}みました。', 'Kafe de % o tanomimashita.', 'At the café I ordered %.', '在咖啡店点了%。',
     e.data === 'ice' ? [C.ice, C.hot, C.mizu] : [C.hot, C.ice, C.mizu])));
+  if (has('met', 'sato')) out.push(dyS('sou', '％{荘|そう}に とまります。', '%-sō ni tomarimasu.', "I'm staying at %-sō.", '我住在%庄。', [dyV('さくら', 'sakura', 'Sakura', 'さくら'), dyV('さくま', 'sakuma', 'Sakuma', 'さくま'), dyV('くらや', 'kuraya', 'Kuraya', 'くらや')]));   // 3689
   const dk = Object.keys(DRINKS), dOpt = id => { const d = DRINKS[id]; return dyV(d.r.map(([k, r]) => r ? `{${k}|${r}}` : k).join(''), d.ro, d.en.toLowerCase(), d.zh); };
   DIARY_LOG.filter(e => e.kind === 'drink').slice(0, 2).forEach(e => {
     const i = dk.indexOf(e.data);
@@ -6951,7 +7166,7 @@ function diaryPaint() {
     + row('ことば', en ? 'NEW WORDS' : '新词', `× ${S.words}`)
     + row('{使|つか}ったお{金|かね}', en ? 'YEN SPENT' : '花的钱', `${S.yen}円`)
     + row('{会|あ}った{人|ひと}', en ? 'PEOPLE YOU MET' : '遇见的人', S.met.length ? dyR(S.met.map(w => DY_WHO[w] || w).join('、')) : '—', 'who');
-  q('.dsl').innerHTML = !past && params.has('debug') ? '<button type="button" class="dsleep">おやすみなさい<small>TEST</small></button>' : '';
+  q('.dsl').innerHTML = !past && (params.has('debug') || goalStep === 6) ? `<button type="button" class="dsleep">おやすみなさい${goalStep === 6 ? '' : '<small>TEST</small>'}</button>` : '';
   q('.dlb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
 }
 function diaryTab(on) {
@@ -6964,6 +7179,7 @@ function diaryOpen() { notebookOpen(); diaryTab(true); }   // for the end of the
 function diaryEndDay() {
   const lines = diaryLines().map(L => { const s = dyFill(L, L.opts[DY_FILL[L.key] ?? 0]); return { jp: s.jp, say: s.say, ro: s.ro, en: s.en, zh: s.zh }; });
   DY_HIST.push({ date: dyDate(new Date()), lines, stats: diaryStats() });
+  if (goalStep === 6) goalReach(7);   // 329: Day 1 complete
   try { localStorage.setItem('diary', JSON.stringify(DY_HIST)); } catch (e) {}
   DIARY_LOG = []; DY_FILL = {}; diaryDayStart();
   notebookClose();
@@ -7276,7 +7492,7 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200), goalReach(3), setTime('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
+  if (done) toast(lessonT('after'), 3200), goalReach(3), timeFade('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
   if (done) diaryNote('class');   // 3406-diary-log.js
 }
 function lessonRender() {
@@ -7575,6 +7791,7 @@ const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'bar
 
 function startTalk(script) {
   if (talking) return;
+  if (typeof script === 'function') script = script();   // a spot can pick its script, e.g. by goal step (366)
   if (locked()) document.exitPointerLock();
   keys.clear(); hold.fwd = hold.back = 0;
   const met = talkMet.has(script.who);
@@ -7694,7 +7911,7 @@ function talkNext() {
   if (!T.done) return talkFinish();
   if (T.line.choices && !T.after) return;                                   // waiting for a reply
   if (T.after !== undefined) return talkGo(T.after);
-  if (T.line.end) { confidenceAdd(1); return endTalk(); }                 // a finished conversation: 自信 +1 (327-hud.js)
+  if (T.line.end) { const L = T.line; confidenceAdd(1); endTalk(); if (L.time) timeFade(L.time); if (L.then) L.then(); return; }   // time: fade to it (2805); then: what happens next (3689)                 // a finished conversation: 自信 +1 (327-hud.js)
   talkGo(T.line.next !== undefined ? T.line.next : T.i + 1);
 }
 talkEl.addEventListener('click', e => {
@@ -7875,7 +8092,46 @@ const TANAKA_DAY1 = {
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
-addTalkSpot(-20.6, 13.25, 1.4, 'yobu', TANAKA_DAY1, SCH.FL);
+addTalkSpot(-20.6, 13.25, 1.4, 'yobu', () => goalStep >= 5 ? TANAKA_AFTER : goalStep === 4 ? TANAKA_ROOM : TANAKA_DAY1, SCH.FL);   // after the café: 3662
+//@src 3662-talk-tanaka-room.js
+// ---------------------------------------------------------------- talk: back to 田中先生 after the café (Day 1, scene 6)
+// You have nowhere to stay. Ring the 受付 bell again: Tanaka asks どこに とまりますか？ and the answer is わかりません.
+// He writes you a card that says さくら荘, the guesthouse of his friend 佐藤さん, and the screen fades to 夜 (2805-time-fade.js).
+// The bell picks the script by goal step (366-talk-tanaka.js): before the café TANAKA_DAY1, then this one, then TANAKA_AFTER.
+// No `again` here: you've met him already, and this talk must start from the top.
+const TANAKA_ROOM = {
+  who: 'tanaka', name: '田中先生',
+  lines: [
+    { by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
+    { jp: 'あ、%NAME%さん。おかえりなさい。', ro: 'A, %RO%-san. Okaerinasai.', en: 'Oh, %RO%-san. Welcome back.', zh: '啊，%RO%同学，你回来了。', face: 'smile', act: 'nod' },
+    { jp: 'カフェは どうでしたか？', ro: 'Kafe wa dō deshita ka?', en: 'How was the café?', zh: '咖啡店怎么样？', face: 'smile' },
+    { by: 'me', jp: 'おいしかったです！', ro: 'Oishikatta desu!', en: 'It was delicious!', zh: '很好喝！' },
+    { jp: 'よかったですね。', ro: 'Yokatta desu ne.', en: "I'm glad!", zh: '太好了。', face: 'smile', act: 'nod' },
+    { id: 'ask', jp: 'ところで、{今日|きょう}は どこに とまりますか？', ro: 'Tokoro de, kyō wa doko ni tomarimasu ka?', en: 'By the way, where are you staying tonight?', zh: '对了，你今天住在哪里？',
+      choices: [
+        { jp: 'わかりません。', ro: 'Wakarimasen.', en: "I don't know.", zh: '我不知道。', next: 'dunno' },
+        { jp: 'はい。', ro: 'Hai.', en: 'Yes.', zh: '是的。', next: 'hai', miss: true },
+        { jp: 'コーヒーです。', ro: 'Kōhī desu.', en: "It's coffee.", zh: '是咖啡。', next: 'coffee', miss: true },
+      ] },
+    { id: 'hai', jp: 'えっ？「はい」？ ええと… どこに とまりますか？', ro: 'E? "Hai"? Ēto… doko ni tomarimasu ka?', en: 'Huh? "Yes"? Um… where are you staying?', zh: '诶？"是的"？嗯……你住在哪里？', face: 'surprised', next: 'ask' },
+    { id: 'coffee', jp: 'ふふ、コーヒーは もう {飲|の}みましたね。どこに とまりますか？', ro: 'Fufu, kōhī wa mō nomimashita ne. Doko ni tomarimasu ka?', en: 'Heh, you already had your coffee. Where are you staying?', zh: '呵呵，咖啡你已经喝过了。你住在哪里？', face: 'smile', next: 'ask' },
+    { id: 'dunno', jp: 'えっ、わからない？ {大変|たいへん}ですね！', ro: 'E, wakaranai? Taihen desu ne!', en: "You don't know? Oh no!", zh: '诶，不知道？那可不好办！', face: 'surprised' },
+    { jp: 'だいじょうぶ。わたしの {友|とも}だちの {佐藤|さとう}さんが、さくら{荘|そう}を やっています。', ro: 'Daijōbu. Watashi no tomodachi no Satō-san ga, Sakura-sō o yatte imasu.', en: 'Don\'t worry. My friend Satō-san runs a guesthouse, Sakura-sō.', zh: '没关系。我的朋友佐藤先生开了一家民宿，叫さくら荘。', face: 'smile' },
+    { by: 'narr', jp: '（{田中|たなか}{先生|せんせい}が カードに「さくら{荘|そう}」と {書|か}いた）', ro: '(Tanaka-sensei ga kādo ni "Sakura-sō" to kaita)', en: '(Tanaka-sensei writes さくら荘 on a card for you.)', zh: '（田中老师在卡片上写了"さくら荘"。）', goal: 5 },
+    { jp: 'この カードと {同|おな}じ {看板|かんばん}を さがしてください。', ro: 'Kono kādo to onaji kanban o sagashite kudasai.', en: 'Look for the sign that matches this card.', zh: '请找和这张卡片一样的招牌。', act: 'point' },
+    { jp: '{駅|えき}の ほうですよ。{似|に}ている {看板|かんばん}に {気|き}をつけてね。', ro: 'Eki no hō desu yo. Nite iru kanban ni ki o tsukete ne.', en: "It's toward the station. Watch out for signs that look alike!", zh: '在车站那边。小心长得很像的招牌哦。' },
+    { jp: 'じゃあ、また あした！', ro: 'Jā, mata ashita!', en: 'See you tomorrow!', zh: '那么，明天见！', face: 'smile', act: 'wave', end: true, time: 'yoru' },
+  ],
+};
+// after the card: ring again and he reminds you where to go
+const TANAKA_AFTER = {
+  who: 'tanaka', name: '田中先生',
+  lines: [
+    { by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
+    { jp: 'あ、%NAME%さん。さくら{荘|そう}は {駅|えき}の ほうですよ。', ro: 'A, %RO%-san. Sakura-sō wa eki no hō desu yo.', en: 'Oh, %RO%-san. Sakura-sō is toward the station.', zh: '啊，%RO%同学。さくら荘在车站那边哦。', act: 'point' },
+    { jp: 'カードの {字|じ}を よく {見|み}てくださいね。', ro: 'Kādo no ji o yoku mite kudasai ne.', en: 'Look closely at the letters on the card.', zh: '仔细看看卡片上的字哦。', face: 'smile', act: 'wave', end: true, time: 'yoru' },   // in case you left the first talk before its end
+  ],
+};
 //@src 367-tanaka-3d.js
 // ---------------------------------------------------------------- 田中先生 in 3D, at the school's 受付 window
 // He works at a desk in the teachers' room (a shape behind the frosted glass). Ring the bell (366) and he walks to the
@@ -8106,6 +8362,73 @@ scene.add(EKIIN3D.root);
     if (T) people3dFrame(P, FL + 1.84, 7.75, -87.6, dt);   // your view turns to her at the window
   });
 }
+//@src 3688-wrong-doors.js
+// ---------------------------------------------------------------- the look-alike signs at night (Day 1, scene 7)
+// While you look for さくら荘 (goal step 5), you can knock at the shops whose signs look like the card:
+// さくら書店 (a bookshop), さくま歯科 (a dentist), くらや (a shop). Each answers kindly and points you on.
+// The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
+VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
+const KNOCK = { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
+const WRONG_DOORS = [
+  { x: -5.3, z: 31, script: { who: 'shoten', name: '店員さん', lines: [KNOCK,
+    { jp: 'はい？ ここは {本屋|ほんや}ですよ。', ro: 'Hai? Koko wa hon-ya desu yo.', en: 'Yes? This is a bookshop!', zh: '你好？这里是书店哦。', face: 'surprised' },
+    { jp: 'さくら{荘|そう}？「{書店|しょてん}」じゃなくて「{荘|そう}」ですね。{駅|えき}の ほうですよ。', ro: 'Sakura-sō? "Shoten" ja nakute "sō" desu ne. Eki no hō desu yo.', en: 'Sakura-sō? Not "shoten", "sō". It\'s toward the station.', zh: 'さくら荘？不是"书店"，是"荘"。在车站那边哦。', face: 'smile', act: 'point', end: true },
+  ] } },
+  { x: 5.3, z: 42, script: { who: 'shika', name: '受付の人', lines: [KNOCK,
+    { jp: 'はい、さくま{歯科|しか}です。{歯|は}が {痛|いた}いですか？', ro: 'Hai, Sakuma Shika desu. Ha ga itai desu ka?', en: 'Hello, Sakuma Dental. Does a tooth hurt?', zh: '你好，这里是佐久间牙科。牙疼吗？', face: 'surprised' },
+    { jp: 'あ、さくら{荘|そう}ですか。ここは「さくま」ですよ。「ま」と「ら」、よく {見|み}てね。', ro: 'A, Sakura-sō desu ka. Koko wa "Sakuma" desu yo. "Ma" to "ra", yoku mite ne.', en: 'Oh, Sakura-sō? This is "Sakuma". Look closely at ま and ら.', zh: '啊，さくら荘吗？这里是"さくま"哦。仔细看看"ま"和"ら"。', face: 'smile', end: true },
+  ] } },
+  { x: -5.3, z: -1, script: { who: 'kuraya', name: '店の人', lines: [KNOCK,
+    { jp: 'いらっしゃいませ！ くらやです。', ro: 'Irasshaimase! Kuraya desu.', en: 'Welcome! This is Kuraya.', zh: '欢迎光临！这里是くらや。', face: 'smile' },
+    { jp: 'さくら{荘|そう}？ うちは「くらや」。「さ」が ないでしょう？ もう すこし {駅|えき}の ほうです。', ro: 'Sakura-sō? Uchi wa "Kuraya". "Sa" ga nai deshō? Mō sukoshi eki no hō desu.', en: 'Sakura-sō? We\'re "Kuraya". No さ, see? It\'s a bit further toward the station.', zh: 'さくら荘？我们是"くらや"。没有"さ"吧？再往车站那边走一点。', act: 'point', end: true },
+  ] } },
+];
+for (const d of WRONG_DOORS) addAction(d.x, d.z, 1.6, () => 'nokku', () => startTalk(d.script), () => !talking && goalStep === 5);
+//@src 3689-talk-sato.js
+// ---------------------------------------------------------------- talk: 佐藤さん at さくら荘 (Day 1, scene 8)
+// Knock at 101, the manager's door by the さくら荘 gate (2591-build-sakurasou.js), once Tanaka has given you the card (goal step 5).
+// こんばんは, はじめまして again, then おやすみなさい. 佐藤さん asks you to buy breakfast at the konbini tomorrow.
+// Saying おやすみなさい ends the talk and opens the にっき (3407-diary-page.js): fill it in, then sleep ends Day 1.
+TALK_ROLE.sato = { en: 'guesthouse owner · さくら荘', zh: '民宿老板 · さくら荘' };
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="sato"]{--who:#C0466A;--hair:#5A4A42;--face-bg:#F4A9BE}' }));
+const SATO_DAY1 = {
+  who: 'sato', name: '佐藤さん', again: 'again',
+  lines: [
+    { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' },
+    { jp: 'はーい。', ro: 'Hāi.', en: 'Coming!', zh: '来了。', face: 'surprised' },
+    { id: 'greet', jp: 'あら、こんばんは。', ro: 'Ara, konbanwa.', en: 'Oh, good evening.', zh: '哎呀，晚上好。', face: 'smile',
+      choices: [
+        { jp: 'こんばんは。', ro: 'Konbanwa.', en: 'Good evening.', zh: '晚上好。', next: 'who',
+          reward: { place: 'さくら荘', jp: 'こんばんは', ro: 'Konbanwa', en: 'Good evening', zh: '晚上好' } },
+        { jp: 'おはようございます。', ro: 'Ohayō gozaimasu.', en: 'Good morning.', zh: '早上好。', next: 'morning', miss: true },
+        { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye', miss: true },
+      ] },
+    { id: 'morning', jp: 'ふふ、もう {夜|よる}ですよ。「こんばんは」ですね。', ro: 'Fufu, mō yoru desu yo. "Konbanwa" desu ne.', en: 'Heh, it\'s already night. You\'d say "konbanwa".', zh: '呵呵，已经是晚上了。应该说"晚上好"哦。', face: 'smile', next: 'greet' },
+    { id: 'bye', jp: 'えっ？ {来|き}たばかりですよ！', ro: 'E? Kita bakari desu yo!', en: 'Huh? You just got here!', zh: '诶？你才刚来呀！', face: 'surprised', next: 'greet' },
+    { id: 'who', jp: 'どちらさまですか？', ro: 'Dochira-sama desu ka?', en: 'And who might you be?', zh: '请问您是哪位？',
+      choices: [
+        { jp: 'はじめまして。%NAME%です。{田中|たなか}{先生|せんせい}の {学生|がくせい}です。', ro: 'Hajimemashite. %RO% desu. Tanaka-sensei no gakusei desu.', en: "Nice to meet you. I'm %RO%. I'm Tanaka-sensei's student.", zh: '初次见面，我是%RO%。是田中老师的学生。', next: 'ok' },
+        { jp: 'コーヒーを ください。', ro: 'Kōhī o kudasai.', en: 'A coffee, please.', zh: '请给我一杯咖啡。', next: 'cafe', miss: true },
+      ] },
+    { id: 'cafe', jp: 'ふふ、ここは カフェじゃ ありませんよ。', ro: 'Fufu, koko wa kafe ja arimasen yo.', en: "Heh, this isn't a café!", zh: '呵呵，这里可不是咖啡店哦。', face: 'smile', next: 'who' },
+    { id: 'ok', jp: '{田中|たなか}さんから {聞|き}いています。さくら{荘|そう}へ ようこそ！', ro: 'Tanaka-san kara kiite imasu. Sakura-sō e yōkoso!', en: 'Tanaka told me about you. Welcome to Sakura-sō!', zh: '田中跟我说过了。欢迎来到さくら荘！', face: 'smile' },
+    { jp: '{佐藤|さとう}です。よろしく おねがいします。', ro: 'Satō desu. Yoroshiku onegaishimasu.', en: "I'm Satō. Nice to meet you.", zh: '我是佐藤。请多关照。', introduce: true, act: 'bow' },
+    { jp: 'お{部屋|へや}は 2{階|かい}です。', ro: 'O-heya wa ni-kai desu.', en: 'Your room is on the second floor.', zh: '你的房间在二楼。', act: 'point' },
+    { jp: 'あしたの {朝|あさ}、コンビニで {朝|あさ}ごはんを {買|か}ってきてくださいね。', ro: 'Ashita no asa, konbini de asagohan o katte kite kudasai ne.', en: 'Tomorrow morning, please go buy breakfast at the konbini.', zh: '明天早上，请去便利店买早饭哦。' },
+    { id: 'night', jp: 'じゃあ、ゆっくり {休|やす}んでください。', ro: 'Jā, yukkuri yasunde kudasai.', en: 'Well then, get some good rest.', zh: '那么，好好休息吧。', face: 'smile',
+      choices: [
+        { jp: 'おやすみなさい。', ro: 'Oyasuminasai.', en: 'Good night.', zh: '晚安。', next: 'gn',
+          reward: { place: 'さくら荘', jp: 'おやすみなさい', ro: 'Oyasuminasai', en: 'Good night', zh: '晚安' } },
+        { jp: 'こんにちは。', ro: 'Konnichiwa.', en: 'Hello.', zh: '你好。', next: 'hello', miss: true },
+      ] },
+    { id: 'hello', jp: 'ふふ、{寝|ね}る {前|まえ}は「おやすみなさい」ですよ。', ro: 'Fufu, neru mae wa "oyasuminasai" desu yo.', en: 'Heh, before bed you say "oyasuminasai".', zh: '呵呵，睡前要说"晚安"哦。', face: 'smile', next: 'night' },
+    { id: 'gn', jp: 'おやすみなさい！', ro: 'Oyasuminasai!', en: 'Good night!', zh: '晚安！', face: 'smile', act: 'bow', end: true, goal: 6, then: satoBedtime },
+    { id: 'again', jp: 'あら、%NAME%さん。お{部屋|へや}は 2{階|かい}ですよ。', ro: 'Ara, %RO%-san. O-heya wa ni-kai desu yo.', en: 'Oh, %RO%-san. Your room is on the second floor.', zh: '哎呀，%RO%。你的房间在二楼哦。', face: 'smile', end: true, then: satoBedtime },
+  ],
+};
+// bedtime: the にっき opens; its おやすみなさい button (3407) ends Day 1
+function satoBedtime() { if (goalStep === 6) setTimeout(diaryOpen, 500); }
+addAction(SKS.wall + .4, SKS.door ? SKS.door.z : -33.75, 1.6, () => 'nokku', () => startTalk(SATO_DAY1), () => !talking && goalStep >= 5);
 //@src 369-barista-3d.js
 // ---------------------------------------------------------------- the barista in 3D, behind カフェ みなと's register
 // She stands behind the レジ and looks up at you when you come near. Press E there to order (368-talk-barista.js):
@@ -8549,7 +8872,7 @@ function saveLoad() {
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
   if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
-  if (goalStep >= 3 && !params.get('t')) setTime('hiru');   // 362: after class it's noon
+  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night
   hudPaint();
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;
@@ -9064,8 +9387,9 @@ function frame() {
     const inCafeZ = cafeDoor.z && player.pos.z > cafeDoor.za && player.pos.z < cafeDoor.zb;
     const inRestZ = restroom.rz0 && player.pos.z > restroom.rz0 && player.pos.z < restroom.rz1;
     const inSchoolZ = player.pos.z > 4.1 && player.pos.z < 25.9;      // walls and the gate do the rest
+    const inSakuraZ = player.pos.z > SKS.z1 && player.pos.z < SKS.z0;   // さくら荘's yard, stairs and corridor (2591)
     const inStation = player.fy > 1 || (player.pos.z > STA.zS + .2 && player.pos.z < STA.zN - .2);
-    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : 5.6);
+    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? SKS.wall + .3 : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : 5.6);
     const nz = THREE.MathUtils.clamp(player.pos.z + dir.z * speed * dt, WALK_MIN, WALK_MAX);
     moveTo(nx, player.pos.z);
     moveTo(player.pos.x, nz);
@@ -9145,6 +9469,6 @@ Promise.race([
     player.pos.set(s.x, 0, s.z); eyeY = s.eye; player.yaw = 2.7; player.pitch = .12;
   }
   document.getElementById('loading').remove();
-  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, cafeDoor });
+  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, cafeDoor, goalReach, startTalk });
   frame();
 });

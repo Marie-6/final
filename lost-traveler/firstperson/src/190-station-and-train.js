@@ -32,6 +32,7 @@ function floorAt(x, z, cur) {
   if (x > STA.wall && x < STA.x1 && z > STA.zBot && z < STA.zTop) h = x < STA.mid ? stairY(z) : escY(z);
   else {
     h = groundY(x, z);
+    const sk = sakurasouY(x, z, cur); if (sk === null) return null; if (sk !== undefined) h = sk;   // さくら荘 stairs and corridor (2591)
     if ((onPlatform(x, z) || inTrain(x, z)) && Math.abs(STA.PL - cur) < Math.abs(h - cur)) h = STA.PL;
   }
   return Math.abs(h - cur) < .7 ? h : null;

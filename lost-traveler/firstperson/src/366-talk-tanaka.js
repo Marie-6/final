@@ -25,4 +25,4 @@ const TANAKA_DAY1 = {
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
-addTalkSpot(-20.6, 13.25, 1.4, 'yobu', TANAKA_DAY1, SCH.FL);
+addTalkSpot(-20.6, 13.25, 1.4, 'yobu', () => goalStep >= 5 ? TANAKA_AFTER : goalStep === 4 ? TANAKA_ROOM : TANAKA_DAY1, SCH.FL);   // after the café: 3662

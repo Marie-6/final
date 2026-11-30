@@ -109,6 +109,7 @@ const TALK_ROLE = { tanaka: { en: 'teacher', zh: '老师' }, barista: { en: 'bar
 
 function startTalk(script) {
   if (talking) return;
+  if (typeof script === 'function') script = script();   // a spot can pick its script, e.g. by goal step (366)
   if (locked()) document.exitPointerLock();
   keys.clear(); hold.fwd = hold.back = 0;
   const met = talkMet.has(script.who);
@@ -228,7 +229,7 @@ function talkNext() {
   if (!T.done) return talkFinish();
   if (T.line.choices && !T.after) return;                                   // waiting for a reply
   if (T.after !== undefined) return talkGo(T.after);
-  if (T.line.end) { confidenceAdd(1); return endTalk(); }                 // a finished conversation: 自信 +1 (327-hud.js)
+  if (T.line.end) { const L = T.line; confidenceAdd(1); endTalk(); if (L.time) timeFade(L.time); if (L.then) L.then(); return; }   // time: fade to it (2805); then: what happens next (3689)                 // a finished conversation: 自信 +1 (327-hud.js)
   talkGo(T.line.next !== undefined ? T.line.next : T.i + 1);
 }
 talkEl.addEventListener('click', e => {

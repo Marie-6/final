@@ -71,10 +71,13 @@ function buildStreet() {
   B = building(-1, -6, -24, { h: 18, wall: '#D9DDE2', style: 'mosaic', bars: true, floors: 5, cols: 5, balcony: '#E8EEF4', lit: .55, ground: 'konbini', groundBand: '#1F8F5A' });
   konbiniFront(B, STORE_BRANDS[0]);
   nobori(-1, -7.5, '新発売', '#E8524A', '#FFFFFF'); nobori(-1, -8.4, 'からあげ', '#F2C230', '#B8322B');
-  B = apato(-1, -24, -36, { h: 6.6, wall: '#E2C7B8', style: 'siding', steel: '#7B5E57', rail: '#E7DDCD' });
-  // a standing wooden sign for the guesthouse, by the stairs
-  cyl(.05, .05, 1.0, std('#6E4F3E'), -5.0, .55, -32.6, 6);
-  sign({ text: 'さくら荘', vertical: true, w: .5, h: 1.7, bg: '#FFF7EC', fg: '#C0466A', stripe: '#F4A9BE', frameColor: '#8A6A45', grad: true }, -5.0, 1.65, -32.6, Math.PI / 2, hint.sakurasou);
+  ghostBuild(() => {   // the old アパート, built and thrown away only to keep the street's random numbers (like the school)
+    B = apato(-1, -24, -36, { h: 6.6, wall: '#E2C7B8', style: 'siding', steel: '#7B5E57', rail: '#E7DDCD' });
+    // a standing wooden sign for the guesthouse, by the stairs
+    cyl(.05, .05, 1.0, std('#6E4F3E'), -5.0, .55, -32.6, 6);
+    sign({ text: 'さくら荘', vertical: true, w: .5, h: 1.7, bg: '#FFF7EC', fg: '#C0466A', stripe: '#F4A9BE', frameColor: '#8A6A45', grad: true }, -5.0, 1.65, -32.6, Math.PI / 2, hint.sakurasou);
+  });
+  isolated(buildSakurasou);   // 2591: さくら荘, set back with a yard, walkable stairs and corridor
   B = building(-1, -36, -52, { h: 15, wall: '#D9D4CC', style: 'panel', floors: 4, cols: 4, balcony: '#F4F2EE', ground: 'shop', shutter: false, posters: false }); wafuFront(B, '酒', hint.izakaya); sign({ text: '居酒屋 たぬき', w: 3.2, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, Math.PI / 2, hint.izakaya); blade(B, '居酒屋', ['#C0392B', '#FFFFFF'], hint.izakaya);
   building(-1, -52, -66, { h: 11, wall: '#C9BBA6', style: 'plaster', floors: 3, cols: 3, ground: 'house', ac: .7 });
 
@@ -244,7 +247,7 @@ function buildStreet() {
   for (const [x, z] of [[4.0, -112], [-4.0, 28.5], [4.0, -196]]) if (claim(Math.sign(x), 'curb', z - 1, z + 1)) streetTree(x, z, 'maple', .8);
 
   // cars parked along the road
-  car(2.95, 58, '#E36A6A', -Math.PI / 2); car(-2.95, -28, '#F2F2EE', Math.PI / 2); car(2.95, -106, '#3A6EA5', -Math.PI / 2); car(-2.95, -162, '#E9C46A', Math.PI / 2);
+  car(2.95, 58, '#E36A6A', -Math.PI / 2); car(-2.95, -60, '#F2F2EE', Math.PI / 2); car(2.95, -106, '#3A6EA5', -Math.PI / 2); car(-2.95, -162, '#E9C46A', Math.PI / 2);
   // street trees
   for (const [x, z] of [[4.0, 80], [-4.0, -100], [4.0, -150], [-4.0, -190], [4.0, -210], [-4.0, 47], [4.0, 3]]) if (claim(Math.sign(x), 'curb', z - 1, z + 1)) streetTree(x, z, 'green', .85);
 
