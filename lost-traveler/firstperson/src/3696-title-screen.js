@@ -229,9 +229,26 @@ addEventListener('keydown', e => {
   else if (k === 'n') notebookOpen();   // 3405
 }, true);
 
+// the ride's sound: a real recording (sounds/train-ride.mp3, 8–20 s of a ride cut into a seamless 11 s loop), louder with the
+// train's speed and gone once you're off. Sound can only start after a click or key, so the first one on the title starts it.
+const titleRide = { src: null, g: null };
+function titleRideSound(T) {
+  const buf = sfx.clips.ride; if (!buf || !chimeCtx) return;
+  const ac = sfxAC();
+  if (!titleRide.src) {
+    titleRide.g = ac.createGain(); titleRide.g.gain.value = 0; titleRide.g.connect(sfx.out);
+    const s = titleRide.src = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = .03; s.loopEnd = buf.duration - .03;   // skip the mp3's padding
+    s.connect(titleRide.g); s.start();
+  }
+  const k = TITLE.on ? .25 + .75 * Math.min(1, T.v / TITLE.v) : 0;
+  titleRide.g.gain.setTargetAtTime(.9 * k, ac.currentTime, TITLE.on ? .3 : .8);
+  if (!TITLE.on) { const s = titleRide.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); titleRide.src = { stop() {} }; }
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (TITLE.on) sfxAC(); }, true);
 // every frame while the title is up (called from 370 instead of updateTrain): run the train and ride along in it
 function titleTick(dt, t) {
   const T = TRAIN;
+  titleRideSound(T);
   if (!TITLE.seat) titleBuild();
   if (TITLE.lang !== lang) titlePaint();
   if (T.state !== 'title') { T.state = 'title'; T.x = TITLE.start; T.v = TITLE.v; T.doors = 0; T.said = 'soon'; }
@@ -299,6 +316,7 @@ function titleEnd() {
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
+  titleRideSound(T);   // fade the ride's recording out
   saveStart();     // 3693: from here on, what you do is saved
   if (TITLE.cont) saveSpotEnter();
   if (TITLE.cont) return toast(`おかえりなさい · ${lang === 'en' ? 'okaerinasai · Welcome back' : '欢迎回来'}`, 3200);   // つづける: no passport, note or tour

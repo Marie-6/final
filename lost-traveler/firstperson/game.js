@@ -9799,7 +9799,7 @@ function sfxBell(f, at, vol, dur = 1.2, out) {
 const sfxRnd = (a, b) => a + Math.random() * (b - a);
 // ---- recordings in sounds/ (trimmed and level-matched). Decoded once at load (an offline context can decode before
 // you've clicked); until one has loaded, the synthesized version plays instead.
-const SFX_CLIPS = { drink: 'drinking', pour: 'pouring-water', bell: 'desk-bell', annJa: 'announce-minato-ja', annEn: 'announce-minato-en' };   // ann*: the train announcement (3696), Fish Audio voice "JR"
+const SFX_CLIPS = { drink: 'drinking', pour: 'pouring-water', bell: 'desk-bell', annJa: 'announce-minato-ja', annEn: 'announce-minato-en', ride: 'train-ride' };   // ride: the title ride's recorded bed (3696)   // ann*: the train announcement (3696), Fish Audio voice "JR"
 sfx.clips = {};
 for (const [k, f] of Object.entries(SFX_CLIPS)) {
   try { fetch(`sounds/${f}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(buf => { sfx.clips[k] = buf; }).catch(() => {}); } catch (e) {}
@@ -10002,7 +10002,8 @@ function sfxTrainTick(dt, ac) {
   const T = TRAIN, tr = sfx.tr || sfxTrainNodes(ac), now = ac.currentTime, c = camera.position, on = onBoard();
   // how loud: the nearest point of the train (x from T.x - 90 to T.x + 10, on the viaduct beside the platform)
   const nx = THREE.MathUtils.clamp(c.x, T.x - 90, T.x + 10), d = Math.hypot(c.x - nx, c.z + 72, c.y - 10.8);
-  tr.bus.gain.setTargetAtTime(on ? .5 : 1 / (1 + (d / 14) ** 2), now, .08);
+  const rec = typeof TITLE !== 'undefined' && TITLE.on && sfx.clips.ride ? .15 : 1;   // the title ride plays its recording (3696): keep these under it
+  tr.bus.gain.setTargetAtTime((on ? .5 : 1 / (1 + (d / 14) ** 2)) * rec, now, .08);
   tr.lp.frequency.setTargetAtTime(on ? 900 : 16000, now, .1);
   const inSta = c.x > STA.x0 && c.x < STA.x1 && c.z > STA.zS && c.z < STA.zN;
   tr.pa.gain.setTargetAtTime(player.fy > 5 ? (on ? .5 : 1) : inSta ? .3 : .05, now, .2);
@@ -10640,9 +10641,26 @@ addEventListener('keydown', e => {
   else if (k === 'n') notebookOpen();   // 3405
 }, true);
 
+// the ride's sound: a real recording (sounds/train-ride.mp3, 8–20 s of a ride cut into a seamless 11 s loop), louder with the
+// train's speed and gone once you're off. Sound can only start after a click or key, so the first one on the title starts it.
+const titleRide = { src: null, g: null };
+function titleRideSound(T) {
+  const buf = sfx.clips.ride; if (!buf || !chimeCtx) return;
+  const ac = sfxAC();
+  if (!titleRide.src) {
+    titleRide.g = ac.createGain(); titleRide.g.gain.value = 0; titleRide.g.connect(sfx.out);
+    const s = titleRide.src = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = .03; s.loopEnd = buf.duration - .03;   // skip the mp3's padding
+    s.connect(titleRide.g); s.start();
+  }
+  const k = TITLE.on ? .25 + .75 * Math.min(1, T.v / TITLE.v) : 0;
+  titleRide.g.gain.setTargetAtTime(.9 * k, ac.currentTime, TITLE.on ? .3 : .8);
+  if (!TITLE.on) { const s = titleRide.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); titleRide.src = { stop() {} }; }
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (TITLE.on) sfxAC(); }, true);
 // every frame while the title is up (called from 370 instead of updateTrain): run the train and ride along in it
 function titleTick(dt, t) {
   const T = TRAIN;
+  titleRideSound(T);
   if (!TITLE.seat) titleBuild();
   if (TITLE.lang !== lang) titlePaint();
   if (T.state !== 'title') { T.state = 'title'; T.x = TITLE.start; T.v = TITLE.v; T.doors = 0; T.said = 'soon'; }
@@ -10710,6 +10728,7 @@ function titleEnd() {
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
+  titleRideSound(T);   // fade the ride's recording out
   saveStart();     // 3693: from here on, what you do is saved
   if (TITLE.cont) saveSpotEnter();
   if (TITLE.cont) return toast(`おかえりなさい · ${lang === 'en' ? 'okaerinasai · Welcome back' : '欢迎回来'}`, 3200);   // つづける: no passport, note or tour

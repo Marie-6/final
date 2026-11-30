@@ -65,7 +65,7 @@ function sfxBell(f, at, vol, dur = 1.2, out) {
 const sfxRnd = (a, b) => a + Math.random() * (b - a);
 // ---- recordings in sounds/ (trimmed and level-matched). Decoded once at load (an offline context can decode before
 // you've clicked); until one has loaded, the synthesized version plays instead.
-const SFX_CLIPS = { drink: 'drinking', pour: 'pouring-water', bell: 'desk-bell', annJa: 'announce-minato-ja', annEn: 'announce-minato-en' };   // ann*: the train announcement (3696), Fish Audio voice "JR"
+const SFX_CLIPS = { drink: 'drinking', pour: 'pouring-water', bell: 'desk-bell', annJa: 'announce-minato-ja', annEn: 'announce-minato-en', ride: 'train-ride' };   // ride: the title ride's recorded bed (3696)   // ann*: the train announcement (3696), Fish Audio voice "JR"
 sfx.clips = {};
 for (const [k, f] of Object.entries(SFX_CLIPS)) {
   try { fetch(`sounds/${f}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(buf => { sfx.clips[k] = buf; }).catch(() => {}); } catch (e) {}
@@ -268,7 +268,8 @@ function sfxTrainTick(dt, ac) {
   const T = TRAIN, tr = sfx.tr || sfxTrainNodes(ac), now = ac.currentTime, c = camera.position, on = onBoard();
   // how loud: the nearest point of the train (x from T.x - 90 to T.x + 10, on the viaduct beside the platform)
   const nx = THREE.MathUtils.clamp(c.x, T.x - 90, T.x + 10), d = Math.hypot(c.x - nx, c.z + 72, c.y - 10.8);
-  tr.bus.gain.setTargetAtTime(on ? .5 : 1 / (1 + (d / 14) ** 2), now, .08);
+  const rec = typeof TITLE !== 'undefined' && TITLE.on && sfx.clips.ride ? .15 : 1;   // the title ride plays its recording (3696): keep these under it
+  tr.bus.gain.setTargetAtTime((on ? .5 : 1 / (1 + (d / 14) ** 2)) * rec, now, .08);
   tr.lp.frequency.setTargetAtTime(on ? 900 : 16000, now, .1);
   const inSta = c.x > STA.x0 && c.x < STA.x1 && c.z > STA.zS && c.z < STA.zN;
   tr.pa.gain.setTargetAtTime(player.fy > 5 ? (on ? .5 : 1) : inSta ? .3 : .05, now, .2);
