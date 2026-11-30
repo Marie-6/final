@@ -3,7 +3,7 @@
 // translation language (#lang, wired in 340-reading-signs.js) and time of day (#tod, wired in 280).
 // Opens from the gear in the HUD (327-hud.js) or Esc when nothing else is open. Saved in localStorage.
 // Holding Tab anywhere peeks at hidden translations (body.peek).
-const UI_SET_DEFAULT = { furi: true, romaji: true, trans: true, when: 'after', voice: 'normal', text: 'normal' };
+const UI_SET_DEFAULT = { furi: true, romaji: true, trans: true, when: 'after', voice: 'normal', text: 'normal', narr: 'jason' };
 const UI_SET = Object.assign({}, UI_SET_DEFAULT, (() => { try { return JSON.parse(localStorage.getItem('uiSet')) || {}; } catch (e) { return {}; } })());
 const UI_PRESETS = {
   hajimete: { furi: true, romaji: true, trans: true, when: 'after' },     // はじめて: all help
@@ -72,6 +72,7 @@ ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のことば', 'lang', '<div clas
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のタイミング', 'when', seg('when', [['now', 'すぐ'], ['after', '<ruby>声<rt>こえ</rt></ruby>のあと'], ['tab', 'Tab だけ']]))}
 <h4>こえ · VOICE &amp; MIC</h4>
 ${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role="switch" data-k="mic"></button>')}
+${row('ナレーションの <ruby>声<rt>こえ</rt></ruby>', 'narr', seg('narr', [['jason', 'Jason'], ['hina', 'Hina']]))}
 ${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
 ${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
 <h4>そのほか · OTHER</h4>
@@ -85,9 +86,9 @@ ${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"
 })();
 const SET_TEXT = {
   en: { furi: 'Readings above kanji', romaji: 'Romaji under each line', trans: 'Translation', lang: 'Translation language', when: 'When the translation shows',
-    mic: 'Answer by speaking', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
+    mic: 'Answer by speaking', narr: 'Narrator voice (signs, lessons, notebook)', voice: 'Voice speed', text: 'Text speed', tod: 'Time of day', name: 'Your name (your パスポート)' },
   zh: { furi: '汉字上的读音', romaji: '每句下面的罗马字（仅英文）', trans: '翻译', lang: '翻译语言', when: '什么时候显示翻译',
-    mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
+    mic: '用说话来回答', narr: '旁白的声音（标志、课程、手帐）', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
 };
 function settingsPaint() {
   const T = SET_TEXT[lang] || SET_TEXT.en;
@@ -105,7 +106,7 @@ setEl.addEventListener('click', e => {
   const s = e.target.closest('.sw');
   if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
-  if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; return uiSetSave(); }
+  if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; uiSetSave(); if (b.parentNode.dataset.k === 'narr') speak('みなとえき', 'narr'); return; }   // let you hear the narrator you picked
   const p = e.target.closest('.ft button');
   if (p) { Object.assign(UI_SET, UI_PRESETS[p.dataset.p]); return uiSetSave(); }
   if (e.target.closest('#lang button')) setTimeout(() => { settingsPaint(); goalPaint(); }, 0);   // lang itself changes in 340

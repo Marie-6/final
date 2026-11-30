@@ -52,23 +52,40 @@ button{font:inherit;cursor:pointer;border:0}
 .move{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:3;display:none;flex-direction:column;gap:8px}
 .move button{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--navy);font-size:22px;font-weight:900;box-shadow:0 4px 14px rgba(16,24,42,.3)}
 @media (pointer:coarse){.move{display:flex}.help .keys{display:none}}
-#vend{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;color:#fff;border-radius:16px;display:none;padding:0 16px 16px;background:rgba(16,24,42,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 40px rgba(10,16,30,.5);border-top:4px solid var(--amber)}
-#vend .vh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:14px}
-#vend .vh ruby{font-size:26px;font-weight:900;line-height:1.5}
+#vend{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(660px,calc(100% - 24px));max-height:calc(100% - 160px);overflow:auto;color:#fff;border-radius:18px 18px 12px 12px;display:none;padding:0 14px 14px;background:linear-gradient(#24345C,#172241 60%,#131C35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 2px 0 rgba(255,255,255,.1),0 18px 44px rgba(10,16,30,.55);animation:uiIn .2s ease-out}
+#vend .vh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -14px 12px;padding:12px 16px 11px;border-bottom:1px solid rgba(255,255,255,.12);background:linear-gradient(90deg,rgba(255,201,60,.16),rgba(255,201,60,0) 55%);position:relative}
+#vend .vh::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 3px 3px 0;background:var(--amber)}
+#vend .vh ruby{font-size:24px;font-weight:900;line-height:1.4}
 #vend .vh rt{font-size:11px;color:var(--amber)}
-#vend .sub{color:var(--sign-dim);font-size:13px;margin:0}
+#vend .sub{color:var(--sign-dim);font-size:12.5px;margin:0}
 #vend .vx{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.35)!important;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;flex:none}
-#vend .vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:12px}
-#vend .it{background:linear-gradient(#FFFFFF,#E9EFF5);color:var(--ink);border-radius:12px;padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
-#vend .it:hover,#vend .it:focus-visible{outline:3px solid var(--amber)}
-#vend .it img{height:100px;width:auto}
-#vend .it ruby{font-size:15px;font-weight:900;line-height:1.6}
-#vend .it rt{font-size:9px;color:var(--muted)}
-#vend .it .en{font-size:11px;color:var(--muted);line-height:1.2;text-align:center}
-#vend .it .pr{white-space:nowrap;display:flex;gap:4px;align-items:center;font-size:13px;font-weight:900}
-#vend .tag{white-space:nowrap;font-size:10px;font-weight:700;color:#fff;border-radius:5px;padding:1px 5px}
+#vend .vx:hover{background:rgba(255,255,255,.16)}
+/* the lit display window: drinks standing on shelves behind glass */
+#vend .vg{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px 6px;padding:10px 10px 4px;border-radius:10px;background:linear-gradient(#F7FAFD,#DDE6F0);box-shadow:inset 0 0 0 3px #0D1427,inset 0 10px 18px rgba(16,24,42,.18),0 1px 0 rgba(255,255,255,.12)}
+#vend .vg::after{content:'';position:absolute;inset:3px;border-radius:8px;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.28) 0 9%,rgba(255,255,255,0) 9% 70%,rgba(255,255,255,.14) 70% 73%,rgba(255,255,255,0) 66%)}
+#vend .it{background:none;border:0;color:var(--ink);padding:0 2px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border-radius:8px;font:inherit}
+#vend .it img{height:66px;width:auto;filter:drop-shadow(0 3px 2px rgba(16,24,42,.28));transition:transform .15s}
+#vend .it .sh{display:block;align-self:stretch;height:5px;margin:-3px -5px 0;border-radius:2px;background:linear-gradient(#C3CEDB,#8E9CB0);box-shadow:0 2px 3px rgba(16,24,42,.18)}
+#vend .it .strip{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:2px;padding:1px 5px;border-radius:3px;color:#fff;font-size:13px;font-weight:900;white-space:nowrap}
+#vend .it .strip small{font-size:9px;font-weight:700;opacity:.92}
 #vend .cold{background:#2F6FB8} #vend .hot{background:#D8433F}
-#vend .num{position:absolute;top:5px;left:6px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:900}
+#vend .it .nm{min-height:30px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;font-weight:900;line-height:1.35}
+#vend .it .nm.long{font-size:10.5px;letter-spacing:-.02em}
+#vend .it .nm rt{font-size:8px;color:var(--muted)}
+#vend .it .pb{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF,#D6DEE8 70%);box-shadow:0 0 0 2px #8E9CB0,0 2px 3px rgba(16,24,42,.3);color:var(--navy);font-size:12px;font-weight:900;transition:background .15s,box-shadow .15s}
+#vend .it:hover img,#vend .it:focus-visible img{transform:translateY(-3px)}
+#vend .it:hover .pb,#vend .it:focus-visible .pb{background:radial-gradient(circle at 40% 35%,#FFF6D8,var(--amber) 70%);box-shadow:0 0 0 2px #C99A1E,0 0 12px rgba(255,201,60,.8)}
+#vend .it:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+/* the panel under the window: a small display that reads the drink you point at, the coin slot, and the take-out flap */
+#vend .vp{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+#vend .lcd{flex:1;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 14px;border-radius:8px;background:#0A1020;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 2px 8px rgba(0,0,0,.5);color:#E9F0FA;font-size:14px;font-weight:700;overflow:hidden}
+#vend .lcd ruby{font-size:17px;font-weight:900} #vend .lcd rt{font-size:9px;color:var(--amber)}
+#vend .lcd .ro,#vend .lcd .en{color:var(--sign-dim);font-size:12px;font-weight:500}
+#vend .lcd .yen{margin-left:auto;color:var(--amber);font-size:20px;font-weight:900;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#vend .coin{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:9px;color:var(--sign-dim)}
+#vend .coin::before{content:'';width:5px;height:20px;border-radius:3px;background:#05080F;box-shadow:0 0 0 2px #8E9CB0}
+#vend .out{margin-top:10px;height:30px;border-radius:6px;display:grid;place-items:center;background:linear-gradient(#0A1020,#141D33);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 6px 8px rgba(0,0,0,.5);color:rgba(197,208,230,.55);font-size:11px;font-weight:700;letter-spacing:.2em}
+@media (max-width:520px){#vend .vg{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#vend .it img{height:56px}#vend .sub{font-size:11.5px}#vend .lcd .ro,#vend .lcd .en{display:none}}
 #toast{position:fixed;z-index:24;left:50%;top:22%;transform:translateX(-50%);background:rgba(16,24,42,.74);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(10,16,30,.35);color:#fff;border-radius:999px;padding:8px 20px 8px 30px;font-weight:700;font-size:16px;display:none;white-space:nowrap}
 #toast rt{font-size:10px;color:var(--amber)}
 #toast::before{content:'';position:absolute;left:13px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--amber)}
@@ -104,6 +121,8 @@ body.shot .help,body.shot .move{display:none}
 <div id="vend" role="dialog" aria-label="Vending machine">
   <div class="vh"><div><div id="vendJp"></div><p class="sub" id="vendSub"></p></div><button class="vx" id="vendClose">やめる ✕</button></div>
   <div class="vg" id="vendGrid"></div>
+  <div class="vp"><div class="lcd" id="vendLcd"></div><div class="coin">100円</div></div>
+  <div class="out">とりだしぐち</div>
 </div>
 <div class="move"><button id="fwd" aria-label="Walk forward">▲</button><button id="back" aria-label="Walk back">▼</button></div>
 

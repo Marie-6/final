@@ -136,6 +136,7 @@ function talkGo(id) {
 function talkShow(line, after) {
   const T = talking, S = T.script, by = line.by || 'npc';
   talkMicStop();   // 3655-talk-mic.js
+  if (line.sfx && SFX_LINE[line.sfx]) SFX_LINE[line.sfx]();   // a sound with the line, e.g. the bell (3690-sound-effects.js)
   const name = by === 'me' ? (lang === 'en' ? 'あなた' : 'あなた') : by === 'narr' ? '' : T.known ? S.name : '？？？';
   talkQ('.nm').textContent = name;
   const role = by === 'me' ? (lang === 'en' ? 'you' : '你') : by === 'npc' && T.known && TALK_ROLE[S.who] ? TALK_ROLE[S.who][lang] || TALK_ROLE[S.who].en : '';

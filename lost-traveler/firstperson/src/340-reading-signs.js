@@ -11,7 +11,7 @@ function tapAt(x, y) {
   // a click only reads signs; sitting, standing up and actions are on E or the on-screen button
   if (!hit || hit.distance > 35) { card.style.display = 'none'; return; }
   shown = hit.object.userData.info; card.classList.remove('just'); showCard();
-  speak(shown.ruby.map(([k]) => k).join(''), 'narr');   // 364-voice.js: the narrator reads the sign aloud
+  speak(shown.ruby.map(([k, r]) => r || k).join(''), 'narr');   // 364-voice.js: the narrator reads the sign aloud, from its kana reading (so 1 is いち, not "one")
   if (locked()) document.exitPointerLock();
 }
 function showCard() {

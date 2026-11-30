@@ -4,17 +4,26 @@ let vendOpen = null, toastTimer = 0;
 const rubyHTML = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` : k).join('');
 function toast(html, ms = 1800) { toastEl.innerHTML = html; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.style.display = 'none', ms); }
 function openVend(m) {
-  vendOpen = m; if (locked()) document.exitPointerLock();
+  vendOpen = m; sfxVendOpen(); if (locked()) document.exitPointerLock();
   const en = lang === 'en', seen = new Set(), items = [];
   for (const row of m.th.lineup) for (const it of row) { const k = it.id + it.hot; if (!seen.has(k)) { seen.add(k); items.push(it); } }
   m.items = items.slice(0, 9 * 2);
   document.getElementById('vendJp').innerHTML = rubyHTML([['どれにする', ''], ['？', '']]);
-  document.getElementById('vendSub').textContent = en ? 'dore ni suru? · Which one? (click one, or press its number)' : '要哪一个？（点一下，或按数字键）';
-  document.getElementById('vendGrid').innerHTML = m.items.map((it, i) => { const d = DRINKS[it.id]; return `<button class="it" data-i="${i}">${i < 9 ? `<span class="num">${i + 1}</span>` : ''}<img src="${drinkThumb(it.id)}" alt=""><span>${rubyHTML(d.r)}</span><span class="en">${en ? d.en : d.zh}</span><span class="pr"><span class="tag ${it.hot ? 'hot' : 'cold'}">${it.hot ? 'あたたか〜い' : 'つめた〜い'}</span>¥${d.price}</span></button>`; }).join('');
+  document.getElementById('vendSub').textContent = en ? 'dore ni suru? · Which one? Press a button (1–9)' : '要哪一个？按下按钮（或数字键 1–9）';
+  document.getElementById('vendGrid').innerHTML = m.items.map((it, i) => { const d = DRINKS[it.id]; return `<button class="it" data-i="${i}"><img src="${drinkThumb(it.id)}" alt=""><i class="sh"></i><span class="strip ${it.hot ? 'hot' : 'cold'}"><small>${it.hot ? 'あたたか〜い' : 'つめた〜い'}</small>¥${d.price}</span><span class="nm${d.r.map(x => x[0]).join('').length > 6 ? ' long' : ''}">${rubyHTML(d.r)}</span><span class="pb">${i < 9 ? i + 1 : ''}</span></button>`; }).join('');
+  vendLcd(null);
   vendEl.style.display = 'block';
 }
 function closeVend() { vendOpen = null; vendEl.style.display = 'none'; }
 document.getElementById('vendClose').onclick = closeVend;
+// the small display under the window reads out the drink you point at
+function vendLcd(it) {
+  const el = document.getElementById('vendLcd'), en = lang === 'en';
+  if (!it) { el.innerHTML = `<span class="en">${en ? 'Point at a drink' : '指向一种饮料'}</span><span class="yen">¥ ---</span>`; return; }
+  const d = DRINKS[it.id];
+  el.innerHTML = `${rubyHTML(d.r)}<span class="ro">${d.ro}</span><span class="en">${en ? d.en : d.zh}</span><span class="yen">¥${d.price}</span>`;
+}
+['mouseover', 'focusin'].forEach(t => document.getElementById('vendGrid').addEventListener(t, e => { const b = e.target.closest('.it'); if (b && vendOpen) vendLcd(vendOpen.items[+b.dataset.i]); }));
 document.getElementById('vendGrid').addEventListener('click', e => { const b = e.target.closest('.it'); if (b && vendOpen) buyDrink(vendOpen, vendOpen.items[+b.dataset.i]); });
 addEventListener('keydown', e => {
   if (!vendOpen) return;
@@ -29,6 +38,7 @@ function buyDrink(m, it) {
   const ss = k => k * k * (3 - 2 * k), seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
   const yaw = m.g.rotation.y; dm.rotation.set(Math.PI / 2, 0, 0); dm.rotation.order = 'YXZ'; dm.rotation.y = yaw + Math.PI / 2;
   toast(`¥${d.price} … <b>ガコン！</b>`, 1400);
+  sfxBuy();   // 3690-sound-effects.js
   playAnim(2.0, k => {
     const f = seg(k, .15, .4);                                          // it drops into the tray and settles
     dm.visible = k > .15;

@@ -269,12 +269,12 @@ function cafeInterior(B) {
     cyl(.09, .08, .28, std('#E8E4DC', { roughness: .4 }), x1 - .2, .3, tz + .45, 14, G);
 
     // flush: the lever dips and the bowl water swirls down and refills
-    addAction(x1 - .55, tz, 1.6, () => 'nagasu', () => playAnim(2.2, k => {
+    addAction(x1 - .55, tz, 1.6, () => 'nagasu', () => (sfxFlush(), playAnim(2.2, k => {
       lever.rotation.z = k < .15 ? -k / .15 * .5 : k < .3 ? -.5 * (1 - (k - .15) / .15) : 0;
       bowlWater.rotation.y += .4; const d = k < .5 ? k / .5 : 1 - (k - .5) / .5; bowlWater.scale.set(1 - d * .6, 1, 1.25 * (1 - d * .6)); bowlWater.position.y = .475 - d * .04;
-    }));
+    })));
     // wash your hands: the tap runs for a moment
-    addAction(sx2, sz2 - .05, 1.2, () => 'arau', () => playAnim(2.4, k => { stream.visible = k > .05 && k < .9; stream.scale.y = .9 + Math.sin(k * 60) * .1; }));
+    addAction(sx2, sz2 - .05, 1.2, () => 'arau', () => (sfxTap(), playAnim(2.4, k => { stream.visible = k > .05 && k < .9; stream.scale.y = .9 + Math.sin(k * 60) * .1; })));
     restroom.x1 = x1; restroom.rz0 = z0; restroom.rz1 = z1;
   }
   // self-service water station in the far corner, a picture above it, wall lamps

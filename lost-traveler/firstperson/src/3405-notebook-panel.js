@@ -81,7 +81,7 @@ const nbkEl = (() => {
 let nbkPick = null, nbkSeen = 0;   // the stamp shown under the grid; how many stamps the last open showed (new ones slam in)
 const NB_TILT = [-10, 7, -4, 9, -13, 4], NB_TAPE = ['rgba(244,169,190,.75)', 'rgba(110,198,240,.6)', 'rgba(255,201,60,.65)', 'rgba(125,184,58,.55)'];
 const nbkText = jp => jp.replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]+>/g, '');
-function nbkSay(it) { speak(it.kind === 'phrase' ? nbkText(it.jp) : it.ruby.map(([k]) => k).join(''), 'narr'); }
+function nbkSay(it) { speak(it.kind === 'phrase' ? nbkText(it.jp) : it.ruby.map(([k, r]) => r || k).join(''), 'narr'); }
 function notebookPaint() {
   const en = lang === 'en', all = [...NB_ITEMS.values()];
   const phrases = all.filter(i => i.kind === 'phrase'), signs = all.filter(i => i.kind !== 'phrase').reverse();
