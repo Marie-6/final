@@ -46,7 +46,8 @@ body:not(.title) #title{display:none}
 #title .tt-fade{background:#0C1220;opacity:0}
 #title .tt-tag{inset:auto 20px 16px auto;font-size:12px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.6);text-shadow:0 1px 6px rgba(0,0,0,.4);transition:opacity 1s}
 #title.going .tt-tag{opacity:0}
-#title.going .tt-vig{opacity:.5}`;
+#title.going .tt-vig{opacity:.5}
+#title.arrived .tt-vig,#title.arrived .tt-leak,#title.arrived .tt-grain,#title.arrived .tt-tag{display:none}`;   /* off in the black, so nothing changes when the doors open */
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'title';
   el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY 1</div>';
@@ -222,7 +223,7 @@ function titleTick(dt, t) {
   } else {
     TITLE.goT += dt;
     // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
-    if (!TITLE.arrived && TITLE.goT >= TITLE.dark) { TITLE.arrived = true; T.x = T.stop - TITLE.jumpTo; T.v = TITLE.vIn; }
+    if (!TITLE.arrived && TITLE.goT >= TITLE.dark) { TITLE.arrived = true; titleEl.classList.add('arrived'); T.x = T.stop - TITLE.jumpTo; T.v = TITLE.vIn; }
     if (!TITLE.arrived) T.x += T.v * dt;
     else { const left = T.stop - T.x; T.v = TITLE.vIn * Math.sqrt(Math.max(left, 0) / TITLE.jumpTo) + .15; T.x = Math.min(T.stop, T.x + T.v * dt); }
     fade = TITLE.goT < TITLE.dark ? Math.max(0, (TITLE.goT - TITLE.dark + .6) / .6) : Math.max(0, 1 - (TITLE.goT - TITLE.dark - .25) / .8);
@@ -235,6 +236,7 @@ function titleTick(dt, t) {
   // the words fade out once you've pressed START
   const wa = TITLE.go ? Math.max(0, 1 - TITLE.goT / 1.4) : 1;
   for (const m of TITLE.mats) m.opacity = m.isPointsMaterial ? .8 : wa;
+  TITLE.dust.visible = !TITLE.arrived;   // the dust is gone once you come out of the black
   // sun patches: bright, broken up by poles and wires passing outside (slower as the train slows)
   const sway = Math.min(1, T.v / TITLE.v), inStation = T.x > STA.px0 + 10;
   TITLE.sun.forEach((p, i) => {
