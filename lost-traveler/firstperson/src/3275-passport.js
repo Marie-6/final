@@ -104,6 +104,7 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 #passport .stamp small{display:block;font:700 10px var(--font);letter-spacing:.12em}
 #passport.stamped .stamp{display:grid;animation:ppStamp .35s cubic-bezier(.5,0,.7,1.4) both}
 #passport.stamped .sh{visibility:hidden}
+#passport.stamped .pg.r{overflow:visible}   /* the stamp comes down 2.4x big: don't cut it at the page edge */
 #passport.stamped .book{animation:ppThud .25s .28s ease-out}
 #passport .say{position:relative;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 1.5px rgba(29,43,74,.12);font:900 17px var(--font);text-align:left}
 #passport .say small{display:block;font:700 10.5px var(--font);letter-spacing:.06em;color:#6E7A93;margin-bottom:2px}
