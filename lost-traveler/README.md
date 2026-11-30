@@ -32,7 +32,3 @@ Serving it on localhost (instead of double-clicking the file) matters: browsers 
 
 Without a key, the game uses your computer's built-in Japanese voice instead. On Windows, add Japanese in Settings > Time & language > Speech. On macOS, add a Japanese voice in System Settings > Accessibility > Spoken Content.
 
-## Live version
-
-Published prototype: https://claude.ai/artifact/CxmW81QNUEg1uSwYTAgD7r
-Editable project notes: https://claude.ai/artifact/FoUsFjnZTJVNF8mo9x24dZ
