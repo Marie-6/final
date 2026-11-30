@@ -22,7 +22,7 @@ const TIMES = {
           top: '#25306E', horizon: '#F79A6A', glow: '#FFAA66', cloudLit: '#FFB596', cloudShade: '#5E4F92', cover: .42, fog: '#77699A',
           tint: [1.0, .96, 1.06], sat: 1.15, bloom: .45, night: 1, stars: .7, exposure: 1.0 },
 };
-let current = 'hiru';
+let current = 'asa';
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, tint: { value: new THREE.Vector3(1, 1, 1) }, sat: { value: 1 }, vignette: { value: .3 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,

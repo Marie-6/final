@@ -104,7 +104,7 @@ Promise.race([
   buildStreet();
   buildColliders();
   mergeStatic();
-  setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'hiru');
+  setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'asa');   // the day begins in the morning
   const c = params.get('cam');
   if (c) { const [x, z, yaw, pitch, y = 0] = c.split(',').map(Number); player.pos.set(x, 0, z); player.yaw = yaw; player.pitch = pitch; player.fy = floorAt(x, z, y) ?? groundY(x, z); }
   else if (!params.has('bench')) player.pos.set(0, 0, 27), player.yaw = 0, player.pitch = .05, player.fy = floorAt(player.pos.x, player.pos.z, 0) ?? groundY(player.pos.x, player.pos.z);   // you start in the street, school on the left, café on the right

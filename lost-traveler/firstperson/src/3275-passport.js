@@ -70,6 +70,7 @@ const passportEl = (() => {
   st.textContent = `
 #passport{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:12px;background:radial-gradient(rgba(10,16,30,.35),rgba(10,16,30,.7));font-family:var(--font);perspective:1600px}
 #passport.on{display:grid}
+body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):not(script){visibility:hidden}
 #passport .book{--ink:#1D2B4A;--pg:#F3EEDF;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(820px,100%);padding:10px;border-radius:16px;background:linear-gradient(135deg,#24345A,#16213C);box-shadow:0 30px 60px rgba(5,10,20,.55),inset 0 0 0 2px rgba(255,201,60,.35);animation:ppIn .45s cubic-bezier(.2,.9,.3,1.2) both;transform-style:preserve-3d}
 #passport .pg{position:relative;padding:20px 22px 18px;background:var(--pg);color:var(--ink);overflow:hidden;
   background-image:repeating-radial-gradient(circle at 20% 110%,rgba(110,198,240,.07) 0 2px,transparent 2px 9px),repeating-radial-gradient(circle at 90% -10%,rgba(125,184,58,.07) 0 2px,transparent 2px 11px)}

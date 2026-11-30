@@ -6,8 +6,12 @@
 // While body.intro is on, 3275's and 3295's own first-visit openers stay quiet so nothing opens twice.
 // Without the title screen (?title=0, ?cam, ?bench) those first-visit openers work as before.
 const INTRO = { wait: 1200 };   // ms after the doors open before the passport comes up
+// the UI stays hidden from the train stopping until the passport is up (no flash of the mission card in between)
+{ const st = document.createElement('style');
+  st.textContent = 'body.intro-wait > :not(canvas):not(#passport):not(#toast):not(#loading):not(style):not(script){visibility:hidden}';
+  document.head.appendChild(st); }
 function introStart() {
-  document.body.classList.add('intro');
+  document.body.classList.add('intro', 'intro-wait');
   const tourStep = () => {
     if (passportEl.classList.contains('on')) return setTimeout(tourStep, 300);
     setTimeout(() => {
@@ -16,5 +20,5 @@ function introStart() {
       done();
     }, 400);
   };
-  setTimeout(() => { passportOpen(); setTimeout(tourStep, 300); }, INTRO.wait);
+  setTimeout(() => { passportOpen(); document.body.classList.remove('intro-wait'); setTimeout(tourStep, 300); }, INTRO.wait);
 }

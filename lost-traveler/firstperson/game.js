@@ -5193,7 +5193,7 @@ const TIMES = {
           top: '#25306E', horizon: '#F79A6A', glow: '#FFAA66', cloudLit: '#FFB596', cloudShade: '#5E4F92', cover: .42, fog: '#77699A',
           tint: [1.0, .96, 1.06], sat: 1.15, bloom: .45, night: 1, stars: .7, exposure: 1.0 },
 };
-let current = 'hiru';
+let current = 'asa';
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, tint: { value: new THREE.Vector3(1, 1, 1) }, sat: { value: 1 }, vignette: { value: .3 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
@@ -5881,6 +5881,7 @@ const passportEl = (() => {
   st.textContent = `
 #passport{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:12px;background:radial-gradient(rgba(10,16,30,.35),rgba(10,16,30,.7));font-family:var(--font);perspective:1600px}
 #passport.on{display:grid}
+body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):not(script){visibility:hidden}
 #passport .book{--ink:#1D2B4A;--pg:#F3EEDF;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(820px,100%);padding:10px;border-radius:16px;background:linear-gradient(135deg,#24345A,#16213C);box-shadow:0 30px 60px rgba(5,10,20,.55),inset 0 0 0 2px rgba(255,201,60,.35);animation:ppIn .45s cubic-bezier(.2,.9,.3,1.2) both;transform-style:preserve-3d}
 #passport .pg{position:relative;padding:20px 22px 18px;background:var(--pg);color:var(--ink);overflow:hidden;
   background-image:repeating-radial-gradient(circle at 20% 110%,rgba(110,198,240,.07) 0 2px,transparent 2px 9px),repeating-radial-gradient(circle at 90% -10%,rgba(125,184,58,.07) 0 2px,transparent 2px 11px)}
@@ -8632,8 +8633,12 @@ function titleEnd() {
 // While body.intro is on, 3275's and 3295's own first-visit openers stay quiet so nothing opens twice.
 // Without the title screen (?title=0, ?cam, ?bench) those first-visit openers work as before.
 const INTRO = { wait: 1200 };   // ms after the doors open before the passport comes up
+// the UI stays hidden from the train stopping until the passport is up (no flash of the mission card in between)
+{ const st = document.createElement('style');
+  st.textContent = 'body.intro-wait > :not(canvas):not(#passport):not(#toast):not(#loading):not(style):not(script){visibility:hidden}';
+  document.head.appendChild(st); }
 function introStart() {
-  document.body.classList.add('intro');
+  document.body.classList.add('intro', 'intro-wait');
   const tourStep = () => {
     if (passportEl.classList.contains('on')) return setTimeout(tourStep, 300);
     setTimeout(() => {
@@ -8642,7 +8647,7 @@ function introStart() {
       done();
     }, 400);
   };
-  setTimeout(() => { passportOpen(); setTimeout(tourStep, 300); }, INTRO.wait);
+  setTimeout(() => { passportOpen(); document.body.classList.remove('intro-wait'); setTimeout(tourStep, 300); }, INTRO.wait);
 }
 //@src 370-loop.js
 // ================================================================ loop
@@ -8751,7 +8756,7 @@ Promise.race([
   buildStreet();
   buildColliders();
   mergeStatic();
-  setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'hiru');
+  setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'asa');   // the day begins in the morning
   const c = params.get('cam');
   if (c) { const [x, z, yaw, pitch, y = 0] = c.split(',').map(Number); player.pos.set(x, 0, z); player.yaw = yaw; player.pitch = pitch; player.fy = floorAt(x, z, y) ?? groundY(x, z); }
   else if (!params.has('bench')) player.pos.set(0, 0, 27), player.yaw = 0, player.pitch = .05, player.fy = floorAt(player.pos.x, player.pos.z, 0) ?? groundY(player.pos.x, player.pos.z);   // you start in the street, school on the left, café on the right
