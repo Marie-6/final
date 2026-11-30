@@ -202,7 +202,6 @@ function signTex(o) {
       chars.forEach((ch, i) => g.fillText(ch, W / 2, Hh * .06 + step * (i + .5)));
     } else {
       const lines = o.lines || [{ t: o.text, size: .6 }];
-      const gap = o.gap ?? .4;
       let tx = W / 2, maxW = W * .9;
       if (o.logo) {
         const r = Hh * .34, cx = Hh * .55;
@@ -210,16 +209,27 @@ function signTex(o) {
         g.fillStyle = o.logo.fg; g.font = `900 ${r * 1.3}px "Zen Maru Gothic"`; g.fillText(o.logo.t, cx, Hh * .46);
         tx = (W + Hh * 1.05) / 2; maxW = W - Hh * 1.3;
       }
-      let y = Hh * (o.top ?? .5) - (lines.length - 1) * Hh * gap / 2;
-      for (const L of lines) {
-        let size = Hh * L.size;
-        const f = () => `${L.weight || 900} ${size}px ${L.font || font}`;
-        g.font = f();
-        const tw = g.measureText(L.t).width;
-        if (tw > maxW) { size *= maxW / tw; g.font = f(); }
-        g.fillStyle = L.color || o.fg; g.fillText(L.t, tx, y);
-        y += Hh * gap;
-      }
+      // the lines are centered as a block in the free area (above the stripe / sub text), using the real glyph heights;
+      // if the block doesn't fit with a margin it shrinks. (o.top and o.gap are no longer used.)
+      const rows = lines.map(L => ({ L, size: Hh * L.size }));
+      const setF = r => { g.font = `${r.L.weight || 900} ${r.size}px ${r.L.font || font}`; };
+      const measure = () => rows.forEach(r => {
+        setF(r); let m = g.measureText(r.L.t);
+        if (m.width > maxW) { r.size *= maxW / m.width; setF(r); m = g.measureText(r.L.t); }
+        r.a = m.actualBoundingBoxAscent; r.d = m.actualBoundingBoxDescent;
+      });
+      const space = i => Math.max(rows[i - 1].size, rows[i].size) * .3;
+      const total = () => rows.reduce((s, r, i) => s + r.a + r.d + (i ? space(i) : 0), 0);
+      const bottom = Hh * (o.stripe ? .84 : o.sub ? .8 : 1), room = bottom - Hh * .16;
+      g.textBaseline = 'alphabetic';   // glyph heights are measured from the baseline they're drawn on
+      measure();
+      if (total() > room) { const k = room / total(); rows.forEach(r => r.size *= k); measure(); }
+      let y = (bottom - total()) / 2;
+      rows.forEach((r, i) => {
+        if (i) y += space(i);
+        setF(r); g.fillStyle = r.L.color || o.fg; g.fillText(r.L.t, tx, y + r.a);
+        y += r.a + r.d;
+      });
     }
     // a little weathering: darker edges, dust and rain marks, so signs belong to the street
     const ev = g.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * .3, W / 2, Hh / 2, Math.max(W, Hh) * .75);
