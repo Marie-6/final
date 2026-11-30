@@ -110,7 +110,7 @@ function notebookOpen() {
   if (typeof settingsClose === 'function') settingsClose();
   if (locked()) document.exitPointerLock();
   keys.clear(); notebookPaint(); nbkEl.classList.add('on');
-  nbkEl.querySelector('.pass').scrollTop = 0;
+  const sc = nbkEl.querySelector('.pass'); if (sc) sc.scrollTop = 0;   // (the panel may not have a .pass wrapper)
 }
 function notebookClose() { nbkEl.classList.remove('on'); }
 nbkEl.addEventListener('click', e => {

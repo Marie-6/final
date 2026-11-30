@@ -1,0 +1,279 @@
+// ---------------------------------------------------------------- title screen: you ride the train toward みなと
+// The game opens with you sitting on the long seat of the last car (car 5, which stops by the みなと 駅名標 at x 28), looking across the aisle at the opposite seat and
+// window while the train runs along the viaduct (it loops over the same stretch, with a short dark blink like passing
+// under a bridge). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
+// the seat back, the controls on the panel under the seat. Sunlight patches on the floor flicker as poles go by, dust
+// floats in the air. はじめる / START fades the words out and the train brakes slowly into 1番線. When it stops
+// (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
+//   Skipped with ?title=0, ?cam=..., ?bench, or ?ui=0. Hooks: 370-loop.js calls titleTick() and skips updateTrain();
+//   3275 (passport) and 3295 (tour) wait while body.title is on.
+const TITLE = {
+  on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
+  go: false, goT: 0,             // START pressed: the train is braking into the station
+  v: 16, x0: -1228, x1: -273, start: -800,   // cruise speed (m/s) and the loop: your car rides x -1305 (just out of the 岬トンネル, the whole car clear of the hill) to -350 (under the road bridge), 2586
+  turnS: 3.5,                    // how long the turn to the window takes, once the train has stopped
+  dark: 1.4, jumpTo: 70, vIn: 12, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~11 s)
+  vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
+  fogFar: 640, fogNear: 150,     // clearer air while the title is up (the sea and sky stay blue); eases back to normal as the train brakes
+  brake: 120,                    // braking distance (m), so the stop takes about 12 s
+  sel: 1, lang: '', hover: -1,
+  carI: 4,                       // the last car: when it stops, its door at x 29.2 opens right by the 駅名標 (x 28, 210)
+  seatX: 3.3, yaw: -.62, pitch: -.13, eye: 1.26,     // your seat (car-local x, north side), looking across and down the car
+  arriveYaw: -.35,               // where you end up looking when the train stops: through the window at the 駅名標
+  seg: [3.05, 6.55],             // the opposite seat (south side) the words are printed on
+  seat: null, meshes: [], dust: null, sun: [], mats: [],
+};
+if (TITLE.on) document.body.classList.add('title');
+
+// ---- the screen-space layer: vignette, light leaks, grain, the loop blink, a tiny corner tag
+const titleEl = (() => {
+  const st = document.createElement('style');
+  const grain = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")`;
+  st.textContent = `
+body.title > :not(canvas):not(#title):not(#set):not(#nbk):not(#toast):not(#loading):not(style):not(script){visibility:hidden}
+#title{position:fixed;inset:0;z-index:20;font-family:var(--font);color:#fff;user-select:none;-webkit-user-select:none;cursor:default}
+#title.hot{cursor:pointer}
+body:not(.title) #title{display:none}
+#title > div{position:absolute;inset:0;pointer-events:none}
+#title .tt-vig{background:radial-gradient(ellipse 75% 70% at 52% 48%,transparent 55%,rgba(18,14,34,.5) 100%);transition:opacity 2s}
+#title .tt-leak{mix-blend-mode:screen;background:
+  radial-gradient(ellipse 18% 55% at 0% 62%,rgba(255,90,140,.32),transparent 70%),
+  radial-gradient(ellipse 14% 40% at 100% 70%,rgba(80,220,255,.22),transparent 70%),
+  radial-gradient(ellipse 35% 20% at 70% 0%,rgba(255,236,190,.28),transparent 70%);animation:ttLeak 7s ease-in-out infinite alternate}
+@keyframes ttLeak{from{opacity:.65}to{opacity:1}}
+#title .tt-grain{background-image:${grain};opacity:.13;mix-blend-mode:overlay;animation:ttGrain .5s steps(4) infinite}
+@keyframes ttGrain{0%{background-position:0 0}25%{background-position:-40px 30px}50%{background-position:30px -50px}75%{background-position:-20px -10px}}
+#title .tt-fade{background:#0C1220;opacity:0}
+#title .tt-tag{inset:auto 20px 16px auto;font-size:12px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.6);text-shadow:0 1px 6px rgba(0,0,0,.4);transition:opacity 1s}
+#title.going .tt-tag{opacity:0}
+#title.going .tt-vig{opacity:.5}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'title';
+  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY 1</div>';
+  document.body.appendChild(el);
+  return el;
+})();
+const titleFade = titleEl.querySelector('.tt-fade');
+
+// ---- the words, painted on canvases that go on the wall, the seat back and the panel under the seat
+function titleText(g, t, x, y, size, color, weight = 900, align = 'left', chroma = 0, spacing = 0) {
+  g.font = `${weight} ${size}px "Zen Maru Gothic"`; g.textAlign = align; g.textBaseline = 'alphabetic';
+  if ('letterSpacing' in g) g.letterSpacing = spacing + 'px';
+  if (chroma) {     // a printed-slightly-off look: red and cyan ghosts either side
+    g.globalAlpha = .55; g.fillStyle = '#FF3E78'; g.fillText(t, x - chroma, y);
+    g.fillStyle = '#2EC9FF'; g.fillText(t, x + chroma, y); g.globalAlpha = 1;
+  }
+  g.fillStyle = color; g.fillText(t, x, y);
+  const w = g.measureText(t).width; if ('letterSpacing' in g) g.letterSpacing = '0px';
+  return w;
+}
+const TT = {
+  // the window: 3.4 x 1.0 m
+  title: { w: 2048, h: 600, draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    // the line badge, like a sticker on the glass
+    // the line badge, like a sticker on the glass, beside the English name (the top of the window is behind the rack)
+    const bx = 860, by = 444;
+    g.fillStyle = 'rgba(29,43,74,.88)'; g.beginPath(); g.roundRect(bx, by, 560, 64, 32); g.fill();
+    g.fillStyle = '#7DB83A'; g.beginPath(); g.arc(bx + 34, by + 32, 24, 0, 7); g.fill();
+    titleText(g, 'M', bx + 34, by + 46, 34, '#fff', 900, 'center');
+    let x = bx + 76; x += titleText(g, 'みなと線', x, by + 46, 34, '#C5D0E6', 700) + 20;
+    x += titleText(g, '普通', x, by + 46, 34, '#4FD86A', 900) + 20; titleText(g, 'みなと ゆき', x, by + 46, 34, '#FFC93C', 900);
+    titleText(g, '迷子の旅人', 60, 380, 270, '#1D2B4A', 900, 'left', 9, 6);
+    titleText(g, '[ Lost Traveler ]', 74, 500, 84, '#1D2B4A', 700, 'left', 4);
+    titleText(g, 'DAY 1 · v0.1', 1500, 574, 36, '#1D2B4A', 900, 'left', 2, 2);
+    // little paper scraps stuck on the glass
+    g.fillStyle = '#1D2B4A'; g.save(); g.translate(1930, 120); g.rotate(.5); g.fillRect(-14, -40, 28, 80); g.restore();
+    g.save(); g.translate(1450, 560); g.rotate(-.3); g.fillRect(-10, -18, 20, 36); g.restore();
+  } },
+  // the seat back: 3.4 x .46 m. Item hit boxes are in canvas x.
+  menu: { w: 2048, h: 280, items: [[420, 1000], [1120, 1760]], draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const en = lang === 'en', L = [['設定', en ? 'OPTIONS' : '选项'], ['はじめる', en ? 'START' : '开始']];
+    L.forEach(([jp, sub], i) => {
+      const [a] = this.items[i], on = TITLE.sel === i, col = on ? '#FFC93C' : '#FFFFFF';
+      if (on) { g.fillStyle = col; g.beginPath(); g.moveTo(a - 70, 112); g.lineTo(a - 26, 140); g.lineTo(a - 70, 168); g.fill(); }
+      titleText(g, jp, a, 190, 170, col, 900, 'left', 6, 4);
+      titleText(g, sub, a + 6, 254, 46, on ? '#FFC93C' : 'rgba(255,255,255,.8)', 900, 'left', 0, 10);
+    });
+  } },
+  // the panel under the seat: 3.4 x .33 m
+  // the panel under the seat: 3.4 x .33 m. A notice plate screwed onto the steel, dressed like the game's signs:
+  // navy plate, green line stripe on top, corner bolts, white keycaps, a Japanese word with small EN / 中文 under it.
+  keys: { w: 2048, h: 200, draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const en = lang === 'en', x0 = 70, x1 = w - 70, y0 = 26, y1 = h - 22;
+    g.fillStyle = 'rgba(10,16,30,.35)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 6, x1 - x0, y1 - y0, 18); g.fill();     // a soft shadow on the steel
+    g.fillStyle = '#1D2B4A'; g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, 18); g.fill();
+    g.save(); g.clip(); g.fillStyle = '#7DB83A'; g.fillRect(x0, y0, x1 - x0, 12); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.beginPath(); g.roundRect(x0 + 10, y0 + 20, x1 - x0 - 20, y1 - y0 - 30, 10); g.stroke();
+    for (const [bx, by] of [[x0 + 24, y0 + 34], [x1 - 24, y0 + 34], [x0 + 24, y1 - 16], [x1 - 24, y1 - 16]]) {
+      g.fillStyle = '#8E98A8'; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill(); g.fillStyle = '#C5D0E6'; g.beginPath(); g.arc(bx - 1.5, by - 1.5, 3, 0, 7); g.fill();
+    }
+    const key = (t, x, y) => {          // a white keycap; returns its width
+      g.font = '900 38px "Zen Maru Gothic"'; const kw = Math.max(62, g.measureText(t).width + 34);
+      g.fillStyle = '#B9C3D6'; g.beginPath(); g.roundRect(x, y + 5, kw, 62, 12); g.fill();
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(x, y, kw, 60, 12); g.fill();
+      g.fillStyle = '#1D2B4A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + kw / 2, y + 32);
+      return kw;
+    };
+    const items = [
+      [['N'], 'てちょう', en ? 'NOTEBOOK' : '手帐'],
+      [['Enter'], 'けってい', en ? 'CONFIRM' : '确认'],
+      [['Esc'], 'せってい', en ? 'OPTIONS' : '设置'],
+      [['Click'], 'ことばをおす', en ? 'OR CLICK A WORD' : '或点击文字'],
+    ];
+    const cw = (x1 - x0 - 80) / items.length, ky = 80;
+    items.forEach(([ks, jp, sub], i) => {
+      let x = x0 + 60 + i * cw;
+      for (const k of ks) x += key(k, x, ky - 22) + 12;
+      x += 10;
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.font = '900 44px "Zen Maru Gothic"'; g.fillStyle = '#FFFFFF'; g.fillText(jp, x, ky + 16);
+      g.font = '700 26px "Zen Maru Gothic"'; g.fillStyle = '#C5D0E6'; if ('letterSpacing' in g) g.letterSpacing = '3px';
+      g.fillText(sub, x, ky + 56); if ('letterSpacing' in g) g.letterSpacing = '0px';
+      if (i) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0 + 40 + i * cw, y0 + 40, 2, y1 - y0 - 66); }
+    });
+  } },
+};
+for (const k in TT) {
+  const T = TT[k], cv = document.createElement('canvas'); cv.width = T.w; cv.height = T.h;
+  T.g = cv.getContext('2d'); T.tex = new THREE.CanvasTexture(cv); T.tex.colorSpace = THREE.SRGBColorSpace; T.tex.anisotropy = 8;
+}
+function titlePaint() {
+  TITLE.lang = lang;
+  for (const k in TT) { TT[k].draw(TT[k].g, TT[k].w, TT[k].h); TT[k].tex.needsUpdate = true; }
+}
+// put the words, the floor light and the dust into your car (car-local: x along, z across, y as in the world)
+function titleBuild() {
+  const car = train.children[TITLE.carI], F = STA.PL, [a, b] = TITLE.seg, cx = (a + b) / 2, hw = 1.45;
+  const word = (T, w, h, x, y, z, rx = 0) => {
+    const m = new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.x = rx; p.renderOrder = 5;
+    car.add(p); TITLE.meshes.push(p); TITLE.mats.push(m); return p;
+  };
+  word(TT.title, 3.4, 1.0, cx + .25, F + 1.5, -(hw - .07));
+  TITLE.menuMesh = word(TT.menu, 3.4, .46, cx, F + .74, -(hw - .155), -.12);
+  word(TT.keys, 3.4, .33, cx, F + .165, -(hw - .61));   // just in front of the heater panel (222)
+  // sunlight through the south windows, lying on the floor and the seats; it flickers as poles pass outside
+  const sunM = new THREE.MeshBasicMaterial({ color: '#FFE2A0', transparent: true, opacity: .0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  for (const [wa, wb] of TRAIN_WINS) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry((wb - wa) * .9, .7), sunM.clone());
+    p.rotation.x = -Math.PI / 2; p.rotation.z = .25; p.position.set((wa + wb) / 2 + .6, F + .012, .2); p.renderOrder = 4;
+    car.add(p); TITLE.meshes.push(p); TITLE.sun.push(p);
+  }
+  // dust floating in the light
+  const n = 160, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) pos.set([-9 + rand() * 18, F + .2 + rand() * 2.2, -1.3 + rand() * 2.6], i * 3);
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const dot = document.createElement('canvas'); dot.width = dot.height = 32;
+  { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,248,225,1)'); r.addColorStop(1, 'rgba(255,248,225,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  const dm = new THREE.PointsMaterial({ size: .035, map: new THREE.CanvasTexture(dot), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  TITLE.dust = new THREE.Points(dg, dm); TITLE.dust.renderOrder = 6; car.add(TITLE.dust); TITLE.meshes.push(TITLE.dust); TITLE.mats.push(dm);
+  // your seat: the nearest train seat slot to TITLE.seatX on the north side of car 0
+  const cc = TRAIN.stop - TITLE.carI * 20, want = cc + TITLE.seatX;   // car centers sit 20 m apart (220)
+  TITLE.fog = [scene.fog.near, scene.fog.far];
+  TITLE.far = camera.far; camera.far = 4600; camera.updateProjectionMatrix();   // far enough for 富士山 and the ranges (2586)
+  TITLE.seat = seats.filter(s => s.y === STA.PL && s.z > VIA.z && Math.abs(s.x - cc) < 10).sort((p, q) => Math.abs(p.x - want) - Math.abs(q.x - want))[0];
+  titlePaint();
+}
+function titleSelect(i) { if (TITLE.sel === i) return; TITLE.sel = i; titlePaint(); }
+function titleAct(i) {
+  if (TITLE.go) return;
+  if (i === 0) return settingsOpen();
+  TITLE.go = true; titleEl.classList.add('going');
+  titleEl.classList.remove('hot');
+  const en = lang === 'en';
+  setTimeout(() => toast(`まもなく、みなとです · ${en ? 'mamonaku, minato desu · Arriving at Minato soon' : '即将到达みなと站'}`, 4200), 1200);
+}
+// the mouse: which word on the seat back is under the pointer
+const _ttRay = new THREE.Raycaster(), _ttP = new THREE.Vector2();
+function titleHit(e) {
+  if (!TITLE.menuMesh || TITLE.go) return -1;
+  _ttP.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); _ttRay.setFromCamera(_ttP, camera);
+  const h = _ttRay.intersectObject(TITLE.menuMesh)[0]; if (!h) return -1;
+  const x = h.uv.x * TT.menu.w; return TT.menu.items.findIndex(([a, b]) => x > a - 80 && x < b);
+}
+titleEl.addEventListener('pointermove', e => { const i = titleHit(e); titleEl.classList.toggle('hot', i >= 0); if (i >= 0) titleSelect(i); });
+titleEl.addEventListener('click', e => { const i = titleHit(e); if (i >= 0) titleAct(i); });
+addEventListener('keydown', e => {
+  if (!TITLE.on || setEl.classList.contains('on') || nbkEl.classList.contains('on')) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (TITLE.go || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'arrowleft') titleSelect(0);
+  else if (k === 'd' || k === 'arrowright') titleSelect(1);
+  else if (k === 'enter' || k === ' ' || k === 'f') titleAct(TITLE.sel);
+  else if (k === 'escape') settingsOpen();
+  else if (k === 'n') notebookOpen();   // 3405
+}, true);
+
+// every frame while the title is up (called from 370 instead of updateTrain): run the train and ride along in it
+function titleTick(dt, t) {
+  const T = TRAIN;
+  if (!TITLE.seat) titleBuild();
+  if (TITLE.lang !== lang) titlePaint();
+  if (T.state !== 'title') { T.state = 'title'; T.x = TITLE.start; T.v = TITLE.v; T.doors = 0; T.said = 'soon'; }
+  let fade = 0;
+  if (!TITLE.go) {
+    T.x += T.v * dt;
+    if (T.x > TITLE.x1) T.x -= TITLE.x1 - TITLE.x0;
+    fade = Math.max(0, 1 - (TITLE.x1 - T.x) / 8, 1 - (T.x - TITLE.x0) / 18);   // dark under the road bridge, then out of the tunnel
+  } else {
+    TITLE.goT += dt;
+    // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
+    if (!TITLE.arrived && TITLE.goT >= TITLE.dark) { TITLE.arrived = true; T.x = T.stop - TITLE.jumpTo; T.v = TITLE.vIn; }
+    if (!TITLE.arrived) T.x += T.v * dt;
+    else { const left = T.stop - T.x; T.v = TITLE.vIn * Math.sqrt(Math.max(left, 0) / TITLE.jumpTo) + .15; T.x = Math.min(T.stop, T.x + T.v * dt); }
+    fade = TITLE.goT < TITLE.dark ? Math.max(0, (TITLE.goT - TITLE.dark + .6) / .6) : Math.max(0, 1 - (TITLE.goT - TITLE.dark - .25) / .8);
+  }
+  titleFade.style.opacity = fade.toFixed(3);
+  { const k = TITLE.arrived ? 1 : 0, [n0, f0] = TITLE.fog;   // town haze from the moment you come out
+    scene.fog.near = TITLE.fogNear + (n0 - TITLE.fogNear) * k; scene.fog.far = TITLE.fogFar + (f0 - TITLE.fogFar) * k; }
+  train.position.x = T.x;
+  for (const l of T.leaves) l.g.position.x = l.home;
+  // the words fade out once you've pressed START
+  const wa = TITLE.go ? Math.max(0, 1 - TITLE.goT / 1.4) : 1;
+  for (const m of TITLE.mats) m.opacity = m.isPointsMaterial ? .8 : wa;
+  // sun patches: bright, broken up by poles and wires passing outside (slower as the train slows)
+  const sway = Math.min(1, T.v / TITLE.v), inStation = T.x > STA.px0 + 10;
+  TITLE.sun.forEach((p, i) => {
+    const pass = Math.sin(T.x * .9 + i * 1.7) * Math.sin(T.x * .37 + i), cut = pass > .55 ? .25 : 1;
+    p.material.opacity = (inStation ? .02 : .07) * cut;
+  });
+  // the dust drifts up and sideways, wrapping around inside the car
+  const dp = TITLE.dust.geometry.attributes.position;
+  for (let i = 0; i < dp.count; i++) {
+    let y = dp.getY(i) + dt * (.03 + (i % 7) * .006), x = dp.getX(i) + Math.sin(t * .4 + i) * dt * .05;
+    if (y > STA.PL + 2.4) y = STA.PL + .2;
+    dp.setXY(i, x, y);
+  }
+  dp.needsUpdate = true;
+  // sitting: a little rocking that fades out as the train slows
+  const s = TITLE.seat;
+  // out west the line runs low on an embankment (2586). On the ramp the whole train tilts to the slope under your seat,
+  // pivoted so your seat stays exactly on the track (a level car on a slope would have the rails come up through its floor)
+  const camX = T.x + (s.x - T.stop), dy = CTRY.lowY(camX), th = CTRY.slope(camX), lx = s.x - T.stop, F = STA.PL;
+  train.rotation.z = th;
+  train.position.x = camX - lx * Math.cos(th) + F * Math.sin(th);
+  train.position.y = F + dy - lx * Math.sin(th) - F * Math.cos(th);
+  player.pos.set(camX, 0, s.z); player.fy = STA.PL + dy; frame.fy = player.fy;
+  // after START, you slowly turn to look out of the window opposite (where the みなと sign will stop)
+  if (TITLE.arrived && T.x >= T.stop && TITLE.stopT === undefined) TITLE.stopT = TITLE.goT;
+  const look = TITLE.stopT !== undefined ? THREE.MathUtils.smootherstep(TITLE.goT - TITLE.stopT, .4, .4 + TITLE.turnS) : 0;   // still until stopped, then a slow turn to the window
+  player.yaw = TITLE.yaw + (TITLE.arriveYaw - TITLE.yaw) * look + Math.sin(t * .7) * .008 * sway;
+  player.pitch = TITLE.pitch * (1 - look) + .02 * look + Math.sin(t * 1.9) * .003 * sway;
+  eyeY = TITLE.eye + (Math.sin(t * 8.3) * .004 + Math.sin(t * 3.1) * .005) * sway;
+  if (TITLE.stopT !== undefined && TITLE.goT - TITLE.stopT > TITLE.turnS + .5) titleEnd();   // turned: the doors open and you have control
+}
+// the train has stopped at 1番線: hand it back to the station loop (doors open), leave you sitting with control
+function titleEnd() {
+  const T = TRAIN, s = TITLE.seat;
+  T.x = T.stop; T.v = 0; T.state = 'dwell'; T.t = 0; T.said = '';
+  TITLE.on = false; titleFade.style.opacity = 0; train.position.y = 0; train.rotation.z = 0; [scene.fog.near, scene.fog.far] = TITLE.fog;
+  camera.far = TITLE.far; camera.updateProjectionMatrix();
+  for (const m of TITLE.meshes) m.parent.remove(m);
+  player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
+  seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
+  document.body.classList.remove('title');
+}

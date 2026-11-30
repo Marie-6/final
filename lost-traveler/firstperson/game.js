@@ -298,7 +298,6 @@ function signTex(o) {
       chars.forEach((ch, i) => g.fillText(ch, W / 2, Hh * .06 + step * (i + .5)));
     } else {
       const lines = o.lines || [{ t: o.text, size: .6 }];
-      const gap = o.gap ?? .4;
       let tx = W / 2, maxW = W * .9;
       if (o.logo) {
         const r = Hh * .34, cx = Hh * .55;
@@ -306,16 +305,27 @@ function signTex(o) {
         g.fillStyle = o.logo.fg; g.font = `900 ${r * 1.3}px "Zen Maru Gothic"`; g.fillText(o.logo.t, cx, Hh * .46);
         tx = (W + Hh * 1.05) / 2; maxW = W - Hh * 1.3;
       }
-      let y = Hh * (o.top ?? .5) - (lines.length - 1) * Hh * gap / 2;
-      for (const L of lines) {
-        let size = Hh * L.size;
-        const f = () => `${L.weight || 900} ${size}px ${L.font || font}`;
-        g.font = f();
-        const tw = g.measureText(L.t).width;
-        if (tw > maxW) { size *= maxW / tw; g.font = f(); }
-        g.fillStyle = L.color || o.fg; g.fillText(L.t, tx, y);
-        y += Hh * gap;
-      }
+      // the lines are centered as a block in the free area (above the stripe / sub text), using the real glyph heights;
+      // if the block doesn't fit with a margin it shrinks. (o.top and o.gap are no longer used.)
+      const rows = lines.map(L => ({ L, size: Hh * L.size }));
+      const setF = r => { g.font = `${r.L.weight || 900} ${r.size}px ${r.L.font || font}`; };
+      const measure = () => rows.forEach(r => {
+        setF(r); let m = g.measureText(r.L.t);
+        if (m.width > maxW) { r.size *= maxW / m.width; setF(r); m = g.measureText(r.L.t); }
+        r.a = m.actualBoundingBoxAscent; r.d = m.actualBoundingBoxDescent;
+      });
+      const space = i => Math.max(rows[i - 1].size, rows[i].size) * .3;
+      const total = () => rows.reduce((s, r, i) => s + r.a + r.d + (i ? space(i) : 0), 0);
+      const bottom = Hh * (o.stripe ? .84 : o.sub ? .8 : 1), room = bottom - Hh * .16;
+      g.textBaseline = 'alphabetic';   // glyph heights are measured from the baseline they're drawn on
+      measure();
+      if (total() > room) { const k = room / total(); rows.forEach(r => r.size *= k); measure(); }
+      let y = (bottom - total()) / 2;
+      rows.forEach((r, i) => {
+        if (i) y += space(i);
+        setF(r); g.fillStyle = r.L.color || o.fg; g.fillText(r.L.t, tx, y + r.a);
+        y += r.a + r.d;
+      });
     }
     // a little weathering: darker edges, dust and rain marks, so signs belong to the street
     const ev = g.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * .3, W / 2, Hh / 2, Math.max(W, Hh) * .75);
@@ -3065,7 +3075,7 @@ function ground() {
     const gm = mesh(new THREE.PlaneGeometry(.45, len), std('#ffffff', { map: gutter }), s * (ROAD - .22), .006, zc, scene, false); gm.rotation.x = -Math.PI / 2;
     const guide = mesh(new THREE.PlaneGeometry(.3, len), std('#E9BE2E'), s * 4.55, .153, zc, scene, false); guide.rotation.x = -Math.PI / 2;
   }
-  const base = mesh(new THREE.PlaneGeometry(1200, 1200), std('#8E918C'), 0, -.03, -100, scene, false); base.rotation.x = -Math.PI / 2;
+  const base = mesh(new THREE.PlaneGeometry(1200, 1200), cityGroundMat(), 0, -.03, -100, scene, false); base.rotation.x = -Math.PI / 2;
 }
 
 //@src 190-station-and-train.js
@@ -3504,6 +3514,7 @@ function updateTrain(dt) {
   for (const l of T.leaves) l.g.position.x = l.home + l.dir * T.doors * .62;
 }
 
+const SEAT_PLACES = len => Math.max(1, Math.floor(len / .46));   // seat places on a bench of this length (m)
 let _trainTex;
 function trainTex() {
   if (_trainTex) return _trainTex;
@@ -3534,9 +3545,20 @@ function trainTex() {
     g.fillStyle = '#3A3E46'; g.fillRect(6, 20, w - 12, 92); g.clearRect(10, 24, w - 20, 84);
     g.fillStyle = '#2B2D33'; g.fillRect(0, h - 4, w, 4);
   }), alphaTest: .5, ...stainless });
-  T.floor = std('#ffffff', { map: canvasTex(32, 128, (g, w, h) => { g.fillStyle = '#6E8E7A'; g.fillRect(0, 0, w, h); g.fillStyle = '#D9CCAA'; g.fillRect(0, h * .36, w, h * .28); speckle(g, w, h, .05, 120); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, 0, 1, h); }, [19, 1]), roughness: .6 });
-  const moquette = c => std('#ffffff', { map: canvasTex(64, 32, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rand() * .09})`; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); } g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, 2, h); }, [8, 1]), roughness: .95 });
-  T.seatRed = moquette('#B3303A'); T.seatBlue = moquette('#4F6FA0');
+  T.floor = std('#ffffff', { map: canvasTex(32, 128, (g, w, h) => { g.fillStyle = '#A9805E'; g.fillRect(0, 0, w, h); g.fillStyle = '#C49C76'; g.fillRect(0, h * .3, w, h * .4); speckle(g, w, h, .04, 120); g.fillStyle = 'rgba(70,40,20,.12)'; g.fillRect(0, 0, 1, h); }, [19, 1]), roughness: .32 });
+  // moquette: one canvas = ONE seat place (a soft bulge, the woven block, a seam on its left edge)
+  const moquette = (c, d) => canvasTex(64, 32, (g, w, h) => {
+    g.fillStyle = c; g.fillRect(0, 0, w, h);
+    const bulge = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w * .55); bulge.addColorStop(0, 'rgba(255,255,255,.1)'); bulge.addColorStop(1, 'rgba(0,0,0,.14)');
+    g.fillStyle = bulge; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rand() * .09})`; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); }
+    g.fillStyle = d; for (let y = 9; y < 24; y += 4) for (let x = 22; x < 44; x += 5) g.fillRect(x, y, 3, 2);     // the woven block on each seat place
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, 2, h); }, [1, 1]);
+  const moq = { green: moquette('#357A35', 'rgba(170,215,110,.4)'), blue: moquette('#4F6FA0', 'rgba(200,220,255,.4)') }, seatMats = {};
+  // the material for a bench of n seat places: the one-place canvas repeated n times along it
+  T.seatMat = (pri, n) => seatMats[pri + n] || (seatMats[pri + n] = (() => {
+    const t = moq[pri ? 'blue' : 'green'].clone(); t.repeat.set(n, 1); t.needsUpdate = true;
+    return std('#ffffff', { map: t, roughness: .95 });
+  })());
   const adTex = ([t1, t2, bg, fg]) => canvasTex(170, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); tx(g, t1, w / 2, 24, 26, fg, 900, 'center', w - 12); tx(g, t2, w / 2, 50, 15, fg, 700, 'center', w - 12); });
   const ads = [['みなと水族館', 'イルカショー 毎日', '#2F6FB8', '#FFFFFF'], ['日本語学校', '生徒募集中！', '#EAF4FF', '#1D2B4A'], ['さくら祭り', '4月1日〜7日', '#F9C2D1', '#8A2D4A'], ['新発売', 'みなとビール', '#F2C230', '#1E1E22']].map(adTex);
   T.ads = ads.map(map => std('#ffffff', { map, roughness: .7 }));
@@ -3554,7 +3576,13 @@ function trainTex() {
     for (const x of [40, w - 40]) { g.fillStyle = glow ? '#FFF6E0' : '#F4F1E8'; g.beginPath(); g.arc(x, 214, 15, 0, 7); g.fill(); g.fillStyle = glow ? '#701010' : '#C0392B'; g.fillRect(x - 12, 236, 24, 8); }
   };
   T.cab = glowMat(canvasTex(290, 280, cabDraw(false)), canvasTex(290, 280, cabDraw(true)), .5, 1.3, stainless);
-  T.handleGeo = new THREE.TorusGeometry(.065, .011, 4, 3); T.handleGeo.rotateZ(Math.PI / 2); T.handleGeo.rotateY(Math.PI / 2);
+  // strap handle: a triangle with filleted corners (apex up where the strap holds it), a round tube all the way around
+  { const pts = [], ri = .046, rf = .02;
+    for (let k = 0; k < 3; k++) {
+      const th = Math.PI / 2 + k * 2 * Math.PI / 3, vx = Math.cos(th) * ri, vy = Math.sin(th) * ri;
+      for (let j = 0; j <= 6; j++) { const a = th - Math.PI / 3 + j / 6 * 2 * Math.PI / 3; pts.push(new THREE.Vector3(vx + Math.cos(a) * rf, vy + Math.sin(a) * rf, 0)); }
+    }
+    T.handleGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 42, .009, 6, true); T.handleGeo.rotateY(Math.PI / 2); }
   return (_trainTex = T);
 }
 
@@ -3564,7 +3592,7 @@ function trainCar(T) {
   const L = 19.5, hw = 1.45, F = STA.PL, Y0 = 9.0, Y1 = 11.8;
   const add = (w, h, d, mat, x, y, z, p = c) => box(w, h, d, mat, x, y, z, p, false);
   const stain = std('#C3C8CE', { roughness: .42, metalness: .2 }), darkM = std('#2E3036', { roughness: .6 }), under = std('#3F4248', { roughness: .7 });
-  const cream = std('#EAE6DC', { roughness: .8 }), chrome = std('#D9DDE2', { roughness: .25, metalness: .8 });
+  const cream = std('#EAE6DC', { roughness: .8 }), chrome = std('#E4E8EC', { roughness: .28, metalness: .3 });
   const glass = new THREE.MeshStandardMaterial({ color: '#CFE3EC', transparent: true, opacity: .2, roughness: .05, depthWrite: false });
   // floor, under-floor equipment, two bogies on the rails
   add(L, .3, 2 * hw, under, 0, F - .15, 0);
@@ -3572,7 +3600,7 @@ function trainCar(T) {
   add(9, .32, 2.3, under, 0, 8.84, 0);
   for (const bx of [-6.9, 6.9]) {
     add(2.6, .32, 2.1, darkM, bx, 8.95, 0);
-    for (const dx of [-1, 1]) for (const z of [-.535, .535]) cyl(.43, .43, .1, darkM, bx + dx, 8.965, z, 16, c, false).rotation.x = Math.PI / 2;
+    for (const dx of [-1, 1]) for (const z of [-.535, .535]) cyl(.36, .36, .1, darkM, bx + dx, 8.895, z, 16, c, false).rotation.x = Math.PI / 2;   // on the rails, under the floor
   }
   // roof, air conditioner, ceiling with two light strips
   add(L, .15, 2 * hw, stain, 0, Y1 + .075, 0);
@@ -3584,8 +3612,6 @@ function trainCar(T) {
   // ends: stainless outside, cream inside, a gangway door with a window
   for (const e of [-1, 1]) {
     add(.08, Y1 - Y0, 2 * hw, [e > 0 ? stain : cream, e > 0 ? cream : stain, stain, stain, stain, stain], e * 9.71, (Y0 + Y1) / 2, 0);
-    add(.02, 1.9, .8, std('#A9B0B8'), e * 9.66, F + .95, 0);
-    add(.025, .7, .5, std('#2A3038', { roughness: .1 }), e * 9.655, F + 1.4, 0);
   }
   for (const s of [-1, 1]) {
     const zw = s * (hw - .03);
@@ -3603,28 +3629,30 @@ function trainCar(T) {
     }
     // long seats, with partitions and grab poles at the door ends; priority seats (blue) at the car ends
     TRAIN_SEGS.forEach(([a, b], i) => {
-      const len = b - a, x = (a + b) / 2, pri = i === 0 || i === 4, m = pri ? T.seatBlue : T.seatRed;
+      // seat places like a JR long seat: about 46-60 cm each, so 7 on the long bench and 3 on the priority bench
+      const len = b - a, x = (a + b) / 2, pri = i === 0 || i === 4, n = SEAT_PLACES(len), m = T.seatMat(pri, n);
       add(len, .12, .5, m, x, F + .39, s * (hw - .33));
       add(len, .46, .09, m, x, F + .74, s * (hw - .1)).rotation.x = s * .12;
       add(len, .33, .03, stain, x, F + .165, s * (hw - .57));
       for (const e of [a, b]) if (Math.abs(e) < 9) {
         const ex = e + (e === a ? -.03 : .03);
-        add(.04, .9, .55, stain, ex, F + .62, s * (hw - .33));
         cyl(.018, .018, 2.35, chrome, ex + (e === a ? -.03 : .03), F + 1.175, s * (hw - .62), 8, c, false);
       }
-      const n = Math.max(1, Math.round(len / .9));
       for (let k = 0; k < n; k++) seatsAt.push({ x: a + len * (k + .5) / n, z: s * (hw - .45), ry: s < 0 ? 0 : Math.PI });
-      add(len - .2, .03, .3, std('#AEB4BB', { roughness: .4, metalness: .5 }), x, 11.12, s * (hw - .2));   // luggage rack
       if (pri) { const st = mesh(new THREE.PlaneGeometry(.42, .14), T.yusen, x, 11.3, s * (hw - .066), c, false); st.rotation.y = s < 0 ? 0 : Math.PI; st.userData.info = hint.yusen; }
       else for (let k = 0; k < Math.floor(len / 1.1); k++) { const ad = mesh(new THREE.PlaneGeometry(.85, .32), pick(T.ads), a + .6 + k * 1.1, 11.3, s * (hw - .066), c, false); ad.rotation.y = s < 0 ? 0 : Math.PI; }
     });
     // a rail with hanging straps over each row of seats
     add(L - .5, .03, .03, chrome, 0, 11.42, s * .95);
-    const strapM = std('#F2F2EE', { roughness: .6 });
-    for (let x = -9.2; x <= 9.21; x += .32) { add(.024, .24, .012, strapM, x, 11.29, s * .95); mesh(T.handleGeo, strapM, x, 11.1, s * .95, c, false); }
+    const strapM = std('#F2F2EE', { roughness: .6 }), strapP = std('#F29A38', { roughness: .5 });
+    for (let x = -9.2; x <= 9.21; x += .32) { const m = Math.abs(x) > 7.8 ? strapP : strapM; add(.024, .24, .012, m, x, 11.29, s * .95); mesh(T.handleGeo, m, x, 11.1, s * .95, c, false); }
   }
   // ads hanging down the middle (中吊り)
-  for (const x of [-4.8, 0, 4.8, -8.7, 8.7]) { const ad = mesh(new THREE.PlaneGeometry(.75, .44), pick(T.adsD), x, 11.3, 0, c, false); ad.rotation.y = Math.PI / 2; add(.02, .1, .3, chrome, x, 11.57, 0); }
+  for (const x of [-4.8, 0, 4.8]) {     // (none near the ends: they'd hide the route map over the end door, 222) two single-sided faces back to back, so the text reads the right way from both ends
+    const m = pick(T.ads); for (const k of [1, -1]) mesh(new THREE.PlaneGeometry(.75, .44), m, x + k * .002, 11.3, 0, c, false).rotation.y = k * Math.PI / 2;
+    add(.02, .1, .3, chrome, x, 11.57, 0);
+  }
+  trainInteriorDetails(c);     // panels, grab bars, heater panels, racks, frames, ceiling (222)
   return { c, seatsAt };
 }
 
@@ -3650,7 +3678,7 @@ function buildTrain() {
   mergeInto(tpl);
   const g = group(TRAIN.x, 0, VIA.z);
   for (let i = 0; i < 5; i++) {
-    const car = tpl.clone(); car.position.x = -i * 20; g.add(car);
+    const car = tpl.clone(); car.position.x = -i * 20; g.add(car); trainCarNumber(car, i);   // 号車 plates (222)
     car.traverse(o => { if (o.userData.leaf) TRAIN.leaves.push({ g: o, home: o.position.x, dir: o.userData.leaf }); if (o.isMesh && o.userData.info) tappables.push(o); });
     // the seats, where they are when the train waits at the platform
     for (const s of seatsAt) seats.push({ x: TRAIN.stop - i * 20 + s.x, z: VIA.z + s.z, ry: s.ry, yaw: s.ry + Math.PI, eye: 1.12, y: STA.PL, when: () => TRAIN.state === 'dwell' });
@@ -3666,6 +3694,188 @@ function buildTrain() {
   return g;
 }
 
+//@src 222-train-interior-details.js
+// ---------------------------------------------------------------- the train car, inside details (called from trainCar in 220)
+// Closer to a real 通勤電車: tan laminate panels at the seat ends with a curved chrome grab bar, a slotted heater panel
+// under each seat, wire-mesh luggage racks on brackets, chrome window frames with a middle bar, an air-con strip down
+// the ceiling, and steel plates on the floor at each door. Car-local coordinates: x along the car, z across, y as in the world.
+let _trainIn;
+function trainInteriorTex() {
+  if (_trainIn) return _trainIn;
+  const D = {};
+  // heater panel under the seats: brushed steel with rows of slots
+  D.grille = std('#ffffff', { map: canvasTex(128, 64, (g, w, h) => {
+    g.fillStyle = '#B9BEC4'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 4) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, 0, 2, h); }
+    g.fillStyle = '#3B3F46';
+    for (let y = 14; y < h - 8; y += 9) for (let x = 6; x < w - 4; x += 15) { g.beginPath(); g.roundRect(x, y, 11, 4, 2); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3);
+  }, [6, 1]), roughness: .45, metalness: .35 });
+  // luggage rack: a steel frame around a wire mesh (see-through)
+  D.rack = std('#ffffff', { map: canvasTex(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#C9CED4'; g.lineWidth = 1.5;
+    for (let x = 0; x < w; x += 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y < h; y += 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = '#C9CED4'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+  }, [3, 1]), alphaTest: .4, side: THREE.DoubleSide, roughness: .4, metalness: .5 });
+  // seat-end panel: warm tan laminate with a darker edge
+  D.panel = std('#ffffff', { map: canvasTex(64, 96, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#E2B57A'); gr.addColorStop(1, '#C9965C');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(120,80,40,.45)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(6, 6, w - 12, 8);
+  }), roughness: .35 });
+  // air-con strip in the ceiling: louvers
+  D.louver = std('#ffffff', { map: canvasTex(64, 32, (g, w, h) => {
+    g.fillStyle = '#E4E0D6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9A9890'; for (let x = 2; x < w; x += 5) g.fillRect(x, 6, 2, h - 12);
+    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2);
+  }, [24, 1]), roughness: .7 });
+  // floor plate at the doors: checker steel
+  D.plate = std('#ffffff', { map: canvasTex(64, 16, (g, w, h) => {
+    g.fillStyle = '#A7ACB2'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 2; x < w; x += 6) for (let y = 2; y < h; y += 6) g.fillRect(x + (y % 12 ? 3 : 0), y, 3, 1.5);
+    g.fillStyle = '#E8C23A'; g.fillRect(0, h - 3, w, 3);
+  }, [4, 1]), roughness: .4, metalness: .5 });
+  D.chrome = std('#E4E8EC', { roughness: .28, metalness: .3 });   // low metalness: there is no environment map to reflect, high reads black
+  return (_trainIn = D);
+}
+
+function trainInteriorDetails(c) {
+  const D = trainInteriorTex(), F = STA.PL, hw = 1.45, L = 19.5;
+  const add = (w, h, d, mat, x, y, z) => box(w, h, d, mat, x, y, z, c, false);
+  const tube = (pts, r = .016) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, r, 6, false), D.chrome, 0, 0, 0, c, false);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const s of [-1, 1]) {
+    TRAIN_SEGS.forEach(([a, b]) => {
+      const len = b - a, x = (a + b) / 2;
+      add(len - .02, .32, .02, D.grille, x, F + .17, s * (hw - .585));                 // heater panel, just in front of 220's kick plate
+      // luggage rack: mesh shelf, chrome front bar, brackets from the wall
+      const rk = mesh(new THREE.PlaneGeometry(len - .2, .32), D.rack, x, F + 1.82, s * (hw - .2), c, false); rk.rotation.x = -Math.PI / 2;
+      cyl(.012, .012, len - .2, D.chrome, x, F + 1.83, s * (hw - .37), 6, c, false).rotation.z = Math.PI / 2;
+      for (let bx = a + .2; bx <= b - .19; bx += Math.max(.6, (len - .4) / Math.max(1, Math.round((len - .4) / 1.2)))) {
+        add(.025, .025, .36, D.chrome, bx, F + 1.76, s * (hw - .2)).rotation.x = s * -.35;
+      }
+      // the seat ends: tan panel and a grab bar following its top edge down to the seat
+      for (const e of [a, b]) if (Math.abs(e) < 9) {
+        const out = e === a ? -1 : 1, ex = e + out * .03, bx = ex + out * .035;
+        add(.035, .86, .55, D.panel, ex, F + .62, s * (hw - .33));
+        tube([V(bx, F + 1.02, s * (hw - .06)), V(bx, F + 1.03, s * (hw - .5)), V(bx, F + .96, s * (hw - .63)), V(bx, F + .78, s * (hw - .64)), V(bx, F + .5, s * (hw - .62))]);
+      }
+    });
+    // window frames: chrome around each window, a middle bar in the wide ones, a sill
+    for (const [a, b] of TRAIN_WINS) {
+      const z = s * (hw - .075), cx = (a + b) / 2, w = b - a;
+      add(w + .08, .04, .03, D.chrome, cx, 11.12, z); add(w + .08, .05, .05, D.chrome, cx, 10.13, s * (hw - .09));
+      for (const x of [a - .02, b + .02]) add(.04, 1.0, .03, D.chrome, x, 10.625, z);
+      if (w > 2) add(.05, .95, .035, D.chrome, cx, 10.625, z);
+    }
+    // door bays: a checker plate at the threshold, and a chrome pole by each door edge
+    for (const d of TRAIN.doorX) {
+      const pl = mesh(new THREE.PlaneGeometry(1.3, .26), D.plate, d, F + .006, s * (hw - .2), c, false); pl.rotation.x = -Math.PI / 2;
+      for (const k of [-1, 1]) cyl(.016, .016, 1.4, D.chrome, d + k * .72, F + 1.05, s * (hw - .09), 6, c, false);
+    }
+  }
+  // ceiling: an air-con strip down the middle, with a vent box every few meters
+  const lv = mesh(new THREE.PlaneGeometry(L - 1.4, .34), D.louver, 0, 11.58, 0, c, false); lv.rotation.x = Math.PI / 2;
+  const vent = std('#D8D3C8', { roughness: .7 });
+  for (const x of [-7, -2.4, 2.4, 7]) add(.9, .05, .5, vent, x, 11.6, 0);
+  trainEndDetails(c);
+}
+
+// ---- the car ends, inside: gangway door in a steel frame, end windows either side, the line band, a route map over
+// the door, a fire extinguisher and an emergency intercom. The end wall's inside face is at x = ±9.67 (220).
+function trainEndTex() {
+  const D = trainInteriorTex(); if (D.endDoor) return D;
+  const tx = canvasText, brushed = (g, w, h, c = '#C9CED4') => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 3) { g.fillStyle = `rgba(255,255,255,${.05 + rand() * .07})`; g.fillRect(x, 0, 1, h); } };
+  // fake glass: what you'd see through it (painted), plus two reflection streaks
+  const glass = (g, x, y, w, h, r, scene) => {
+    g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); scene(g, x, y, w, h);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(x + w * .15, y); g.lineTo(x + w * .45, y); g.lineTo(x + w * .05, y + h); g.lineTo(x - w * .25, y + h); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(x + w * .6, y); g.lineTo(x + w * .7, y); g.lineTo(x + w * .3, y + h); g.lineTo(x + w * .2, y + h); g.fill();
+    g.restore(); g.strokeStyle = '#8E959E'; g.lineWidth = 5; g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke();
+  };
+  // the gangway door, 0.8 x 1.9 m: the window shows the bellows and the next car's lit door
+  D.endDoor = std('#ffffff', { map: canvasTex(160, 380, (g, w, h) => {
+    brushed(g, w, h);
+    glass(g, 28, 34, 104, 156, 16, (g, x, y, w, h) => {
+      const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#3A4049'); gr.addColorStop(1, '#22262C'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+      g.strokeStyle = '#151719'; g.lineWidth = 3; for (let i = 1; i < 5; i++) { g.beginPath(); g.roundRect(x + i * 6, y + i * 8, w - i * 12, h - i * 10, 8); g.stroke(); }   // bellows folds
+      g.fillStyle = '#B9BEC4'; g.fillRect(x + 32, y + 46, w - 64, h - 46);                 // the next car's door
+      g.fillStyle = '#F4E9C8'; g.beginPath(); g.roundRect(x + 40, y + 54, w - 80, 46, 5); g.fill();   // its window, lit
+      g.fillStyle = '#E6D7A8'; g.fillRect(x + 32, y + h - 12, w - 64, 12);
+    });
+    g.fillStyle = '#5A6068'; g.beginPath(); g.roundRect(132, 196, 14, 62, 7); g.fill();     // handle recess
+    g.fillStyle = '#E8ECF0'; g.beginPath(); g.roundRect(135, 200, 8, 54, 4); g.fill();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(40, 214, 80, 30, 5); g.fill();       // sticker
+    g.fillStyle = '#2F6FB8'; g.fillRect(40, 214, 80, 9); tx(g, 'しずかに', 80, 234, 13, '#1D2B4A', 900, 'center', 74);
+    g.fillStyle = '#8E959E'; g.fillRect(0, h - 44, w, 44); g.fillStyle = 'rgba(0,0,0,.15)'; for (let x = 4; x < w; x += 8) g.fillRect(x, h - 40, 4, 36);   // kick plate
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h);
+  }), roughness: .38, metalness: .25 });
+  // an end window: cream wall around, a rounded steel frame, a pale view of the next car's end
+  D.endWin = std('#ffffff', { map: canvasTex(140, 150, (g, w, h) => {
+    g.fillStyle = '#EAE6DC'; g.fillRect(0, 0, w, h);
+    glass(g, 10, 10, w - 20, h - 20, 14, (g, x, y, w, h) => {
+      const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#DCEAF2'); gr.addColorStop(.55, '#B7C7D2'); gr.addColorStop(1, '#8C99A4'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(60,70,80,.35)'; g.fillRect(x, y + h * .62, w, 4);
+    });
+  }), roughness: .3 });
+  // route map strip over the door: うみべ — みなと (now) — さくらまち
+  D.route = std('#ffffff', { map: canvasTex(600, 96, (g, w, h) => {
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); g.fillStyle = '#1D2B4A'; g.fillRect(0, 0, w, 22);
+    tx(g, 'みなと線  Minato Line', 12, 11, 13, '#FFFFFF', 900, 'left');
+    tx(g, 'つぎの駅 · Stations', w - 12, 11, 12, '#C5D0E6', 700, 'right');
+    g.fillStyle = '#7DB83A'; g.fillRect(30, 46, w - 60, 8);
+    const st = [['M03', 'はまべ', 70], ['M04', 'うみべ', 185], ['M05', 'みなと', 300], ['M06', 'さくらまち', 415], ['M07', 'やまて', 530]];
+    for (const [no, nm, x] of st) {
+      const now = no === 'M05';
+      g.fillStyle = '#FFFFFF'; g.strokeStyle = now ? '#D8433F' : '#7DB83A'; g.lineWidth = 5; g.beginPath(); g.arc(x, 50, now ? 11 : 8, 0, 7); g.fill(); g.stroke();
+      tx(g, nm, x, 74, now ? 17 : 14, now ? '#D8433F' : '#1D2B4A', 900, 'center', 108);
+      tx(g, no, x, 89, 10, '#7A8699', 700, 'center');
+    }
+    g.fillStyle = '#D8433F'; g.beginPath(); g.roundRect(282, 25, 36, 13, 6); g.fill(); tx(g, 'いま', 300, 32, 10, '#FFFFFF', 900, 'center');
+  }), roughness: .6 });
+  // fire extinguisher box and emergency intercom
+  D.fire = std('#ffffff', { map: canvasTex(64, 104, (g, w, h) => {
+    g.fillStyle = '#C8372F'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFFFFF'; g.fillRect(6, 8, w - 12, 26);
+    tx(g, '消火器', w / 2, 21, 15, '#C8372F', 900, 'center', w - 16);
+    g.fillStyle = '#A52A24'; g.beginPath(); g.roundRect(18, 44, 28, 50, 8); g.fill(); g.fillStyle = '#2B2D33'; g.fillRect(26, 38, 12, 8);
+  }), roughness: .5 });
+  D.sos = std('#ffffff', { map: canvasTex(64, 104, (g, w, h) => {
+    brushed(g, w, h, '#B9BEC4'); g.fillStyle = '#F2C230'; g.fillRect(0, 0, w, 24); tx(g, '非常通報', w / 2, 12, 12, '#1E1E22', 900, 'center', w - 8);
+    g.fillStyle = '#3B3F46'; for (let y = 32; y < 60; y += 6) for (let x = 14; x < 52; x += 6) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+    g.fillStyle = '#7E1C18'; g.beginPath(); g.arc(w / 2, 80, 13, 0, 7); g.fill(); g.fillStyle = '#E3412F'; g.beginPath(); g.arc(w / 2, 79, 10, 0, 7); g.fill();
+  }), roughness: .45, metalness: .2 });
+  D.band = std('#7DB83A', { roughness: .5 });
+  return D;
+}
+function trainEndDetails(c) {
+  const D = trainEndTex(), F = STA.PL, hw = 1.45;
+  const add = (w, h, d, mat, x, y, z) => box(w, h, d, mat, x, y, z, c, false);
+  for (const e of [-1, 1]) {
+    const xw = e * 9.67, face = (w, h, mat, dx, y, z) => { const p = mesh(new THREE.PlaneGeometry(w, h), mat, xw - e * dx, y, z, c, false); p.rotation.y = -e * Math.PI / 2; return p; };
+    face(.8, 1.9, D.endDoor, .012, F + .95, 0);
+    for (const z of [-.44, .44]) add(.05, 1.98, .07, D.chrome, xw - e * .02, F + .99, z);      // door frame
+    add(.05, .07, .95, D.chrome, xw - e * .02, F + 1.95, 0);
+    add(.03, .62, .04, D.chrome, xw - e * .05, F + 1.0, e * .3);                             // grab handle beside the door
+    for (const s of [-1, 1]) {
+      face(.68, .74, D.endWin, .006, F + 1.42, s * .93);
+      add(.02, .055, .98, D.band, xw - e * .008, F + 1.0, s * .955);                         // the line band at the top of the seat backs
+    }
+    face(1.32, .21, D.route, .008, F + 2.1, 0);
+    // fire extinguisher on one side of the door, the intercom on the other (below the windows, between the seat and the door)
+    add(.08, .32, .2, std('#B23128'), xw - e * .025, F + .62, -.66 * e); face(.2, .32, D.fire, .068, F + .62, -.66 * e);   // box, then its label on the front
+    face(.17, .28, D.sos, .008, F + .7, .66 * e);
+  }
+}
+// the car number (号車) plate over each end door, per car (called from buildTrain, 220)
+function trainCarNumber(car, i) {
+  const m = std('#ffffff', { map: canvasTex(64, 64, (g, w, h) => {
+    g.fillStyle = '#F29A38'; g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, 10); g.fill();
+    canvasText(g, String(i + 1), w / 2, 26, 34, '#FFFFFF', 900, 'center'); canvasText(g, '号車', w / 2, 52, 13, '#FFFFFF', 900, 'center');
+  }), roughness: .5 });
+  for (const e of [-1, 1]) { const p = mesh(new THREE.PlaneGeometry(.17, .17), m, e * 9.66, STA.PL + 2.1, .82, car, false); p.rotation.y = -e * Math.PI / 2; }
+}
 //@src 230-elevated-railway-and-the.js
 // ================================================================ the elevated railway (高架橋) and the blocks behind the street
 // All of this runs inside isolated(), so it never changes the street's random numbers.
@@ -3933,11 +4143,718 @@ function backCity() {
   // taller towers further out
   for (let i = 0; i < 150; i++) {
     const s = rand() < .5 ? -1 : 1, x = s * range(70, 175), z = range(-440, 170), h = range(18, 70), w = range(10, 20);
-    if (Math.abs(z - VIA.z) < w / 2 + 6 || Math.abs(z + 132) < w / 2 + 6) continue;
+    if (Math.abs(z - VIA.z) < w / 2 + 6 || Math.abs(z + 132) < w / 2 + 18) continue;   // the railway line and its lanes and houses (256)
+    if (x < -55 && z < VIA.z) continue;   // the bay south-west of town (258): open view from the viaduct
     mesh(new THREE.BoxGeometry(w, h, w), matFor(h), x, h / 2, z, scene, false);
   }
 }
 
+//@src 255-railway-line-textures.js
+// ---------------------------------------------------------------- the ground-level railway line through the 踏切 (z = -132): textures
+// Used by 256-build-railway-line.js. cityGroundMat() is also the ground under the whole city (180-road.js).
+let _railMats = null;
+function railLineMats() {
+  if (_railMats) return _railMats;
+  // ballast: grey-brown crushed stone, a little rust near the middle where the rails are
+  const ballast = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#8C877E'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) {
+      const v = 95 + rand() * 90 | 0, r = 1 + rand() * 2.6;
+      g.fillStyle = `rgb(${v + 8},${v + 4},${v - 4})`; g.beginPath(); g.arc(rand() * w, rand() * h, r, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(30,25,20,.35)'; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); }
+    const rust = g.createLinearGradient(0, 0, 0, h);
+    rust.addColorStop(0, 'rgba(90,60,40,0)'); rust.addColorStop(.5, 'rgba(110,70,40,.22)'); rust.addColorStop(1, 'rgba(90,60,40,0)');
+    g.fillStyle = rust; g.fillRect(0, 0, w, h);
+  }, [1, 1]);
+  // green chain-link fence: a diamond mesh on a transparent canvas (1 m per tile)
+  const fence = canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#3F7A55'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(w, 0); g.lineTo(0, h); g.moveTo(w / 2, 0); g.lineTo(w, h / 2); g.lineTo(w / 2, h); g.lineTo(0, h / 2); g.closePath(); g.stroke();
+  }, [1, 1]);
+  // weeds along the fence: blades of grass and a few yellow flowers, transparent above them
+  const weeds = canvasTex(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) {
+      const x = rand() * w, ht = h * (.25 + rand() * .7), lean = (rand() - .5) * 14;
+      g.strokeStyle = pick(['#5E7F3A', '#6E8F45', '#7F9A4E', '#4E6B33', '#8E9A5A']); g.lineWidth = 1 + rand() * 1.4;
+      g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + lean * .3, h - ht * .6, x + lean, h - ht); g.stroke();
+    }
+    for (let i = 0; i < 14; i++) { g.fillStyle = pick(['#E9D34A', '#F2F0E6']); g.beginPath(); g.arc(rand() * w, h * (.2 + rand() * .4), 2.2, 0, 7); g.fill(); }
+  }, [1, 1]);
+  _railMats = {
+    ballast: () => { const t = ballast.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
+    sleeper: std('#A9A59B', { roughness: .92 }),
+    rail: metal('#8E949C'),
+    steel: metal('#9EA3A8'),
+    wire: std('#2E3136', { roughness: .6 }),
+    fence: len => { const t = fence.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len, 1.8);
+      return std('#ffffff', { map: t, transparent: true, alphaTest: .35, side: THREE.DoubleSide }); },
+    post: metal('#3F7A55'),
+    weeds: len => { const t = weeds.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 4, 1);
+      return std('#ffffff', { map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }); },
+    curb: std('#B9B6AE', { roughness: .95 }),
+  };
+  return _railMats;
+}
+// the ground under the city: concrete and asphalt lots in slightly different greys, joints, stains and a few weedy patches (30 m per tile)
+let _cityGround = null;
+function cityGroundMat() {
+  if (_cityGround) return _cityGround;
+  const t = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#8E918C'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {   // lots and patches
+      const x = rand() * w, y = rand() * h, pw = 40 + rand() * 160, ph = 40 + rand() * 160, v = rand();
+      g.fillStyle = v < .5 ? `rgba(70,72,78,${.12 + rand() * .2})` : v < .85 ? `rgba(200,198,190,${.1 + rand() * .15})` : `rgba(95,120,70,${.18 + rand() * .2})`;
+      g.fillRect(x, y, pw, ph); g.fillRect(x - w, y, pw, ph); g.fillRect(x, y - h, pw, ph);
+    }
+    g.strokeStyle = 'rgba(50,50,50,.1)'; g.lineWidth = 1.2;   // concrete joints
+    for (let k = 0; k <= w; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.moveTo(0, k); g.lineTo(w, k); g.stroke(); }
+    for (let i = 0; i < 40; i++) { const r = 6 + rand() * 26; const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, 'rgba(40,40,40,.18)'); gr.addColorStop(1, 'rgba(40,40,40,0)');
+      g.save(); g.translate(rand() * w, rand() * h); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); }
+    speckle(g, w, h, .06, 9000);
+  }, [40, 40]);
+  return _cityGround = std('#ffffff', { map: t, roughness: .95 });
+}
+//@src 256-build-railway-line.js
+// ---------------------------------------------------------------- the ground-level railway line through the 踏切 (z = -132)
+// Two tracks on a ballast bed with concrete sleepers, overhead wires on steel portals, green mesh fences with weeds
+// and 立入禁止 plates, a narrow lane on each side, and low houses backing onto it out past the back blocks.
+// The crossing itself (gates, lights, plank, 踏切 signs) is in 260-build-everything.js. Textures: 255-railway-line-textures.js.
+const RAIL_Z = -132, RAIL_X = 300;   // the line runs along x through the street, out to ±300
+function buildRailwayLine() {
+  const seed0 = seed;   // put the random sequence back at the end, so the rest of the town is laid out as before
+  const M = railLineMats(), Z = RAIL_Z;
+  const flat = (w, d, mat, x, y, z) => { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, scene, false); m.rotation.x = -Math.PI / 2; return m; };
+  // ballast bed and a low concrete edge, each side of the crossing plank (|x| < 6)
+  for (const s of [-1, 1]) {
+    const L = RAIL_X - 5.9, xc = s * (5.9 + L / 2), t = M.ballast(); t.repeat.set(L / 3, 7.4 / 3);
+    flat(L, 7.4, std('#ffffff', { map: t, roughness: 1 }), xc, .006, Z);
+    for (const dz of [-3.75, 3.75]) box(L, .12, .14, M.curb, xc, .06, Z + dz, scene, false);
+  }
+  // two tracks: concrete sleepers and rails
+  for (const tz of [-1.6, 1.6]) {
+    for (let x = -RAIL_X; x < RAIL_X; x += .62) box(.24, .1, 2.0, M.sleeper, x, .04, Z + tz, scene, false);
+    for (const rz of [-.72, .72]) box(RAIL_X * 2, .16, .08, M.rail, 0, .1, Z + tz + rz, scene, false);
+  }
+  // overhead wires: a steel portal every 30 m (none over the street), contact wire and messenger wire over each track
+  for (let k = 0, x = 16; x < RAIL_X - 6; x += 30, k++) for (const s of [-1, 1]) {
+    const px = s * x;
+    for (const dz of [-4.2, 4.2]) { cyl(.12, .14, 7.2, M.steel, px, 3.6, Z + dz, 8, scene, false); box(.5, .08, .5, M.curb, px, .04, Z + dz, scene, false); }
+    box(.18, .3, 8.8, M.steel, px, 7.05, Z, scene, false);
+    for (const tz of [-1.6, 1.6]) { box(.04, 1.0, .04, M.wire, px, 6.4, Z + tz, scene, false); box(.5, .05, .05, M.steel, px, 5.95, Z + tz, scene, false); }
+  }
+  for (const tz of [-1.6, 1.6]) { box(RAIL_X * 2, .025, .025, M.wire, 0, 5.4, Z + tz, scene, false); box(RAIL_X * 2, .02, .02, M.wire, 0, 6.15, Z + tz, scene, false); }
+  // fences with weeds at the foot, from behind the sidewalk out to the end of the line
+  for (const s of [-1, 1]) for (const zs of [-1, 1]) {
+    const x0 = 9.8, L = RAIL_X - x0, xc = s * (x0 + L / 2), fz = Z + zs * 4.75;
+    mesh(new THREE.PlaneGeometry(L, 1.8), M.fence(L), xc, .95, fz, scene, false);
+    box(L, .05, .05, M.post, xc, 1.85, fz, scene, false);
+    for (let x = x0; x <= RAIL_X; x += 2.5) cyl(.035, .035, 1.9, M.post, s * x, .95, fz, 6, scene, false);
+    const w = mesh(new THREE.PlaneGeometry(L, .55), M.weeds(L), xc, .27, fz - zs * .12, scene, false);
+    const w2 = mesh(new THREE.PlaneGeometry(L, .4), M.weeds(L * .7), xc, .2, fz + zs * .15, scene, false);
+    w.userData.noCollide = w2.userData.noCollide = true;
+    // 立入禁止 plates on the lane side, the first one close enough to read from the crossing
+    for (let x = 11.5; x < RAIL_X; x += x < 20 ? 55 : 60)
+      sign({ lines: [{ t: '立入禁止', size: .42 }, { t: 'KEEP OUT', size: .16, weight: 700 }], w: .9, h: .55, bg: '#FFFFFF', fg: '#C8372F', double: true, frame: false, day: .2, night: .3 },
+        s * x, 1.25, fz + zs * .05, zs > 0 ? 0 : Math.PI, { ruby: [['立入', 'たちいり'], ['禁止', 'きんし']], ro: 'tachiiri kinshi', en: 'No entry', zh: '禁止入内' });
+  }
+  // a narrow lane outside each fence, past the street's own buildings
+  for (const s of [-1, 1]) for (const zs of [-1, 1]) {
+    const x0 = 18, L = RAIL_X - x0, xc = s * (x0 + L / 2), lz = Z + zs * 6.95;
+    flat(L, 3.4, laneMat(L), xc, .008, lz);
+    flat(L, .1, std('#E8E6DE'), xc, .012, lz + zs * 1.5);
+  }
+  // low houses and small apartments backing onto the lane, out past the back blocks (which end near |x| = 64)
+  const walls = ['#E5DCCB', '#D9D4CC', '#E8E0D0', '#CDD5C8', '#E2C7B8', '#C9CED6'];
+  const houseMats = walls.map((wall, i) => { const f = facade(10, 7, { wall, style: i % 3 ? 'siding' : 'tile', floors: 2, cols: 3, groundH: 0, lit: .4, px: 16, balcony: i === 2 ? '#EEF0F2' : undefined }); return glowMat(f.map, f.night, 0, .9, { roughness: .9 }); });
+  const roof = [std('#5E6670'), std('#7A5A4C'), std('#8F918F')], ac = std('#E8E8E4'), pole = std('#B5B2AA');
+  for (const s of [-1, 1]) for (const zs of [-1, 1]) {
+    for (let x = 66; x < RAIL_X - 8;) {
+      const len = range(7, 12), d = range(7, 9), h = range(5.5, 9), xc = s * (x + len / 2), front = Z + zs * 9, zc = front + zs * d / 2;
+      if (s < 0 && x > 150) { x += len + range(.6, 2.8); continue; }   // none out west: the view from the viaduct to the bay stays open (258)
+      mesh(new THREE.BoxGeometry(len, h, d), pick(houseMats), xc, h / 2, zc, scene, false);
+      box(len + .4, .22, d + .4, pick(roof), xc, h + .1, zc, scene, false);
+      for (let i = 0, n = 1 + Math.floor(rand() * 3); i < n; i++) box(.8, .6, .32, ac, xc + range(-len / 3, len / 3), range(.4, h - 1.2), front - zs * .16, scene, false);
+      if (rand() < .35) { const lx = xc + range(-len / 4, len / 4); box(2.2, .04, .04, pole, lx, Math.min(h - .6, 4.6), front - zs * .5, scene, false); }   // a laundry pole on the balcony side
+      x += len + range(.6, 2.8);
+    }
+  }
+  seed = seed0;
+}
+//@src 257-sea-textures.js
+// ---------------------------------------------------------------- the sea: textures (built in 258-build-sea.js)
+// Water: a clear anime blue with short light wave crests and darker troughs, tileable. Sparkle: tiny sun glints on a
+// transparent layer that drifts the other way over the water.
+let _seaTex;
+function seaTex() {
+  if (_seaTex) return _seaTex;
+  const T = {};
+  // draw a shape at (x, y) and its wrapped copies, so the tile repeats without seams
+  const wrapped = (w, h, x, y, fn) => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) fn(x + dx, y + dy); };
+  T.water = canvasTex(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2A88C9'); gr.addColorStop(.5, '#2580C2'); gr.addColorStop(1, '#2A88C9');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) {
+      const x = rand() * w, y = rand() * h, l = 8 + rand() * 34, th = 1.2 + rand() * 2.2, dark = rand() < .45;
+      g.fillStyle = dark ? `rgba(12,70,130,${.18 + rand() * .2})` : `rgba(180,228,252,${.2 + rand() * .35})`;
+      wrapped(w, h, x, y, (px, py) => { g.beginPath(); g.ellipse(px, py, l / 2, th / 2, 0, 0, 7); g.fill(); });
+    }
+  }, [1, 1]);
+  T.water.wrapS = T.water.wrapT = THREE.RepeatWrapping;
+  T.spark = canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const x = rand() * w, y = rand() * h, r = .8 + rand() * 1.8;
+      wrapped(w, h, x, y, (px, py) => {
+        g.fillStyle = 'rgba(255,255,245,.95)'; g.beginPath(); g.ellipse(px, py, r * 2.4, r * .7, 0, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,245,.5)'; g.fillRect(px - .5, py - r * 1.6, 1, r * 3.2);
+      });
+    }
+  }, [1, 1]);
+  T.spark.wrapS = T.spark.wrapT = THREE.RepeatWrapping;
+  // a boat's name on its bow
+  T.boatName = name => canvasTex(128, 32, (g, w, h) => { g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); canvasText(g, name, w / 2, h / 2 + 1, 20, '#1D2B4A', 900, 'center', w - 8); });
+  return (_seaTex = T);
+}
+//@src 258-build-sea.js
+// ---------------------------------------------------------------- the sea: a bay south-west of town
+// The town sits on a point: past the low houses along the ground railway (256), a seawall runs along z = -154 west of
+// the back blocks (x < -66), down their west side, and along z = -460 south of everything. Beyond it is open water out to
+// the haze, with rocks at the foot of the wall, two breakwaters with a red and a white lighthouse, a few fishing boats,
+// a ferry far out, and buoys. The title ride (3696) loops along the viaduct's west end so the window looks out over it.
+// The water's waves and glints move in updateSea() (370). Textures: 257-sea-textures.js.
+const SEA = { y: .05, shore: -154, west: -66, south: -460, mats: null, boats: [], buoys: [] };
+function buildSea() {
+  const seed0 = seed;   // keep the rest of the town's random layout as it was
+  const T = seaTex(), Y = SEA.y;
+  const water = std('#ffffff', { map: T.water, roughness: .18, metalness: .1 });
+  const spark = new THREE.MeshBasicMaterial({ map: T.spark, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  SEA.mats = { water, spark };
+  // a rectangle of sea; UVs in world meters (one water tile = 18 m, one glint tile = 7 m)
+  const patch = (x0, x1, z0, z1) => {
+    for (const [mat, tile, dy] of [[water, 18, 0], [spark, 7, .03]]) {
+      const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / tile, uv.getY(i) * (z1 - z0) / tile);
+      const m = mesh(geo, mat, (x0 + x1) / 2, Y + dy, (z0 + z1) / 2, scene, false); m.rotation.x = -Math.PI / 2;
+      if (mat === water) m.receiveShadow = false;
+    }
+  };
+  const S = SEA.shore, W = SEA.west, SS = SEA.south, FAR = 2600;
+  patch(-FAR, CTRY.cove, -FAR, CTRY.shore);   // out west the shore is further south (2586)
+  patch(CTRY.cove, W, -FAR, S);               // the bay, south-west of town
+  patch(W, FAR, -FAR, SS);          // south of everything
+  patch(600, FAR, SS, 700);         // past the east edge
+  // seawall: a concrete wall with a cap and a railing on top, rocks at its foot
+  const conc = concMat('#C9CAC5', 40, .3), cap = std('#D8D8D2', { roughness: .9 }), rail = metal('#9AA0A6'), rock = std('#8C8F8E', { roughness: 1 });
+  const rockGeo = new THREE.IcosahedronGeometry(1, 0);
+  const wall = (x0, z0, x1, z1, out) => {          // out: which way the sea is, as [dx, dz]
+    const len = Math.hypot(x1 - x0, z1 - z0), along = x1 !== x0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    box(along ? len : 1.6, .95, along ? 1.6 : len, conc, cx, .42, cz, scene, false);
+    box(along ? len : 1.8, .12, along ? 1.8 : len, cap, cx, .96, cz, scene, false);
+    const rx = cx + out[0] * .7, rz = cz + out[1] * .7;
+    for (const h of [1.55, 1.95]) box(along ? len : .05, .05, along ? .05 : len, rail, rx, h, rz, scene, false);
+    for (let k = 0; k <= len; k += 3) cyl(.035, .035, 1.0, rail, along ? x0 + Math.sign(x1 - x0) * k : rx, 1.5, along ? rz : z0 + Math.sign(z1 - z0) * k, 6, scene, false);
+    for (let k = 1; k < len; k += 2.2 + rand() * 1.5) {          // rocks (riprap) in the water along the foot of the wall
+      const t = k / len, px = x0 + (x1 - x0) * t + out[0] * range(1.6, 3.6), pz = z0 + (z1 - z0) * t + out[1] * range(1.6, 3.6);
+      const r = mesh(rockGeo, rock, px, Y + range(-.2, .25), pz, scene, false); r.scale.set(range(.8, 1.5), range(.5, .9), range(.8, 1.4)); r.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    }
+  };
+  wall(-1500, CTRY.shore, CTRY.cove, CTRY.shore, [0, -1]);   // the countryside's shore (2586)
+  wall(CTRY.cove, CTRY.shore, CTRY.cove, S, [1, 0]);
+  wall(CTRY.cove, S, W, S, [0, -1]);
+  wall(W, S, W, SS, [-1, 0]);
+  wall(W, SS, 600, SS, [0, -1]);
+  // breakwaters with lighthouses at their tips: red on one, white on the other (赤灯台 / 白灯台)
+  const lighthouse = (x, z, col) => {
+    const m = std(col, { roughness: .6 }), white = std('#F4F3EE', { roughness: .6 }), dark = std('#2E3036');
+    cyl(1.6, 1.9, 1.2, std('#BDBEB8'), x, 1.7, z, 16, scene, false);
+    cyl(1.0, 1.35, 9, m, x, 6.8, z, 16, scene, false);
+    cyl(1.45, 1.45, .2, dark, x, 11.4, z, 16, scene, false);
+    cyl(.75, .75, 1.3, std('#FFF6D8', { emissive: 0xfff2c0, emissiveIntensity: .6 }), x, 12.15, z, 12, scene, false);
+    cyl(.15, .95, .7, col === '#F4F3EE' ? std('#C8372F') : white, x, 13.15, z, 12, scene, false);
+  };
+  box(170, 1.4, 5, conc, -205, .55, -300, scene, false); lighthouse(-122, -300, '#C8372F');
+  box(120, 1.4, 5, conc, -10, .55, -560, scene, false); lighthouse(48, -560, '#F4F3EE');
+  // fishing boats and a ferry; they bob in updateSea()
+  const hullW = std('#F4F3EE', { roughness: .5 }), hullB = std('#2F6FB8', { roughness: .5 }), cabin = std('#FFFFFF', { roughness: .5 }), glassM = std('#3A4A5C', { roughness: .2 });
+  const boat = (x, z, ry, s, names) => {
+    const g = group(x, Y, z); g.rotation.y = ry; g.scale.setScalar(s);
+    box(8, 1.2, 2.6, hullW, 0, .45, 0, g, false); box(8.02, .3, 2.62, hullB, 0, .05, 0, g, false);
+    const bow = mesh(new THREE.ConeGeometry(1.3, 2.4, 4), hullW, 4.9, .45, 0, g, false); bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.scale.set(1, 1, .8);
+    box(2.6, 1.6, 2.0, cabin, -1.2, 1.85, 0, g, false); box(2.62, .45, 2.02, glassM, -1.2, 2.2, 0, g, false);
+    cyl(.06, .06, 3, metal('#9AA0A6'), .8, 2.6, 0, 6, g, false);
+    if (names) { const n = mesh(new THREE.PlaneGeometry(1.6, .4), std('#fff', { map: seaTex().boatName(names) }), 2.5, .8, 1.31, g, false); }
+    g.traverse(o => o.isMesh && dynamic.add(o));   // they move: keep them out of mergeStatic (300)
+    SEA.boats.push({ g, ph: rand() * 6, y: Y });
+  };
+  boat(-215, -212, .3, 1, 'みなと丸'); boat(-160, -250, -.6, .9, '第三 さくら丸'); boat(-265, -370, 1.2, 1, 'うみべ丸'); boat(-95, -410, 2.4, .9, '');
+  { // the ferry, far out
+    const g = group(-40, Y, -700); g.rotation.y = .15;
+    box(60, 4, 11, hullW, 0, 1.6, 0, g, false); box(60.2, 1, 11.2, hullB, 0, .2, 0, g, false);
+    box(34, 4, 9, cabin, -6, 5.6, 0, g, false); box(34.2, 1, 9.2, glassM, -6, 6.4, 0, g, false); box(16, 3, 7, cabin, -8, 9, 0, g, false);
+    cyl(1.2, 1.4, 4, std('#C8372F'), -14, 12, 0, 12, g, false);
+    g.traverse(o => o.isMesh && dynamic.add(o));
+    SEA.boats.push({ g, ph: 0, y: Y, big: true });
+  }
+  // buoys
+  const buoyM = std('#F08C2E', { roughness: .5 });
+  for (const [x, z] of [[-180, -190], [-120, -205], [-240, -240], [-60, -480], [20, -490]]) {
+    const g = group(x, Y, z); cyl(.5, .7, .9, buoyM, 0, .35, 0, 12, g, false); cyl(.06, .06, 1.2, metal('#777'), 0, 1.3, 0, 6, g, false);
+    g.traverse(o => o.isMesh && dynamic.add(o));
+    SEA.buoys.push({ g, ph: rand() * 6 });
+  }
+  seed = seed0;
+}
+// every frame (370): the waves drift, the glints move the other way and twinkle, boats and buoys bob
+function updateSea(t) {
+  if (!SEA.mats) return;
+  SEA.mats.water.map.offset.set(t * .006, t * .011);
+  SEA.mats.spark.map.offset.set(-t * .018, t * .006);
+  SEA.mats.spark.opacity = .4 + Math.sin(t * 2.3) * .12 + Math.sin(t * 5.1) * .06;
+  for (const b of SEA.boats) {
+    const k = b.big ? .25 : 1;
+    b.g.position.y = b.y + Math.sin(t * 1.1 + b.ph) * .12 * k;
+    b.g.rotation.z = Math.sin(t * .9 + b.ph) * .04 * k; b.g.rotation.x = Math.sin(t * .7 + b.ph * 2) * .03 * k;
+  }
+  for (const b of SEA.buoys) { b.g.position.y = SEA.y + Math.sin(t * 1.6 + b.ph) * .15; b.g.rotation.z = Math.sin(t * 1.3 + b.ph) * .12; }
+}
+//@src 2585-countryside-textures.js
+// ---------------------------------------------------------------- the countryside west of town: textures (built in 2586)
+let _ctryTex;
+function ctryTex() {
+  if (_ctryTex) return _ctryTex;
+  const T = {}, tx = canvasText;
+  const spk = (g, w, h, n, cols) => { for (let i = 0; i < n; i++) { g.fillStyle = pick(cols); g.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2); } };
+  // grass
+  T.grass = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#7FA65A'; g.fillRect(0, 0, w, h); spk(g, w, h, 900, ['#6E9A4C', '#93B86A', '#86AD5E', '#A3C47A']); }, [1, 1]);
+  T.grass.wrapS = T.grass.wrapT = THREE.RepeatWrapping;
+  // a flooded paddy with rows of young rice, the sky reflected in the water between them
+  T.paddy = canvasTex(256, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#8FB7CF'); gr.addColorStop(1, '#7AA0B4'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    spk(g, w, h, 300, ['rgba(255,255,255,.25)', 'rgba(90,110,90,.25)']);
+    for (let y = 6; y < h; y += 12) for (let x = 4; x < w; x += 9) { g.fillStyle = rand() < .5 ? '#5E9A3E' : '#73AE4C'; g.fillRect(x + range(-1, 1), y + range(-1, 1), 3, 6); }
+  }, [1, 1]);
+  // 瓦 roof tiles: dark grey-blue rows with a light edge on each course
+  T.kawara = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#4A5260'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 8) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 6, 0, 2, h); }
+    for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, y, w, 2); }
+  }, [3, 2]);
+  // old house wall: dark wooden boards below, white plaster above, a wooden lattice window
+  T.machiya = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#EFE9DC'; g.fillRect(0, 0, w, h * .45);
+    g.fillStyle = '#5A3F2C'; g.fillRect(0, h * .45, w, h * .55);
+    for (let x = 0; x < w; x += 10) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, h * .45, 2, h * .55); }
+    g.fillStyle = '#3E2A1C'; g.fillRect(0, h * .43, w, 5);
+    g.fillStyle = '#3E2A1C'; g.fillRect(w * .3, h * .55, w * .3, h * .3); g.fillStyle = '#C9B896'; for (let x = w * .3 + 4; x < w * .6; x += 7) g.fillRect(x, h * .57, 3, h * .26);
+    g.fillStyle = '#E3DCCB'; g.fillRect(w * .66, 10, w * .22, h * .25); g.strokeStyle = '#5A3F2C'; g.lineWidth = 3; g.strokeRect(w * .66, 10, w * .22, h * .25);
+  }, [1, 1]);
+  // farmhouse wall: white plaster over a dark wooden skirt
+  T.farm = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#F1ECE0'; g.fillRect(0, 0, w, h); g.fillStyle = '#4E3828'; g.fillRect(0, h * .7, w, h * .3);
+    for (let x = 0; x < w; x += 64) { g.fillStyle = '#4E3828'; g.fillRect(x, 0, 6, h); }
+    g.fillStyle = '#4E3828'; g.fillRect(0, 0, w, 6);
+    g.fillStyle = '#D9D2C2'; g.fillRect(90, 24, 70, 44); g.fillStyle = '#4E3828'; for (let x = 92; x < 160; x += 9) g.fillRect(x, 24, 2, 44);
+  }, [1, 1]);
+  // Mount Fuji, far away: hazy blue with a snow cap that runs down in streaks
+  T.fuji = canvasTex(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6F8DB8'); gr.addColorStop(.6, '#86A2C8'); gr.addColorStop(1, '#C8D8EA'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#F6F8FC';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0);
+    for (let x = w; x >= 0; x -= 8) g.lineTo(x, h * (.26 + .05 * Math.sin(x * .09) + .06 * rand() + (Math.floor(x / 24) % 3 === 0 ? .1 * rand() : 0)));
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(200,215,235,.6)'; for (let x = 0; x < w; x += 16) g.fillRect(x + rand() * 6, h * .1, 3, h * (.1 + rand() * .2));
+  }, [1, 1]);
+  // tunnel portal: concrete face, a dark arch, the tunnel's name plate
+  T.portal = canvasTex(256, 192, (g, w, h) => {
+    g.fillStyle = '#BFC0BA'; g.fillRect(0, 0, w, h); spk(g, w, h, 600, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.12)']);
+    for (let y = 0; y < h; y += 24) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, y, w, 2); }
+    g.fillStyle = '#9C9D97'; g.beginPath(); g.moveTo(40, h); g.lineTo(40, 92); g.arc(w / 2, 92, 88, Math.PI, 0); g.lineTo(216, h); g.fill();
+    g.fillStyle = '#0E0F11'; g.beginPath(); g.moveTo(52, h); g.lineTo(52, 96); g.arc(w / 2, 96, 76, Math.PI, 0); g.lineTo(204, h); g.fill();
+    g.fillStyle = '#2B2D33'; g.fillRect(84, 6, 88, 22); tx(g, '岬トンネル', w / 2, 17, 15, '#FFFFFF', 900, 'center', 80);
+  }, [1, 1]);
+  // a vending machine's front: rows of drinks behind glass, prices, buttons
+  T.vend = canvasTex(86, 100, (g, w, h) => {
+    g.fillStyle = '#F4F7FA'; g.fillRect(0, 0, w, h);
+    const cols = ['#2F6FB8', '#D6402F', '#3C9D5D', '#F2C230', '#8A5A3A', '#F08C2E', '#1D2B4A', '#E8E8E4'];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
+      const x = 4 + c * 13.5, y = 6 + r * 30; g.fillStyle = pick(cols); g.beginPath(); g.roundRect(x, y, 10, 20, 3); g.fill();
+      g.fillStyle = '#1D2B4A'; g.fillRect(x, y + 22, 10, 4); g.fillStyle = '#3ECF6A'; g.fillRect(x + 3, y + 27, 4, 2);
+    }
+  }, [1, 1]);
+  // ripe rice, gold
+  T.ripe = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#C9A548'; g.fillRect(0, 0, w, h); spk(g, w, h, 1200, ['#D8B456', '#B8923C', '#E2C46A', '#A8853A']); }, [1, 1]);
+  // a plain sign board (shrine plaque, bus stop, road sign)
+  T.board = (lines, bg, fg, w = 128, h = 64) => canvasTex(w, h, (g, cw, ch) => {
+    g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
+    lines.forEach(([t, size, y], i) => tx(g, t, cw / 2, y ?? ch * (i + 1) / (lines.length + 1), size, fg, 900, 'center', cw - 10));
+  });
+  return (_ctryTex = T);
+}
+//@src 2586-build-countryside.js
+// ---------------------------------------------------------------- the countryside west of town, along the line
+// The line goes on west of the town's viaduct (which ends at x = -310) on a lower viaduct with an open parapet, through
+// five scenes on the sea side (south, the side the title window faces), from town outward:
+//   x  -330..-520  海辺の道  the coast road: black pines, a white guardrail, a bus stop, the seawall
+//   x  -540..-770  田んぼ    rice paddies with young rice, a farmhouse with a tiled roof, wooden poles and wires, a scarecrow
+//   x  -790..-960  神社      a cedar hill with a red torii at its foot, stone steps and lanterns, a small shrine on top
+//   x  -985..-1140 桜の川    a river under the line to the sea, concrete banks, cherry trees, a red footbridge
+//   x -1160..-1300 古い町    old wooden houses, a bathhouse chimney, a red post box; then a hill and the 岬トンネル
+// Mount Fuji stands far out across the sea, snow-capped, past the fog (it has no fog of its own and is pre-hazed).
+// A road bridge over the line at x = -352 and the tunnel hide the title loop's seam (3696). Textures: 2585.
+const CTRY = { x0: -1345, x1: -310, r0: -520, r1: -400, low: -7, shore: -280, cove: -530, fuji: null };
+// how far below the town viaduct the line runs at x (0 up to the ramp, CTRY.low on the embankment)
+CTRY.lowY = x => x <= CTRY.r0 ? CTRY.low : x >= CTRY.r1 ? 0 : CTRY.low * (CTRY.r1 - x) / (CTRY.r1 - CTRY.r0);
+// the ramp's slope at x (radians, + rises toward the town), eased in and out over 12 m so the train doesn't snap
+CTRY.slope = x => Math.atan2(-CTRY.low, CTRY.r1 - CTRY.r0) * THREE.MathUtils.smoothstep(x, CTRY.r0 - 12, CTRY.r0 + 12) * (1 - THREE.MathUtils.smoothstep(x, CTRY.r1 - 12, CTRY.r1 + 12));
+function buildCountryside() {
+  const seed0 = seed;
+  const T = ctryTex(), Z = VIA.z, S = SEA.shore;
+  const flat = (w, d, mat, x, y, z) => { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, scene, false); m.rotation.x = -Math.PI / 2; return m; };
+  const tiled = (tex, w, d, tile) => { const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / tile, d / tile); return t; };
+  // land: grass from the town's edge out west. Out past the coast road the shore runs further south (CTRY.shore), so the
+  // scenes have room between the line and the sea (258 builds the seawall and the water to match)
+  { const g = (x0, x1, z0, z1) => { const w = x1 - x0, d = z1 - z0; flat(w, d, std('#ffffff', { map: tiled(T.grass, w, d, 6), roughness: 1 }), (x0 + x1) / 2, .006, (z0 + z1) / 2); };
+    g(-2520, CTRY.cove, CTRY.shore, 450); g(CTRY.cove, -320, S, 450); }
+
+  // ---- the line: past the town's viaduct it stays up over the coast road, ramps down (x -520..-400), and runs on a
+  // low grass embankment through the countryside, so from a seat you see the fields, not just the sky (3696 lowers the
+  // train along with it: CTRY.lowY)
+  { const C = '#CBCDCC', steel = metal('#8C929A'), wire = std('#2B2D33'), earth = std('#7E9A5C', { roughness: 1 });
+    const girderM = concMat(C, 40, .3), slabM = concMat(shade(C, 1.06), 40, .08), bedM = concMat('#8E8C86', 40, .2), railM = metal('#7E848C'), troughM = concMat(shade(C, .8), 40, .05), parM = concMat(C, 40, .28);
+    // the deck pieces of one stretch, in a parent (scene, or the ramp's tilted group), at height offset dy
+    const deck = (L, cx, dy, parent, low) => {
+      if (!low) box(L, 1.3, 6, girderM, cx, 7.4 + dy, 0, parent, false);
+      box(L, .25, 6.5, slabM, cx, 8.17 + dy, 0, parent, false);
+      box(L, .1, 2.6, bedM, cx, 8.345 + dy, 0, parent, false);
+      for (const z of [-.535, .535]) box(L, .14, .07, railM, cx, 8.465 + dy, z, parent, false);
+      for (const s of [-1, 1]) {
+        if (!low) { box(L, 1.1, .22, parM, cx, 8.85 + dy, s * 3.1, parent, false); box(L, .1, .38, slabM, cx, 9.45 + dy, s * 3.1, parent, false); }
+        box(L, .22, .22, troughM, cx, 8.0 + dy + (low ? .3 : 0), s * 3.36, parent, false);
+      }
+      box(L, .03, .03, wire, cx, 13.45 + dy, 0, parent, false); box(L, .025, .025, wire, cx, 12.65 + dy, 0, parent, false);
+      for (const s of [-1, 1]) box(L, .035, .035, wire, cx, 14.5 + dy, s * 3.5, parent, false);
+    };
+    const mast = (x, dy) => { for (const s of [-1, 1]) box(.26, 6.2, .26, steel, x, 11.4 + dy, Z + s * 3.5, scene, false); box(.2, .34, 7.4, steel, x, 14.35 + dy, Z, scene, false); };
+    // high: from the town's viaduct to the top of the ramp
+    { const g = group(0, 0, Z); deck(CTRY.r1 - CTRY.x1, (CTRY.r1 + CTRY.x1) / 2, 0, g, false); }
+    const colGeo = new THREE.CylinderGeometry(1, 1, 1, 8), colMat = concMat(C, 1.2, 1.1);
+    for (const x of [-327, -387]) { mesh(colGeo, colMat, x, 3.37, Z, scene, false).scale.set(.8, 6.75, 1.15); mast(x, 0); }
+    // the ramp, tilted
+    { const L = CTRY.r1 - CTRY.r0, a = Math.atan2(-CTRY.low, L), g = group((CTRY.r0 + CTRY.r1) / 2, CTRY.low / 2, Z); g.rotation.z = a;
+      deck(Math.hypot(L, CTRY.low) + .4, 0, 0, g, false);
+      for (const x of [-430, -470, -505]) { const h = 6.75 + CTRY.lowY(x); if (h > .6) mesh(colGeo, colMat, x, h / 2, Z, scene, false).scale.set(.8, h, 1.15); } }
+    // low: a grass embankment with the track bed on top, masts every 30 m
+    { const L = CTRY.r0 - CTRY.x0, cx = (CTRY.x0 + CTRY.r0) / 2, dy = CTRY.low, g = group(0, 0, Z);
+      deck(L, cx, dy, g, true);
+      box(L, 1.05, 7, earth, cx, .52, Z, scene, false);
+      for (const s of [-1, 1]) { const b = box(L, .9, 3.2, earth, cx, .3, Z + s * 4.6, scene, false); b.rotation.x = s * .32; }
+      for (let x = CTRY.r0 - 17; x > CTRY.x0; x -= 30) if (Math.abs(x + 1062) > 10) mast(x, dy);
+      // the line crosses the river on a short steel bridge
+      for (const s of [-1, 1]) box(18, .9, .3, std('#6E8FA8', { roughness: .5, metalness: .3 }), -1062, 1.9, Z + s * 3.2, scene, false);
+    }
+  }
+
+  // ---- shared pieces
+  const trunkM = std('#5E4636', { roughness: .95 }), barkL = std('#7A6250', { roughness: .95 });
+  const pineM = [std('#2C5236', { roughness: .9 }), std('#365F3E', { roughness: .9 })], cedarM = [std('#27432F', { roughness: .9 }), std('#30503A', { roughness: .9 })];
+  const leafM = [std('#4E7F3C', { roughness: .9 }), std('#5F9147', { roughness: .9 }), std('#46733A', { roughness: .9 })];
+  const sakM = [std('#F6BFD0', { roughness: .9 }), std('#F9D3DF', { roughness: .9 }), std('#EFA9BF', { roughness: .9 }), std('#FBE3EA', { roughness: .9 })];
+  // lumpy foliage: icospheres with their points pushed in and out a little (three shapes, shared)
+  const lumps = [0, 1, 2].map(() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const k = 1 + range(-.16, .16); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return g; });
+  const lump = () => pick(lumps);
+  const ball = new THREE.SphereGeometry(1, 12, 8), cone = new THREE.ConeGeometry(1, 1, 10);
+  const roofGeo = new THREE.CylinderGeometry(1, 1, 1, 3); roofGeo.rotateX(-Math.PI / 2);   // a prism: apex up, ridge along z (base 1.732 wide, 1.5 tall)
+  const kawara = std('#ffffff', { map: T.kawara, roughness: .6 }), ridgeM = std('#3A414C', { roughness: .5 }), eaveM = std('#3E2E22', { roughness: .8 });
+  const limb = (x0, y0, z0, x1, y1, z1, r, m = trunkM) => {   // a branch from one point to another
+    const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0), c = cyl(r * .7, r, len, m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 6, scene, false);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize());
+  };
+  const pine = (x, z, s = 1) => {          // 松: a crooked trunk, branches out to flat tiers of needles
+    const lx = range(-1.4, 1.4) * s, lz = range(-.8, .8) * s, mx = x + lx * .5, mz = z + lz * .5, tx = x + lx, tz = z + lz, th = 6.5 * s;
+    limb(x, 0, z, mx + range(-.4, .4) * s, th * .55, mz, .32 * s); limb(mx, th * .55, mz, tx, th, tz, .22 * s);
+    for (let i = 0; i < 6; i++) {
+      const a = rand() * 6.3, r = range(1, 2.4) * s, y = th * range(.55, 1.05), px = tx + Math.cos(a) * r * (i ? 1 : 0), pz = tz + Math.sin(a) * r * (i ? 1 : 0);
+      if (i) limb(tx + (px - tx) * .2, y - .3 * s, tz + (pz - tz) * .2, px, y, pz, .07 * s);
+      const m = mesh(lump(), pick(pineM), px, y + .25 * s, pz, scene, false); m.scale.set(range(1.4, 2.1) * s, range(.42, .6) * s, range(1.2, 1.9) * s); m.rotation.y = rand() * 3;
+    }
+  };
+  const cedar = (x, z, y = 0, s = 1) => {  // 杉: tall and narrow, in tiers
+    cyl(.16 * s, .3 * s, 5 * s, trunkM, x, y + 2.5 * s, z, 6, scene, false);
+    for (let i = 0; i < 5; i++) { const w = (2.3 - i * .38) * s, m = mesh(cone, pick(cedarM), x + range(-.15, .15), y + (4 + i * 1.9) * s, z + range(-.15, .15), scene, false); m.scale.set(w, 3.2 * s, w); m.rotation.y = rand() * 3; }
+  };
+  const sakura = (x, z, s = 1) => {        // 桜: a short trunk splitting into branches, a wide pink crown, petals on the ground
+    const h = 2.4 * s; cyl(.22 * s, .34 * s, h, trunkM, x, h / 2, z, 7, scene, false);
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.57 + range(-.4, .4), r = range(1.6, 2.6) * s, bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r, by = h + range(1.2, 2.2) * s;
+      limb(x, h - .2, z, bx, by, bz, .14 * s);
+      for (let k = 0; k < 3; k++) { const m = mesh(lump(), pick(sakM), bx + range(-1, 1) * s, by + range(-.2, .9) * s, bz + range(-1, 1) * s, scene, false); m.scale.set(range(1.2, 1.8) * s, range(.9, 1.3) * s, range(1.2, 1.8) * s); }
+    }
+    const top = mesh(lump(), pick(sakM), x, h + 2.6 * s, z, scene, false); top.scale.setScalar(1.8 * s);
+    const pet = mesh(new THREE.CircleGeometry(3.6 * s, 14), std('#F7CFDB', { roughness: 1 }), x, .03, z, scene, false); pet.rotation.x = -Math.PI / 2;
+  };
+  const bush = (x, z, s = 1, y = 0) => { for (let k = 0; k < 3; k++) { const m = mesh(lump(), pick(leafM), x + range(-.6, .6) * s, y + range(.5, .9) * s, z + range(-.6, .6) * s, scene, false); m.scale.set(range(.8, 1.2) * s, range(.6, .9) * s, range(.8, 1.2) * s); } };
+  const leafTree = (x, z, s = 1) => {      // a garden or roadside tree
+    cyl(.15 * s, .24 * s, 3 * s, trunkM, x, 1.5 * s, z, 6, scene, false);
+    for (let k = 0; k < 5; k++) { const m = mesh(lump(), pick(leafM), x + range(-1.4, 1.4) * s, range(3.4, 5) * s, z + range(-1.4, 1.4) * s, scene, false); m.scale.setScalar(range(1.2, 1.8) * s); }
+  };
+  // a house: walls, a tiled roof with eaves that overhang, a dark ridge cap and fascia; optionally a second storey
+  // under its own roof, with a small skirt roof (庇) between the floors; hip = a hipped roof (four slopes)
+  const house = (x, z, w, d, h, wallMat, ry = 0, hip = false, storeys = 1) => {
+    const g = group(x, 0, z, ry), roof = (W, D, y, isHip) => {
+      if (isHip) { const r = mesh(new THREE.ConeGeometry(1, 1, 4), kawara, 0, y + 1.25, 0, g, false); r.rotation.y = Math.PI / 4; r.scale.set((W + 1.8) / 1.414, 2.5, (D + 1.8) / 1.414);
+        box(Math.max(.4, W - D + .4), .22, .3, ridgeM, 0, y + 2.45, 0, g, false); }
+      else { const rh = 2.1, r = mesh(roofGeo, kawara, 0, y + .5 * rh / 1.5 * 1.5 / 1.5 + rh / 3, 0, g, false); r.scale.set((D + 1.6) / 1.732, rh / 1.5, W + 1.4); r.rotation.y = Math.PI / 2; r.position.y = y + rh / 3;
+        box(W + 1.5, .26, .32, ridgeM, 0, y + rh + .02, 0, g, false); }
+      box(W + .2, .16, D + .2, eaveM, 0, y - .02, 0, g, false);
+    };
+    box(w, h, d, wallMat, 0, h / 2, 0, g, false);
+    if (storeys > 1) {
+      const sk = mesh(roofGeo, kawara, 0, h + .2, 0, g, false); sk.scale.set((d + 1.4) / 1.732, .45 / 1.5, w + .9); sk.rotation.y = Math.PI / 2;   // the skirt roof
+      box(w * .85, h * .8, d * .8, wallMat, 0, h + h * .4, 0, g, false);
+      roof(w * .85, d * .8, h * 1.8, hip);
+    } else roof(w, d, h, hip);
+    if (rand() < .6) box(.8, .55, .3, std('#E8E8E4'), range(-w / 3, w / 3), .5, d / 2 + .18, g, false);    // an AC unit
+    return g;
+  };
+  const blockWall = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), b = box(len, 1.2, .15, std('#B8B7B0', { roughness: .95 }), (x0 + x1) / 2, .6, (z0 + z1) / 2, scene, false); b.rotation.y = -Math.atan2(z1 - z0, x1 - x0); };
+  const poleM = std('#8A8478'), armM = std('#5A4A3A'), insM = std('#E8E6E0');
+  const pole = (x, z, h = 8.5) => {         // 電柱: a concrete pole, crossarms with insulators, a transformer, a step bolt or two
+    cyl(.14, .19, h, poleM, x, h / 2, z, 8, scene, false);
+    for (const y of [h - .4, h - 1.1]) { box(1.8, .1, .1, armM, x, y, z, scene, false); for (const dx of [-.7, 0, .7]) cyl(.05, .05, .14, insM, x + dx, y + .12, z, 6, scene, false); }
+    if (rand() < .45) { cyl(.3, .3, .8, std('#A5AAB0'), x + .38, h - 2.3, z, 10, scene, false); box(.1, .5, .1, armM, x + .2, h - 2.3, z, scene, false); }
+    for (let y = 2; y < h - 2; y += .9) box(.22, .03, .03, std('#55595F'), x + (y % 1.8 > .9 ? .17 : -.17), y, z, scene, false);
+  };
+  const wires = (pts, h = 8) => {          // power lines between poles, sagging a little
+    const m = std('#2B2D33');
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+      for (const [dy, dz] of [[-.28, -.55], [-.28, .55], [-.98, 0]]) for (let k = 0; k < 4; k++) {
+        const t0 = k / 4, t1 = (k + 1) / 4, sag = t => -1.1 * 4 * t * (1 - t);
+        const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0 + dz, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1 + dz;
+        limb(x0, h + dy + sag(t0), z0, x1, h + dy + sag(t1), z1, .012, m);
+      }
+    }
+  };
+  const sign = (lines, bg, fg, w, h, x, y, z, ry = 0) => { const m = mesh(new THREE.PlaneGeometry(w, h), std('#ffffff', { map: T.board(lines, bg, fg) }), x, y, z, scene, false); m.rotation.y = ry; return m; };
+  // small things you see along every country road
+  const vending = (x, z, ry = 0, col = '#D6402F') => {    // 自販機, its front lit
+    const g = group(x, 0, z, ry); box(1, 1.8, .75, std(col, { roughness: .5 }), 0, .9, 0, g, false);
+    box(.86, 1.0, .02, std('#ffffff', { map: T.vend, emissive: 0xffffff, emissiveMap: T.vend, emissiveIntensity: .35 }), 0, 1.15, .385, g, false);
+    box(.6, .14, .04, std('#2A2C33'), 0, .3, .39, g, false);
+  };
+  const mirror = (x, z, ry = 0) => {        // カーブミラー: an orange pole, a round convex mirror
+    const g = group(x, 0, z, ry), o = std('#F08C2E', { roughness: .5 });
+    cyl(.05, .05, 3, o, 0, 1.5, 0, 8, g, false); const rim = mesh(new THREE.TorusGeometry(.42, .05, 6, 20), o, 0, 3.1, .08, g, false);
+    mesh(new THREE.CircleGeometry(.42, 20), std('#A9C4D8', { roughness: .1, metalness: .6 }), 0, 3.1, .1, g, false);
+  };
+  const keiTruck = (x, z, ry = 0) => {      // 軽トラ: the little white farm truck
+    const g = group(x, 0, z, ry), wh = std('#F2F2EE', { roughness: .45 }), dk = std('#22252B');
+    box(1.4, 1.1, 1.3, wh, .95, .9, 0, g, false); box(.05, .5, 1.1, std('#3A4A5C', { roughness: .2 }), 1.66, 1.15, 0, g, false);
+    box(2, .35, 1.4, wh, -.75, .55, 0, g, false); for (const s of [-1, 1]) box(2, .35, .05, wh, -.75, .85, s * .68, g, false);
+    for (const [wx, wz] of [[1, .62], [1, -.62], [-1.2, .62], [-1.2, -.62]]) { const t = cyl(.27, .27, .2, dk, wx, .27, wz, 12, g, false); t.rotation.x = Math.PI / 2; }
+  };
+
+  // ---- soft forest: thousands of lumpy tree crowns, one instanced mesh per shape, in many greens (a hillside of
+  // broadleaf trees seen from a train). Kept out of mergeStatic (300), which would undo the instancing.
+  const crownGeos = [0, 1].map(k => { let g = new THREE.IcosahedronGeometry(1, 2); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g); const p = g.attributes.position;   // welded, so the crowns shade soft
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + .14 * Math.sin(x * 5.1 + z * 3.7 + k) + .1 * Math.sin(y * 6.3 + x * 2.1 + k); p.setXYZ(i, x * f, y * f, z * f); }
+    g.computeVertexNormals(); return g; });
+  const greensF = ['#3B6A34', '#467A3A', '#548A42', '#5F964A', '#6E9F50', '#335E2F', '#4F8040', '#7BA65A'].map(c => new THREE.Color(c));
+  const forest = pts => {                 // pts: [x, y, z, size]
+    [pts.filter((p, i) => i % 2 === 0), pts.filter((p, i) => i % 2 === 1)].forEach((list, gi) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(crownGeos[gi], new THREE.MeshStandardMaterial({ roughness: 1 }), list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+      list.forEach(([x, y, z, sz], i) => {
+        e.set(0, rand() * 6.3, 0); q.setFromEuler(e);
+        M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sz * range(.9, 1.15), sz * range(.72, .92), sz * range(.9, 1.15))); im.setMatrixAt(i, M);
+        c.copy(pick(greensF)).offsetHSL(0, range(-.03, .03), range(-.03, .04)); im.setColorAt(i, c);
+      });
+      im.receiveShadow = true; scene.add(im); dynamic.add(im);
+    });
+  };
+  // ---- wooded hills between the fields and the sea (x -545..-1330): rolling along, rising from the fields, falling to
+  // the shore, opening into a valley where the river runs out, with a rise for the shrine. CTRY.H(x, z) is the height.
+  const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  CTRY.H = (x, z) => {
+    if (x > -545 || x < -1335 || z > -146 || z < -282) return 0;
+    const across = ss(-148, -195, z) * ss(-281, -250, z);
+    const along = 9 + 7 * Math.sin(x * .013 + 1.3) + 5 * Math.sin(x * .031 + .4) + 3 * Math.sin(x * .071);
+    const valley = 1 - .92 * Math.exp(-(((x + 1062) / 45) ** 2));
+    const ends = ss(-545, -600, x) * ss(-1335, -1295, x);
+    const shrine = 20 * Math.exp(-(((x + 875) / 40) ** 2) - (((z + 205) / 28) ** 2));
+    return (Math.max(0, along) * across * valley + shrine * ss(-148, -172, z)) * ends;
+  };
+  { const W = 790, D = 136, cx = -937.5, cz = -214, geo = new THREE.PlaneGeometry(W, D, 158, 34); geo.rotateX(-Math.PI / 2);
+    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, CTRY.H(p.getX(i) + cx, p.getZ(i) + cz) + .01);
+    geo.computeVertexNormals(); mesh(geo, std('#3E6A37', { roughness: 1 }), cx, 0, cz, scene, false);
+    const pts = [];
+    for (let x = -1332; x < -545; x += 3.4) for (let z = -150; z > -280; z -= 3.4) {
+      const px = x + range(-1.4, 1.4), pz = z + range(-1.4, 1.4), h = CTRY.H(px, pz);
+      if (h < 1.3) continue;
+      if (Math.hypot(px + 875, pz + 205) < 10 || (Math.abs(px + 875) < 3.5 && pz > -205)) continue;   // the shrine's clearing and its steps
+      const sz = range(2.4, 4.2); pts.push([px, h + sz * .45, pz, sz]);
+    }
+    forest(pts);
+  }
+
+  // ---- 1. 海辺の道: the coast road along the seawall
+  { const x0 = -520, x1 = -330, L = x1 - x0, cx = (x0 + x1) / 2;
+    flat(L, 7, std('#6E7075', { roughness: .95 }), cx, .02, -147);
+    for (const z of [-143.7, -150.3]) flat(L, .15, std('#F2F2EE'), cx, .03, z);
+    box(L, .3, .06, std('#F4F4F0'), cx, .75, -143.2, scene, false);                 // white guardrail
+    for (let x = x0; x <= x1; x += 4) cyl(.06, .06, .8, std('#F4F4F0'), x, .4, -143.2, 6, scene, false);
+    for (let x = x0 + 6; x < x1; x += range(9, 16)) pine(x, range(-138, -130), range(.9, 1.2));
+    for (let x = x0 + 14; x < x1; x += range(22, 34)) pine(x, -152.4, range(.8, 1));
+    // the bus stop: a pole with a round sign and a small timetable
+    cyl(.05, .05, 2.6, metal('#9AA0A6'), -430, 1.3, -142.8, 6, scene, false);
+    const bs = mesh(new THREE.CircleGeometry(.36, 24), std('#ffffff', { map: T.board([['バス停', 22], ['みさき', 15]], '#2F6FB8', '#FFFFFF', 96, 96) }), -430, 2.55, -142.74, scene, false);
+    sign([['みなと町', 18], ['→ 2 km', 14]], '#2F6FB8', '#FFFFFF', 1.6, .8, -470, 2.4, -142.9);
+    vending(-436, -141.8, Math.PI, '#D6402F'); mirror(-385, -142.8, Math.PI);
+    // small wooded islands out in the sea
+    for (const [ix, iz, s] of [[-700, -420, 1], [-980, -470, .7], [-560, -560, .8], [-1200, -380, .6]]) {
+      const isl = mesh(lumps[0], std('#4E7A44', { roughness: 1 }), ix, -2, iz, scene, false); isl.scale.set(34 * s, 13 * s, 22 * s);
+      mesh(lumps[1], std('#8E8A80', { roughness: 1 }), ix, -1.5, iz, scene, false).scale.set(37 * s, 4 * s, 25 * s);
+      for (let k = 0; k < 26 * s; k++) { const px = range(-.75, .75), pz = range(-.7, .7), top = 13 * s * Math.sqrt(Math.max(0, 1 - px * px - pz * pz)) - 2;   // a cap of pine forest
+        const m = mesh(lump(), pick(pineM), ix + px * 34 * s, top + 1.5 * s, iz + pz * 22 * s, scene, false); m.scale.set(range(4, 6) * s, range(2.4, 3.4) * s, range(4, 6) * s); }
+    }
+    cyl(.05, .05, 2.4, metal('#9AA0A6'), -470, 1.2, -143, 6, scene, false);
+  }
+
+  // ---- 2. 田んぼ: rice paddies on both sides of the line, a farm road with poles, a farmhouse, a scarecrow
+  { const paddyMat = std('#ffffff', { map: T.paddy, roughness: .25, metalness: .05 }), aze = std('#8C9A5E', { roughness: 1 });
+    const ripeMat = std('#ffffff', { map: T.ripe, roughness: .95 }), yard = [-728, -656, -152, -100];   // the farmyard stays dry
+    const field = (x0, x1, z0, z1) => {
+      for (let x = x0; x < x1 - 1; x += 22) for (let z = z0; z < z1 - 1; z += 15) {
+        const w = Math.min(22, x1 - x) - .9, d = Math.min(15, z1 - z) - .9;
+        if (x + w > yard[0] && x < yard[1] && z + d > yard[2] && z < yard[3]) continue;
+        const ripe = rand() < .3, m = flat(w, d, ripe ? ripeMat : paddyMat, x + w / 2 + .45, ripe ? .2 : .05, z + d / 2 + .45);
+        box(w + .9, .28, .9, aze, x + w / 2 + .45, .14, z, scene, false); box(.9, .28, d + .9, aze, x, .14, z + d / 2 + .45, scene, false);
+      }
+    };
+    field(-770, -545, -150, -90);
+    field(-770, -545, -56, 34);
+    // a farm road between the paddies and the line, with wooden poles and their wires
+    flat(230, 4, std('#9A8F7A', { roughness: 1 }), -655, .03, -86);
+    const pts = []; for (let x = -540; x >= -770; x -= 32) { pole(x, -84.5); pts.push([x, -84.5]); } wires(pts, 7.95);
+    // the farmhouse (hipped tiled roof), a shed, a persimmon-ish tree, a scarecrow in the field
+    house(-700, -120, 13, 9, 3.6, std('#ffffff', { map: T.farm, roughness: .9 }), 0, true);
+    house(-682, -118, 6, 5, 2.6, std('#ffffff', { map: T.farm, roughness: .9 }), 0, false);
+    sakura(-718, -110, .8);
+    // the farmyard: an irrigation channel along the road, plastic greenhouses, vegetable rows, the kei truck, trees
+    box(230, .5, .9, concMat('#B9B9B2', 30, .2), -655, .2, -89, scene, false); box(230, .05, .6, SEA.mats ? SEA.mats.water : std('#2A88C9'), -655, .44, -89, scene, false);
+    const vinyl = std('#EEF3F5', { transparent: true, opacity: .55, roughness: .2, side: THREE.DoubleSide, depthWrite: false }), hoop = new THREE.CylinderGeometry(2.6, 2.6, 18, 14, 1, true, -Math.PI / 2, Math.PI);
+    for (const gz of [-136, -143.5]) { const gh = mesh(hoop, vinyl, -671, 0, gz, scene, false); gh.rotation.z = Math.PI / 2; gh.scale.set(1, 1, .8);
+      for (let x = -679; x <= -663; x += 2) { const rib = mesh(new THREE.TorusGeometry(2.6, .03, 4, 16, Math.PI), metal('#B8BCC0'), x, 0, gz, scene, false); rib.rotation.y = Math.PI / 2; rib.scale.set(.8, 1, 1); } }
+    const soil = std('#7A5A42', { roughness: 1 }), greens = std('#4F8A3A', { roughness: 1 });
+    for (let k = 0; k < 9; k++) { box(10, .3, .7, soil, -712, .15, -140 + k * 1.3, scene, false); for (let x = -716; x < -708; x += .8) mesh(lump(), greens, x, .42, -140 + k * 1.3, scene, false).scale.setScalar(.28); }
+    keiTruck(-689, -104, .3); leafTree(-724, -128, .9); leafTree(-660, -104, .8); bush(-708, -104); bush(-693, -128, .8);
+    vending(-640, -88.6, 0, '#2F6FB8'); mirror(-560, -88.4);
+    { const x = -600, z = -110, wd = std('#8A6A48');
+      cyl(.05, .05, 2.2, wd, x, 1.1, z, 6, scene, false); box(1.6, .06, .06, wd, x, 1.7, z, scene, false);
+      mesh(ball, std('#E8DCC0'), x, 2.35, z, scene, false).scale.setScalar(.26);
+      const hat = mesh(cone, std('#C9A86A'), x, 2.6, z, scene, false); hat.scale.set(.55, .25, .55);
+      box(.8, .7, .1, std('#3E6FB0'), x, 1.6, z, scene, false); }
+  }
+
+  // ---- 3. 神社: a cedar hill, a red torii at its foot, steps and lanterns up to a small shrine
+  { const hx = -875, hz = -201, rz = 50, hAt = CTRY.H;   // the shrine stands on the rise in the wooded hills
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.3, rr = range(11, 17), x = hx + Math.cos(a) * rr, z = hz - 4 + Math.sin(a) * rr; if (Math.abs(x - hx) > 4) cedar(x, z, CTRY.H(x, z) - .4, range(1, 1.3)); }
+    // the torii, facing the line
+    const red = std('#D6402F', { roughness: .6 }), black = std('#22252B'), tz = -99;
+    for (const dx of [-2.6, 2.6]) cyl(.32, .36, 6.4, red, hx + dx, 3.2, tz, 12, scene, false);
+    box(7.6, .45, .7, red, hx, 6.15, tz, scene, false); box(8.4, .3, .8, black, hx, 6.5, tz, scene, false);
+    box(6.2, .35, .45, red, hx, 5.1, tz, scene, false);
+    { const rope = cyl(.16, .16, 5.6, std('#D8C48E', { roughness: 1 }), hx, 4.6, tz + .3, 8, scene, false); rope.rotation.z = Math.PI / 2;     // しめ縄
+      for (let k = -2; k <= 2; k++) { const sh = mesh(new THREE.PlaneGeometry(.18, .55), std('#FFFFFF', { side: THREE.DoubleSide }), hx + k * 1.05, 4.2, tz + .48, scene, false); sh.rotation.z = .2; } }
+    sign([['みさき', 20], ['神社', 24]], '#22252B', '#E8C468', .7, 1.0, hx, 5.65, tz + .26).scale.set(1, 1, 1);
+    // stone steps up the hill, stone lanterns at the bottom
+    const stone = std('#A9A79F', { roughness: .95 });
+    flat(3, hz + rz - tz + 2, stone, hx, .03, (tz - 2 + hz + rz) / 2);   // the stone path to the foot of the hill
+    for (let z = hz + rz * .97; z > hz + 6; z -= 1.05) box(3, .35, 1.1, stone, hx, Math.max(.17, hAt(hx, z) - .1), z, scene, false);
+    // 狛犬, a pair of stone guardian dogs by the path
+    for (const dx of [-2.4, 2.4]) { const g = group(hx + dx, 0, tz - 4); box(.9, .8, .9, stone, 0, .4, 0, g, false); mesh(lump(), std('#9E9B92'), 0, 1.3, 0, g, false).scale.set(.45, .6, .55); mesh(lump(), std('#9E9B92'), 0, 1.95, .15, g, false).scale.setScalar(.35); }
+    // a row of small red torii up the steps, like a tunnel (千本鳥居)
+    for (let z = hz + rz * .92; z > hz + 8; z -= 2.2) { const y = hAt(hx, z); for (const dx of [-1.25, 1.25]) cyl(.09, .09, 2.6, red, hx + dx, y + 1.3, z, 6, scene, false); box(3.1, .18, .24, red, hx, y + 2.55, z, scene, false); box(3.3, .12, .3, black, hx, y + 2.7, z, scene, false); }
+    for (const dx of [-3.4, 3.4]) { const g = group(hx + dx, 0, tz - 1.2); box(.7, .3, .7, stone, 0, .15, 0, g, false); cyl(.13, .13, 1, stone, 0, .8, 0, 8, g, false); box(.6, .5, .6, std('#BDBAB0'), 0, 1.55, 0, g, false); const r = mesh(cone, stone, 0, 2.05, 0, g, false); r.scale.set(.6, .4, .6); r.rotation.y = Math.PI / 4; }
+    // the shrine on top: on posts, white walls, a copper-green roof
+    const top = hAt(hx, hz - 4), copper = std('#4F9A86', { roughness: .5 }), wood = std('#8A5A3A');
+    const g = group(hx, top, hz - 4);
+    for (const dx of [-2, 2]) for (const dz of [-1.6, 1.6]) cyl(.15, .15, 1, wood, dx, .5, dz, 6, g, false);
+    box(4.6, .3, 4, wood, 0, 1.1, 0, g, false); box(4, 2.4, 3.4, std('#F3EEE2'), 0, 2.45, 0, g, false);
+    const r = mesh(roofGeo, copper, 0, 4.55, 0, g, false); r.scale.set(5.6 / 1.732, 2 / 1.5, 6); r.rotation.y = Math.PI / 2;
+  }
+
+  // ---- 4. 桜の川: a river from the hills under the line to the sea, cherry trees on its banks, a red footbridge
+  { const rx = -1062, w = 14, z0 = CTRY.shore, z1 = 300, L = z1 - z0;
+    const geo = new THREE.PlaneGeometry(w, L), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 18, uv.getY(i) * L / 18);
+    const river = mesh(geo, SEA.mats ? SEA.mats.water : std('#2A88C9'), rx, .02, (z0 + z1) / 2, scene, false); river.rotation.x = -Math.PI / 2;
+    const bank = concMat('#C4C5BF', 1, L / 8);
+    for (const s of [-1, 1]) { const b = box(1.6, 1.2, L, bank, rx + s * (w / 2 + .5), .3, (z0 + z1) / 2, scene, false); b.rotation.z = s * .5; }
+    for (const s of [-1, 1]) for (let z = -268; z < 120; z += range(7, 10)) if (Math.abs(z - Z) > 12) sakura(rx + s * range(11, 14), z, range(.9, 1.2));
+    // a little red footbridge
+    const red = std('#D6402F', { roughness: .6 }), bz = -122;
+    box(w + 4, .3, 2.4, std('#8A6A48'), rx, 1.1, bz, scene, false);
+    for (const s of [-1, 1]) { box(w + 4, .1, .1, red, rx, 2.0, bz + s * 1.15, scene, false); for (let x = -w / 2 - 2; x <= w / 2 + 2; x += 2.25) box(.12, 1, .12, red, rx + x, 1.6, bz + s * 1.15, scene, false); }
+  }
+
+  // ---- 5. 古い町: an old village with wooden houses, a bathhouse chimney, a red post box
+  { const wall = std('#ffffff', { map: T.machiya, roughness: .9 });
+    const lots = [[-1170, -108], [-1186, -126], [-1204, -104], [-1224, -122], [-1244, -106], [-1262, -128], [-1280, -110], [-1196, -46], [-1236, -40], [-1270, -48]];
+    lots.forEach(([x, z], i) => {
+      const two = rand() < .5, w = range(9, 12), d = range(7, 9);
+      house(x, z, w, d, two ? 3.1 : range(3.2, 4.2), wall, rand() < .5 ? 0 : Math.PI / 2, rand() < .3, two ? 2 : 1);
+      if (z < -100 && rand() < .7) { blockWall(x - w / 2 - 1, z + d / 2 + 2, x + w / 2 + 1, z + d / 2 + 2); leafTree(x + range(-w / 3, w / 3), z + d / 2 + 1, range(.6, .8)); }
+    });
+    vending(-1200, -97.2, 0, '#D6402F'); vending(-1201.1, -97.2, 0, '#2F6FB8'); mirror(-1250, -97); keiTruck(-1258, -99, 0);
+    for (const x of [-1172, -1215, -1290]) bush(x, -98.5, .7);
+    // the 銭湯 with its tall chimney and a sign
+    house(-1220, -142, 14, 9, 5, std('#ffffff', { map: T.farm, roughness: .9 }), 0, true);
+    cyl(.7, 1, 18, std('#B9B2A6'), -1212, 9, -146, 12, scene, false);
+    sign([['ゆ', 40]], '#2F6FB8', '#FFFFFF', 1.4, 1.4, -1220, 4.2, -137.4);
+    // red post box and a lane
+    cyl(.28, .28, 1.2, std('#D6402F'), -1182, .6, -96, 12, scene, false); cyl(.32, .32, .1, std('#D6402F'), -1182, 1.25, -96, 12, scene, false);
+    flat(140, 4, std('#9A8F7A', { roughness: 1 }), -1225, .03, -95);
+    const pts = []; for (let x = -1160; x >= -1300; x -= 30) { pole(x, -93); pts.push([x, -93]); } wires(pts, 7.95);
+  }
+
+  // ---- the hill and tunnel the line comes out of, and a road bridge over the line (the title loop's seam, 3696)
+  { const hill = mesh(ball, std('#55804A', { roughness: 1 }), -1400, -6, Z, scene, false); hill.scale.set(85, 34, 70);
+    { const pts = []; for (let x = -1484; x < -1318; x += 3.4) for (let z = Z - 68; z < Z + 68; z += 3.4) {
+      const px = x + range(-1.4, 1.4), pz = z + range(-1.4, 1.4), q = 1 - ((px + 1400) / 85) ** 2 - ((pz - Z) / 70) ** 2;
+      if (q < .02 || (px > -1345 && Math.abs(pz - Z) < 9)) continue;
+      const sz = range(2.6, 4.4); pts.push([px, -6 + 34 * Math.sqrt(q) + sz * .3, pz, sz]); }
+      forest(pts); }
+    const portal = mesh(new THREE.PlaneGeometry(12, 9), std('#ffffff', { map: T.portal, roughness: .9 }), -1322, 12 + CTRY.low, Z, scene, false); portal.rotation.y = Math.PI / 2;
+    box(1, 9.5, 13, concMat('#BFC0BA', 1, 1), -1322.6, 11.8 + CTRY.low, Z, scene, false);
+  }
+  { const x = -352, conc = concMat('#C8C9C4', 2, 4);
+    box(9, 1, 70, conc, x, 15.2, Z, scene, false);                                    // the deck
+    for (const s of [-1, 1]) { box(9, .9, .3, conc, x, 16.1, Z + s * 35, scene, false); box(.3, 1, 70, conc, x + s * 4.4, 16.2, Z, scene, false); }
+    for (const dz of [-12, 12]) box(1.6, 14.7, 1.6, conc, x, 7.35, Z + dz, scene, false);
+  }
+
+  // ---- 富士山, far out across the sea: no fog (it's painted hazy), seen when the camera's far plane allows (3696)
+  { const prof = []; for (let i = 0; i <= 16; i++) { const t = i / 16; prof.push(new THREE.Vector2(.05 + .95 * Math.pow(1 - t, 1.7), t)); }   // concave flanks, a flat top
+    const geo = new THREE.LatheGeometry(prof, 48);
+    const m = new THREE.MeshBasicMaterial({ map: T.fuji, fog: false, toneMapped: false });
+    T.fuji.wrapS = THREE.RepeatWrapping;
+    // south-east of the line, where the title seat looks out (past the window's right side and through the doors)
+    const fuji = mesh(geo, m, 1470, -6, -2000, scene, false); fuji.scale.set(980, 560, 980);
+    // hazy blue ranges behind it, fading into the sky (painted, no fog)
+    const range_ = (x0, x1, z, h0, h1, col, k) => { const n = 140, geo = new THREE.PlaneGeometry(x1 - x0, 1, n, 1), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) { const t = p.getX(i) + (x1 - x0) / 2, f = .5 + .28 * Math.sin(t * .0042 * k + k) + .16 * Math.sin(t * .013 + k * 2) + .06 * Math.sin(t * .041 + k); p.setY(i, p.getY(i) > 0 ? h0 + (h1 - h0) * f : -8); }
+      mesh(geo, new THREE.MeshBasicMaterial({ color: col, fog: false, toneMapped: false }), (x0 + x1) / 2, 0, z, scene, false); };
+    range_(-300, 4200, -3300, 60, 330, '#B9CBDF', 1.3);
+    range_(300, 3800, -2900, 30, 170, '#A6BBD4', 2.2);
+    // the lathe's v runs bottom (0) to top (1); the texture's snow is at its top
+    CTRY.fuji = fuji;
+  }
+  seed = seed0;
+}
 //@src 260-build-everything.js
 // ================================================================ build everything
 let train;
@@ -4108,13 +5025,10 @@ function buildStreet() {
 
   // railroad crossing at z = -132
   const xing = group(0, 0, -132);
-  const tieMat = std('#6B5B4E'), railMat = metal('#8E949C');
-  for (const tz of [-1.6, 1.6]) {
-    for (let x = -300; x < 300; x += .7) box(.25, .12, 2.2, tieMat, x, .02, tz, xing, false);
-    for (const rz of [-.72, .72]) box(600, .16, .08, railMat, 0, .1, tz + rz, xing, false);
-  }
+  buildRailwayLine();   // 256-build-railway-line.js: tracks, wires, fences, lanes and houses along the line
+  buildSea();          // 258-build-sea.js: the bay south-west of town, seawall, breakwaters, boats
+  buildCountryside();  // 2586-build-countryside.js: the line west of town, five scenes, the tunnel, Mount Fuji
   const plank = mesh(new THREE.PlaneGeometry(12, 5.4), std('#5A5D66'), 0, .013, 0, xing, false); plank.rotation.x = -Math.PI / 2;
-  const gravel = mesh(new THREE.PlaneGeometry(600, 6), std('#9A958C'), 0, -.01, 0, xing, false); gravel.rotation.x = -Math.PI / 2;
   const stripe = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#F2C230' : '#1E1E22'; c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + 16, 0); c.lineTo(i * 16 + 4, h); c.lineTo(i * 16 - 12, h); c.fill(); } });
   for (const s of [-1, 1]) {
     const pz = s * 3.6, px = s * 4.6;
@@ -5167,7 +6081,7 @@ addEventListener('keyup', e => { if (passportEl.classList.contains('on')) e.stop
 // the first time: the card comes up once the street has loaded
 (function passportFirst() {
   if ((playerName.kana && !params.has('passport')) || document.body.classList.contains('shot')) return;   // ?passport shows it again (testing)
-  if (document.getElementById('loading')) return setTimeout(passportFirst, 300);
+  if (document.getElementById('loading') || document.body.classList.contains('title')) return setTimeout(passportFirst, 300);   // waits for the title screen (3696)
   passportOpen();
 })();
 // fill a conversation script with your name (called by startTalk in 365-talk-interaction.js)
@@ -5179,7 +6093,7 @@ function playerFill(script) {
   return fill(script);
 }
 //@src 328-settings.js
-// ---------------------------------------------------------------- 設定 settings: a みなと線 定期券 (commuter pass)
+// ---------------------------------------------------------------- 設定 settings: a navy glass panel with a green top stripe (design/08-ui-style.md)
 // Help layers live here, not on every dialogue: furigana, romaji, translation and when it shows, mic, voice and text speed,
 // translation language (#lang, wired in 340-reading-signs.js) and time of day (#tod, wired in 280).
 // Opens from the gear in the HUD (327-hud.js) or Esc when nothing else is open. Saved in localStorage.
@@ -5205,61 +6119,115 @@ const setEl = (() => {
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
 body.no-trans:not(.peek) .tr{display:none!important}
-#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(10,16,30,.35);font-family:var(--font)}
+#set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;font-family:var(--font);color:#fff;background:radial-gradient(ellipse at 50% 45%,rgba(10,16,30,.25),rgba(10,16,30,.62))}
 #set.on{display:grid}
-#set .pass{width:min(540px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:16px;background:var(--glass-hi);animation:uiIn .25s ease-out}
-#set .hd{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 20px;border-top:4px solid var(--matcha);border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;background:rgba(16,24,42,.96);border-radius:16px 16px 0 0;z-index:1}
-#set .hd .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--matcha)}
-#set .hd b{font:900 22px var(--font);line-height:1.4}
-#set .hd small{display:block;font:700 11px var(--font);letter-spacing:.1em;color:#C5D0E6}
-#set .hd rt{font-size:8px}
-#set .hd small rt{font-size:6px}
-#set .hd .ibtn{margin-left:auto}
-#set .bd{padding:2px 20px 8px}
-#set h4{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font:700 11px var(--font);letter-spacing:.12em;color:#C5D0E6}
-#set h4::before{content:'';width:4px;height:12px;border-radius:2px;background:var(--sun)}
-#set h4 rt{font-size:6px}
-#set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-#set .r:last-child{border-bottom:0}
-#set .r b{display:block;font:900 15px var(--font);line-height:1.6}
+#set .pass{position:relative;width:min(820px,100%);height:min(620px,calc(100vh - 32px));display:grid;grid-template-rows:auto 1fr auto;border-radius:14px;overflow:hidden;
+  background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift);animation:setIn .25s ease-out}
+@keyframes setIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#set .pass::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:var(--matcha)}
+#set .hd{display:flex;align-items:center;gap:12px;padding:20px 18px 12px 22px}
+#set .hd .ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3)}
+#set .hd b{font:900 24px var(--font);line-height:1.3;letter-spacing:.04em}
+#set .hd small{display:block;font:700 10px var(--font);letter-spacing:.24em;color:#C5D0E6}
+#set .hd .x{margin-left:auto}
+#set .main{display:grid;grid-template-columns:210px 1fr;min-height:0;border-top:1px solid rgba(255,255,255,.1)}
+#set .tabs{display:flex;flex-direction:column;gap:4px;padding:14px 12px;border-right:1px solid rgba(255,255,255,.08)}
+#set .tab{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:10px;background:none;color:#C5D0E6;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+#set .tab .no{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#1D2B4A;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85);color:#fff;font:900 13px var(--font);transition:background .15s}
+#set .tab b{display:block;font:900 17px var(--font);line-height:1.3;color:inherit}
+#set .tab small{display:block;font:700 9px var(--font);letter-spacing:.16em;opacity:.8}
+#set .tab:hover{background:rgba(255,255,255,.06);color:#fff}
+#set .tab.on{background:rgba(255,255,255,.1);color:#fff;box-shadow:var(--keyline)}
+#set .tab.on::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:var(--sun)}
+#set .tab.on .no{background:var(--sun);color:#1D2B4A;box-shadow:none}
+#set .ps{margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+#set .ps > span{display:block;margin:0 0 6px 4px;font:700 9px var(--font);letter-spacing:.16em;color:#C5D0E6}
+#set .ps button{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:5px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);font:900 14px var(--font);color:#C5D0E6;cursor:pointer;transition:background .15s,color .15s}
+#set .ps button:hover{background:rgba(255,255,255,.12);color:#fff}
+#set .ps button::after{content:'';width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+#set .ps button.on{color:#fff;border-color:var(--sun)}
+#set .ps button.on::after{background:var(--sun);box-shadow:none}
+#set .bd{padding:14px 20px 18px;overflow:auto}
+#set section{display:none;animation:setTab .2s ease-out}
+#set section.on{display:block}
+@keyframes setTab{from{opacity:0}to{opacity:1}}
+#set h4{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px;font:900 19px var(--font)}
+#set h4 small{font:700 10px var(--font);letter-spacing:.18em;color:#C5D0E6}
+#set .r{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0;min-height:72px;box-sizing:border-box;padding:6px 14px 8px 18px;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:var(--keyline);transition:background .15s}
+#set .r::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:transparent;transition:background .15s}
+#set .r.f{background:rgba(255,255,255,.08)}
+#set .r.f::before{background:var(--sun)}
+#set .r b{display:block;font:900 16px var(--font);line-height:2.2}
 #set .r span{display:block;font:500 12px var(--font);color:#C5D0E6}
-#set .sw{width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.16);position:relative;padding:0;flex:none;transition:background .15s}
-#set .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
-#set .sw[aria-checked="true"]{background:var(--matcha)}
-#set .sw[aria-checked="true"]::after{left:23px}
-#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);flex:none}
-#set .seg button{padding:4px 12px;border-radius:999px;background:none;font:700 13px var(--font);color:#C5D0E6}
+#set .sw{position:relative;display:grid;grid-template-columns:1fr 1fr;width:132px;height:44px;padding:3px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.18);flex:none;cursor:pointer;font:900 13px var(--font)}
+#set .sw > span{position:relative;z-index:1;display:grid;place-content:center;text-align:center;color:#C5D0E6;transition:color .15s;line-height:1.15}
+#set .sw > i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:rgba(255,255,255,.18);transition:left .18s ease,background .18s}
+#set .sw[aria-checked="false"] > span:first-of-type{color:#fff}
+#set .sw[aria-checked="true"] > i{left:50%;background:var(--sun)}
+#set .sw[aria-checked="true"] > span:last-of-type{color:#1D2B4A}
+#set .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.18);flex:none}
+#set .seg button{min-width:58px;padding:4px 12px;line-height:1.15;border-radius:999px;background:none;font:900 13px var(--font);color:#C5D0E6;cursor:pointer;transition:background .15s,color .15s}
+#set .seg button:hover{color:#fff;background:rgba(255,255,255,.08)}
 #set .seg button[aria-pressed="true"]{background:var(--sun);color:#1D2B4A}
 #set .seg button[aria-pressed="true"] rt{color:#1D2B4A}
-#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
-#set .ft > span{font:700 12px var(--font);color:#C5D0E6}
-#set .ft button{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3)!important;font:700 12px var(--font);color:#fff}
-#set .ft button.on{background:var(--sun);color:#1D2B4A;border-color:var(--sun)!important}
-#set .ft button.on rt{color:#1D2B4A}
-#set rt{color:var(--sun)}`;
+#set #setName{font:900 15px var(--font)}
+#set small.o{display:block;margin-top:1px;font:600 9.5px var(--font);letter-spacing:0;opacity:.85;color:inherit}
+#set .ps button span small.o{display:inline;margin-left:8px}
+#set .ft small.o{display:inline;margin:0 0 0 2px}
+#set .ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 20px;border-top:1px solid rgba(255,255,255,.1);font:700 11px var(--font);color:#C5D0E6}
+#set .ft span{display:inline-flex;align-items:center;gap:4px}
+#set .ft .back{margin-left:auto}
+#set .ps i{font-style:normal}
+body:not(.no-trans) #set .pk{display:none}
+/* with translation hidden, the English in here keeps its space (invisible), so nothing moves when Tab shows it */
+body.no-trans:not(.peek) #set span.tr,body.no-trans:not(.peek) #set small.tr{display:block!important;visibility:hidden}
+body.no-trans:not(.peek) #set .ps small.tr,body.no-trans:not(.peek) #set .ft small.tr,body.no-trans:not(.peek) #set i.tr{display:inline!important;visibility:hidden}
+#set .pk{cursor:pointer;padding:2px 8px 2px 2px;border-radius:999px}
+#set .pk:hover{background:rgba(255,255,255,.08)}
+#set .pk kbd{background:var(--sun);color:#1D2B4A}
+#set .pk.on{background:rgba(255,201,60,.18);box-shadow:inset 0 0 0 1px var(--sun)}
+#set rt{color:var(--sun);font:700 10px var(--font)}
+#set .hd rt{font-size:11px}
+@media (max-width:640px){#set .main{grid-template-columns:1fr}#set .tabs{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
+  #set .tab{width:auto;flex:1;gap:8px;padding:8px}#set .tab .no{width:28px;height:28px;font-size:11px}#set .tab b{font-size:15px;white-space:nowrap}#set .tab.on{transform:none}#set .tab small{display:none}
+  #set .r{flex-wrap:wrap}#set .bd{padding:12px 14px 16px}#set .ps{display:none}#set .ft .k{display:none}}`;
   document.head.appendChild(st);
-  const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"></button>`;
-  const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const row = (jp, id, ctl) => `<div class="r"><div><b>${jp}</b><span data-t="${id}"></span></div>${ctl}</div>`;
+  const o = k => `<small class="o tr" data-s="${k}"></small>`;   // the translation under a choice (filled in settingsPaint)
+  const sw = k => `<button type="button" class="sw" role="switch" data-k="${k}"><i></i><span>オフ${o('off')}</span><span>オン${o('on')}</span></button>`;
+  const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}${o(v)}</button>`).join('')}</div>`;
+  const row = (jp, id, ctl) => `<div class="r"><div><b>${jp}</b><span class="tr" data-t="${id}"></span></div>${ctl}</div>`;
+  const tab = (id, no, c, jp, en) => `<button type="button" class="tab" data-tab="${id}" style="--c:${c}"><span class="no">${no}</span><span><b>${jp}</b><small class="tr">${en}</small></span></button>`;
   const el = document.createElement('div'); el.id = 'set'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Settings');
-  el.innerHTML = `<div class="pass paper">
-<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 20)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small>SETTINGS · みなと<ruby>線<rt>せん</rt></ruby> <ruby>定期券<rt>ていきけん</rt></ruby></small></div><button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
+  el.innerHTML = `<div class="pass">
+<div class="hd"><span class="ic">${uiIcon('gear', '#fff', 24)}</span><div><b><ruby>設定<rt>せってい</rt></ruby></b><small class="tr">SETTINGS</small></div>
+  <button type="button" class="ibtn x" aria-label="Close">${uiIcon('close', '#fff', 16)}</button></div>
+<div class="main">
+<div class="tabs">
+  ${tab('help', '1', '', 'ことば', 'LEARNING HELP')}
+  ${tab('voice', '2', '', 'こえ', 'VOICE &amp; MIC')}
+  ${tab('other', '3', '', 'そのほか', 'OTHER')}
+  <div class="ps"><span>おすすめ<i class="tr"> · PRESETS</i></span><button type="button" data-p="hajimete"><span>はじめて${o('hajimete')}</span></button><button type="button" data-p="narete"><span>なれてきた${o('narete')}</span></button><button type="button" data-p="nihongo"><span><ruby>日本語<rt>にほんご</rt></ruby>だけ${o('nihongo')}</span></button></div>
+</div>
 <div class="bd">
-<h4>ことばのヒント · LEARNING HELP</h4>
+<section data-tab="help"><h4>ことばのヒント<small class="tr">LEARNING HELP</small></h4>
 ${row('ふりがな', 'furi', sw('furi'))}
 ${row('ローマ<ruby>字<rt>じ</rt></ruby>', 'romaji', sw('romaji'))}
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>', 'trans', sw('trans'))}
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のことば', 'lang', '<div class="seg" id="lang"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="zh" aria-pressed="false">中文</button></div>')}
 ${row('<ruby>翻訳<rt>ほんやく</rt></ruby>のタイミング', 'when', seg('when', [['now', 'すぐ'], ['after', '<ruby>声<rt>こえ</rt></ruby>のあと'], ['tab', 'Tab だけ']]))}
-<h4>こえ · VOICE &amp; MIC</h4>
-${row('マイクで こたえる', 'mic', '<button type="button" class="sw" role="switch" data-k="mic"></button>')}
+</section>
+<section data-tab="voice"><h4>こえ<small class="tr">VOICE &amp; MIC</small></h4>
+${row('マイクで こたえる', 'mic', sw('mic'))}
 ${row('<ruby>声<rt>こえ</rt></ruby>の はやさ', 'voice', seg('voice', [['slow', 'ゆっくり'], ['normal', 'ふつう']]))}
 ${row('<ruby>文字<rt>もじ</rt></ruby>の はやさ', 'text', seg('text', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']]))}
-<h4>そのほか · OTHER</h4>
+</section>
+<section data-tab="other"><h4>そのほか<small class="tr">OTHER</small></h4>
 ${row('なまえ', 'name', '<button type="button" class="btn2" id="setName"></button>')}
-${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', '<div class="seg" id="tod"><button type="button" data-t="asa"><ruby>朝<rt>あさ</rt></ruby></button><button type="button" data-t="hiru"><ruby>昼<rt>ひる</rt></ruby></button><button type="button" data-t="yoru"><ruby>夜<rt>よる</rt></ruby></button></div>')}
+${row('<ruby>時間<rt>じかん</rt></ruby>', 'tod', `<div class="seg" id="tod"><button type="button" data-t="asa"><ruby>朝<rt>あさ</rt></ruby>${o('asa')}</button><button type="button" data-t="hiru"><ruby>昼<rt>ひる</rt></ruby>${o('hiru')}</button><button type="button" data-t="yoru"><ruby>夜<rt>よる</rt></ruby>${o('yoru')}</button></div>`)}
+</section>
 </div>
-<div class="ft"><span>Presets:</span><button type="button" data-p="hajimete">はじめて</button><button type="button" data-p="narete">なれてきた</button><button type="button" data-p="nihongo"><ruby>日本語<rt>にほんご</rt></ruby>だけ</button></div>
+</div>
+<div class="ft"><span class="k"><kbd>Q</kbd><kbd>E</kbd> タブ${o('kTab')}</span><span class="k"><kbd>↑</kbd><kbd>↓</kbd> えらぶ${o('kPick')}</span><span class="k"><kbd>←</kbd><kbd>→</kbd> かえる${o('kSet')}</span><span class="k pk"><kbd>Tab</kbd> ほんやく${o('peek')}</span><button type="button" class="btn2 back"><kbd>Esc</kbd> もどる${o('back')}</button></div>
 </div>`;
   document.body.appendChild(el);
   return el;
@@ -5270,33 +6238,77 @@ const SET_TEXT = {
   zh: { furi: '汉字上的读音', romaji: '每句下面的罗马字（仅英文）', trans: '翻译', lang: '翻译语言', when: '什么时候显示翻译',
     mic: '用说话来回答', voice: '语速', text: '文字速度', tod: '时间', name: '你的名字（护照）' },
 };
+const SET_OPT = {
+  en: { off: 'Off', on: 'On', now: 'Right away', after: 'After the voice', tab: 'Only on Tab', slow: 'Slow', normal: 'Normal', fast: 'Fast', asa: 'Morning', hiru: 'Daytime', yoru: 'Night',
+    hajimete: 'All the help', narete: 'Less help', nihongo: 'Japanese only', kTab: 'tabs', kPick: 'choose', kSet: 'change', back: 'Back', peek: 'show English' },
+  zh: { off: '关', on: '开', now: '马上', after: '语音之后', tab: '只在按 Tab 时', slow: '慢', normal: '普通', fast: '快', asa: '早上', hiru: '白天', yoru: '晚上',
+    hajimete: '全部提示', narete: '少一点提示', nihongo: '只看日语', kTab: '切换', kPick: '选择', kSet: '更改', back: '返回', peek: '显示中文' },
+};
 function settingsPaint() {
-  const T = SET_TEXT[lang] || SET_TEXT.en;
+  const T = SET_TEXT[lang] || SET_TEXT.en, O = SET_OPT[lang] || SET_OPT.en;
+  setEl.querySelectorAll('[data-s]').forEach(s => { s.textContent = O[s.dataset.s] || ''; });
   setEl.querySelectorAll('[data-t]').forEach(s => { if (s.tagName === 'SPAN') s.textContent = T[s.dataset.t] || ''; });
   setEl.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === 'mic' ? talkMicOn : !!UI_SET[b.dataset.k])));
   setEl.querySelectorAll('.seg[data-k] button').forEach(b => b.setAttribute('aria-pressed', String(UI_SET[b.parentNode.dataset.k] === b.dataset.v)));
   setEl.querySelector('#setName').textContent = (playerName.kanji || playerName.kana || '—') + ' ✎';   // 3275-passport.js
-  setEl.querySelectorAll('.ft button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
+  setEl.querySelectorAll('.ps button').forEach(b => { const p = UI_PRESETS[b.dataset.p]; b.classList.toggle('on', Object.keys(p).every(k => UI_SET[k] === p[k])); });
 }
-function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); setEl.classList.add('on'); }
-function settingsClose() { setEl.classList.remove('on'); }
+function settingsOpen() { if (locked()) document.exitPointerLock(); keys.clear(); settingsPaint(); settingsTab(setTabNow); setEl.classList.add('on'); }
+// tabs and the focused row (keyboard: Q/E tab, ↑↓ row, ←→ value, Enter/Space toggle or open)
+const SET_TABS = ['help', 'voice', 'other'];
+let setTabNow = 'help', setRow = 0;
+function settingsTab(id) {
+  setTabNow = id; setRow = 0;
+  setEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+  setEl.querySelectorAll('section').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+  settingsFocus(0);
+}
+const setRows = () => [...setEl.querySelectorAll('section.on .r')];
+function settingsFocus(i) {
+  const R = setRows(); setRow = (i + R.length) % R.length;
+  R.forEach((r, k) => r.classList.toggle('f', k === setRow));
+  R[setRow] && R[setRow].scrollIntoView({ block: 'nearest' });
+}
+function settingsNudge(d) {           // d = -1 / +1: move the focused row's value; 0: toggle / open
+  const r = setRows()[setRow]; if (!r) return;
+  const s = r.querySelector('.sw'), seg = r.querySelector('.seg'), nm = r.querySelector('#setName');
+  if (s) { const on = s.getAttribute('aria-checked') === 'true'; if (d === 0 || (d > 0) !== on) s.click(); }
+  else if (seg) { const B = [...seg.querySelectorAll('button')], i = B.findIndex(b => b.getAttribute('aria-pressed') === 'true'); const j = Math.max(0, Math.min(B.length - 1, (i < 0 ? 0 : i) + (d || 1))); if (j !== i) B[j].click(); }
+  else if (nm && d === 0) nm.click();
+}
+setEl.addEventListener('pointerover', e => { const r = e.target.closest('section.on .r'); if (r) settingsFocus(setRows().indexOf(r)); });
+function settingsClose() { setEl.classList.remove('on'); document.body.classList.remove('peek'); setEl.querySelector('.pk').classList.remove('on'); }
+function settingsPeek() { const on = document.body.classList.toggle('peek'); setEl.querySelector('.pk').classList.toggle('on', on); }
 setEl.addEventListener('click', e => {
-  if (e.target === setEl || e.target.closest('.x')) return settingsClose();
+  if (e.target === setEl || e.target.closest('.x') || e.target.closest('.back')) return settingsClose();
+  if (e.target.closest('.pk')) return settingsPeek();
+  const tb = e.target.closest('.tab'); if (tb) return settingsTab(tb.dataset.tab);
   if (e.target.closest('#setName')) { settingsClose(); return passportOpen(); }
   const s = e.target.closest('.sw');
   if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
   if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; return uiSetSave(); }
-  const p = e.target.closest('.ft button');
+  const p = e.target.closest('.ps button');
   if (p) { Object.assign(UI_SET, UI_PRESETS[p.dataset.p]); return uiSetSave(); }
   if (e.target.closest('#lang button')) setTimeout(() => { settingsPaint(); goalPaint(); }, 0);   // lang itself changes in 340
 });
 addEventListener('keydown', e => {
-  if (setEl.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') settingsClose(); return; }
+  if (setEl.classList.contains('on')) {
+    e.stopImmediatePropagation(); const k = e.key.toLowerCase();
+    if (e.key === 'Tab') { e.preventDefault(); if (!e.repeat) settingsPeek(); return; }   // in here Tab switches the translation on and off
+    if (k === 'escape') settingsClose();
+    else if (k === 'q' || k === 'e') { e.preventDefault(); settingsTab(SET_TABS[(SET_TABS.indexOf(setTabNow) + (k === 'e' ? 1 : 2)) % 3]); }
+    else if (k === 'arrowup' || k === 'w') { e.preventDefault(); settingsFocus(setRow - 1); }
+    else if (k === 'arrowdown' || k === 's') { e.preventDefault(); settingsFocus(setRow + 1); }
+    else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); settingsNudge(-1); }
+    else if (k === 'arrowright' || k === 'd') { e.preventDefault(); settingsNudge(1); }
+    else if ((k === 'enter' || k === ' ') && !e.repeat) { e.preventDefault(); settingsNudge(0); }
+    return;
+  }
   if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
   if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
 }, true);
-addEventListener('keyup', e => { if (e.key === 'Tab') document.body.classList.remove('peek'); });
+addEventListener('keyup', e => { if (e.key === 'Tab' && !setEl.classList.contains('on')) document.body.classList.remove('peek'); });
 addEventListener('blur', () => document.body.classList.remove('peek'));
 // the first time: after meeting Tanaka-sensei, a sky-blue hint points at the gear (called by 329-goal-sign.js)
 function settingsHint() {
@@ -5547,8 +6559,8 @@ addEventListener('keyup', e => { if (tourI >= 0) e.stopImmediatePropagation(); }
 (function tourFirst() {
   let seen = false; try { seen = !!localStorage.getItem('tourDone'); } catch (e) {}
   if ((seen && !params.has('tour')) || document.body.classList.contains('shot')) return;
-  if (document.getElementById('loading') || passportEl.classList.contains('on')) return setTimeout(tourFirst, 300);
-  setTimeout(tourOpen, 400);
+  if (document.getElementById('loading') || passportEl.classList.contains('on') || document.body.classList.contains('title')) return setTimeout(tourFirst, 300);
+  setTimeout(() => passportEl.classList.contains('on') ? tourFirst() : tourOpen(), 400);   // the passport may open just after the title screen (3696)
 })();
 //@src 330-controls.js
 // ================================================================ controls
@@ -5734,7 +6746,7 @@ function notebookOpen() {
   if (typeof settingsClose === 'function') settingsClose();
   if (locked()) document.exitPointerLock();
   keys.clear(); notebookPaint(); nbkEl.classList.add('on');
-  nbkEl.querySelector('.pass').scrollTop = 0;
+  const sc = nbkEl.querySelector('.pass'); if (sc) sc.scrollTop = 0;   // (the panel may not have a .pass wrapper)
 }
 function notebookClose() { nbkEl.classList.remove('on'); }
 nbkEl.addEventListener('click', e => {
@@ -6992,6 +8004,286 @@ function playStepClip(ac, running, indoor) {
   src.connect(lp).connect(g).connect(ac.destination);
   src.start(t, Math.max(0, STEP_AT[i] - .01)); src.stop(t + len + .01);
 }
+//@src 3696-title-screen.js
+// ---------------------------------------------------------------- title screen: you ride the train toward みなと
+// The game opens with you sitting on the long seat of the last car (car 5, which stops by the みなと 駅名標 at x 28), looking across the aisle at the opposite seat and
+// window while the train runs along the viaduct (it loops over the same stretch, with a short dark blink like passing
+// under a bridge). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
+// the seat back, the controls on the panel under the seat. Sunlight patches on the floor flicker as poles go by, dust
+// floats in the air. はじめる / START fades the words out and the train brakes slowly into 1番線. When it stops
+// (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
+//   Skipped with ?title=0, ?cam=..., ?bench, or ?ui=0. Hooks: 370-loop.js calls titleTick() and skips updateTrain();
+//   3275 (passport) and 3295 (tour) wait while body.title is on.
+const TITLE = {
+  on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
+  go: false, goT: 0,             // START pressed: the train is braking into the station
+  v: 16, x0: -1228, x1: -273, start: -800,   // cruise speed (m/s) and the loop: your car rides x -1305 (just out of the 岬トンネル, the whole car clear of the hill) to -350 (under the road bridge), 2586
+  turnS: 3.5,                    // how long the turn to the window takes, once the train has stopped
+  dark: 1.4, jumpTo: 70, vIn: 12, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~11 s)
+  vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
+  fogFar: 640, fogNear: 150,     // clearer air while the title is up (the sea and sky stay blue); eases back to normal as the train brakes
+  brake: 120,                    // braking distance (m), so the stop takes about 12 s
+  sel: 1, lang: '', hover: -1,
+  carI: 4,                       // the last car: when it stops, its door at x 29.2 opens right by the 駅名標 (x 28, 210)
+  seatX: 3.3, yaw: -.62, pitch: -.13, eye: 1.26,     // your seat (car-local x, north side), looking across and down the car
+  arriveYaw: -.35,               // where you end up looking when the train stops: through the window at the 駅名標
+  seg: [3.05, 6.55],             // the opposite seat (south side) the words are printed on
+  seat: null, meshes: [], dust: null, sun: [], mats: [],
+};
+if (TITLE.on) document.body.classList.add('title');
+
+// ---- the screen-space layer: vignette, light leaks, grain, the loop blink, a tiny corner tag
+const titleEl = (() => {
+  const st = document.createElement('style');
+  const grain = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")`;
+  st.textContent = `
+body.title > :not(canvas):not(#title):not(#set):not(#nbk):not(#toast):not(#loading):not(style):not(script){visibility:hidden}
+#title{position:fixed;inset:0;z-index:20;font-family:var(--font);color:#fff;user-select:none;-webkit-user-select:none;cursor:default}
+#title.hot{cursor:pointer}
+body:not(.title) #title{display:none}
+#title > div{position:absolute;inset:0;pointer-events:none}
+#title .tt-vig{background:radial-gradient(ellipse 75% 70% at 52% 48%,transparent 55%,rgba(18,14,34,.5) 100%);transition:opacity 2s}
+#title .tt-leak{mix-blend-mode:screen;background:
+  radial-gradient(ellipse 18% 55% at 0% 62%,rgba(255,90,140,.32),transparent 70%),
+  radial-gradient(ellipse 14% 40% at 100% 70%,rgba(80,220,255,.22),transparent 70%),
+  radial-gradient(ellipse 35% 20% at 70% 0%,rgba(255,236,190,.28),transparent 70%);animation:ttLeak 7s ease-in-out infinite alternate}
+@keyframes ttLeak{from{opacity:.65}to{opacity:1}}
+#title .tt-grain{background-image:${grain};opacity:.13;mix-blend-mode:overlay;animation:ttGrain .5s steps(4) infinite}
+@keyframes ttGrain{0%{background-position:0 0}25%{background-position:-40px 30px}50%{background-position:30px -50px}75%{background-position:-20px -10px}}
+#title .tt-fade{background:#0C1220;opacity:0}
+#title .tt-tag{inset:auto 20px 16px auto;font-size:12px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.6);text-shadow:0 1px 6px rgba(0,0,0,.4);transition:opacity 1s}
+#title.going .tt-tag{opacity:0}
+#title.going .tt-vig{opacity:.5}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'title';
+  el.innerHTML = '<div class="tt-vig"></div><div class="tt-leak"></div><div class="tt-grain"></div><div class="tt-fade"></div><div class="tt-tag">みなと町 · DAY 1</div>';
+  document.body.appendChild(el);
+  return el;
+})();
+const titleFade = titleEl.querySelector('.tt-fade');
+
+// ---- the words, painted on canvases that go on the wall, the seat back and the panel under the seat
+function titleText(g, t, x, y, size, color, weight = 900, align = 'left', chroma = 0, spacing = 0) {
+  g.font = `${weight} ${size}px "Zen Maru Gothic"`; g.textAlign = align; g.textBaseline = 'alphabetic';
+  if ('letterSpacing' in g) g.letterSpacing = spacing + 'px';
+  if (chroma) {     // a printed-slightly-off look: red and cyan ghosts either side
+    g.globalAlpha = .55; g.fillStyle = '#FF3E78'; g.fillText(t, x - chroma, y);
+    g.fillStyle = '#2EC9FF'; g.fillText(t, x + chroma, y); g.globalAlpha = 1;
+  }
+  g.fillStyle = color; g.fillText(t, x, y);
+  const w = g.measureText(t).width; if ('letterSpacing' in g) g.letterSpacing = '0px';
+  return w;
+}
+const TT = {
+  // the window: 3.4 x 1.0 m
+  title: { w: 2048, h: 600, draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    // the line badge, like a sticker on the glass
+    // the line badge, like a sticker on the glass, beside the English name (the top of the window is behind the rack)
+    const bx = 860, by = 444;
+    g.fillStyle = 'rgba(29,43,74,.88)'; g.beginPath(); g.roundRect(bx, by, 560, 64, 32); g.fill();
+    g.fillStyle = '#7DB83A'; g.beginPath(); g.arc(bx + 34, by + 32, 24, 0, 7); g.fill();
+    titleText(g, 'M', bx + 34, by + 46, 34, '#fff', 900, 'center');
+    let x = bx + 76; x += titleText(g, 'みなと線', x, by + 46, 34, '#C5D0E6', 700) + 20;
+    x += titleText(g, '普通', x, by + 46, 34, '#4FD86A', 900) + 20; titleText(g, 'みなと ゆき', x, by + 46, 34, '#FFC93C', 900);
+    titleText(g, '迷子の旅人', 60, 380, 270, '#1D2B4A', 900, 'left', 9, 6);
+    titleText(g, '[ Lost Traveler ]', 74, 500, 84, '#1D2B4A', 700, 'left', 4);
+    titleText(g, 'DAY 1 · v0.1', 1500, 574, 36, '#1D2B4A', 900, 'left', 2, 2);
+    // little paper scraps stuck on the glass
+    g.fillStyle = '#1D2B4A'; g.save(); g.translate(1930, 120); g.rotate(.5); g.fillRect(-14, -40, 28, 80); g.restore();
+    g.save(); g.translate(1450, 560); g.rotate(-.3); g.fillRect(-10, -18, 20, 36); g.restore();
+  } },
+  // the seat back: 3.4 x .46 m. Item hit boxes are in canvas x.
+  menu: { w: 2048, h: 280, items: [[420, 1000], [1120, 1760]], draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const en = lang === 'en', L = [['設定', en ? 'OPTIONS' : '选项'], ['はじめる', en ? 'START' : '开始']];
+    L.forEach(([jp, sub], i) => {
+      const [a] = this.items[i], on = TITLE.sel === i, col = on ? '#FFC93C' : '#FFFFFF';
+      if (on) { g.fillStyle = col; g.beginPath(); g.moveTo(a - 70, 112); g.lineTo(a - 26, 140); g.lineTo(a - 70, 168); g.fill(); }
+      titleText(g, jp, a, 190, 170, col, 900, 'left', 6, 4);
+      titleText(g, sub, a + 6, 254, 46, on ? '#FFC93C' : 'rgba(255,255,255,.8)', 900, 'left', 0, 10);
+    });
+  } },
+  // the panel under the seat: 3.4 x .33 m
+  // the panel under the seat: 3.4 x .33 m. A notice plate screwed onto the steel, dressed like the game's signs:
+  // navy plate, green line stripe on top, corner bolts, white keycaps, a Japanese word with small EN / 中文 under it.
+  keys: { w: 2048, h: 200, draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const en = lang === 'en', x0 = 70, x1 = w - 70, y0 = 26, y1 = h - 22;
+    g.fillStyle = 'rgba(10,16,30,.35)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 6, x1 - x0, y1 - y0, 18); g.fill();     // a soft shadow on the steel
+    g.fillStyle = '#1D2B4A'; g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, 18); g.fill();
+    g.save(); g.clip(); g.fillStyle = '#7DB83A'; g.fillRect(x0, y0, x1 - x0, 12); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.beginPath(); g.roundRect(x0 + 10, y0 + 20, x1 - x0 - 20, y1 - y0 - 30, 10); g.stroke();
+    for (const [bx, by] of [[x0 + 24, y0 + 34], [x1 - 24, y0 + 34], [x0 + 24, y1 - 16], [x1 - 24, y1 - 16]]) {
+      g.fillStyle = '#8E98A8'; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill(); g.fillStyle = '#C5D0E6'; g.beginPath(); g.arc(bx - 1.5, by - 1.5, 3, 0, 7); g.fill();
+    }
+    const key = (t, x, y) => {          // a white keycap; returns its width
+      g.font = '900 38px "Zen Maru Gothic"'; const kw = Math.max(62, g.measureText(t).width + 34);
+      g.fillStyle = '#B9C3D6'; g.beginPath(); g.roundRect(x, y + 5, kw, 62, 12); g.fill();
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(x, y, kw, 60, 12); g.fill();
+      g.fillStyle = '#1D2B4A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + kw / 2, y + 32);
+      return kw;
+    };
+    const items = [
+      [['N'], 'てちょう', en ? 'NOTEBOOK' : '手帐'],
+      [['Enter'], 'けってい', en ? 'CONFIRM' : '确认'],
+      [['Esc'], 'せってい', en ? 'OPTIONS' : '设置'],
+      [['Click'], 'ことばをおす', en ? 'OR CLICK A WORD' : '或点击文字'],
+    ];
+    const cw = (x1 - x0 - 80) / items.length, ky = 80;
+    items.forEach(([ks, jp, sub], i) => {
+      let x = x0 + 60 + i * cw;
+      for (const k of ks) x += key(k, x, ky - 22) + 12;
+      x += 10;
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.font = '900 44px "Zen Maru Gothic"'; g.fillStyle = '#FFFFFF'; g.fillText(jp, x, ky + 16);
+      g.font = '700 26px "Zen Maru Gothic"'; g.fillStyle = '#C5D0E6'; if ('letterSpacing' in g) g.letterSpacing = '3px';
+      g.fillText(sub, x, ky + 56); if ('letterSpacing' in g) g.letterSpacing = '0px';
+      if (i) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0 + 40 + i * cw, y0 + 40, 2, y1 - y0 - 66); }
+    });
+  } },
+};
+for (const k in TT) {
+  const T = TT[k], cv = document.createElement('canvas'); cv.width = T.w; cv.height = T.h;
+  T.g = cv.getContext('2d'); T.tex = new THREE.CanvasTexture(cv); T.tex.colorSpace = THREE.SRGBColorSpace; T.tex.anisotropy = 8;
+}
+function titlePaint() {
+  TITLE.lang = lang;
+  for (const k in TT) { TT[k].draw(TT[k].g, TT[k].w, TT[k].h); TT[k].tex.needsUpdate = true; }
+}
+// put the words, the floor light and the dust into your car (car-local: x along, z across, y as in the world)
+function titleBuild() {
+  const car = train.children[TITLE.carI], F = STA.PL, [a, b] = TITLE.seg, cx = (a + b) / 2, hw = 1.45;
+  const word = (T, w, h, x, y, z, rx = 0) => {
+    const m = new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.x = rx; p.renderOrder = 5;
+    car.add(p); TITLE.meshes.push(p); TITLE.mats.push(m); return p;
+  };
+  word(TT.title, 3.4, 1.0, cx + .25, F + 1.5, -(hw - .07));
+  TITLE.menuMesh = word(TT.menu, 3.4, .46, cx, F + .74, -(hw - .155), -.12);
+  word(TT.keys, 3.4, .33, cx, F + .165, -(hw - .61));   // just in front of the heater panel (222)
+  // sunlight through the south windows, lying on the floor and the seats; it flickers as poles pass outside
+  const sunM = new THREE.MeshBasicMaterial({ color: '#FFE2A0', transparent: true, opacity: .0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  for (const [wa, wb] of TRAIN_WINS) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry((wb - wa) * .9, .7), sunM.clone());
+    p.rotation.x = -Math.PI / 2; p.rotation.z = .25; p.position.set((wa + wb) / 2 + .6, F + .012, .2); p.renderOrder = 4;
+    car.add(p); TITLE.meshes.push(p); TITLE.sun.push(p);
+  }
+  // dust floating in the light
+  const n = 160, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) pos.set([-9 + rand() * 18, F + .2 + rand() * 2.2, -1.3 + rand() * 2.6], i * 3);
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const dot = document.createElement('canvas'); dot.width = dot.height = 32;
+  { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,248,225,1)'); r.addColorStop(1, 'rgba(255,248,225,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  const dm = new THREE.PointsMaterial({ size: .035, map: new THREE.CanvasTexture(dot), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  TITLE.dust = new THREE.Points(dg, dm); TITLE.dust.renderOrder = 6; car.add(TITLE.dust); TITLE.meshes.push(TITLE.dust); TITLE.mats.push(dm);
+  // your seat: the nearest train seat slot to TITLE.seatX on the north side of car 0
+  const cc = TRAIN.stop - TITLE.carI * 20, want = cc + TITLE.seatX;   // car centers sit 20 m apart (220)
+  TITLE.fog = [scene.fog.near, scene.fog.far];
+  TITLE.far = camera.far; camera.far = 4600; camera.updateProjectionMatrix();   // far enough for 富士山 and the ranges (2586)
+  TITLE.seat = seats.filter(s => s.y === STA.PL && s.z > VIA.z && Math.abs(s.x - cc) < 10).sort((p, q) => Math.abs(p.x - want) - Math.abs(q.x - want))[0];
+  titlePaint();
+}
+function titleSelect(i) { if (TITLE.sel === i) return; TITLE.sel = i; titlePaint(); }
+function titleAct(i) {
+  if (TITLE.go) return;
+  if (i === 0) return settingsOpen();
+  TITLE.go = true; titleEl.classList.add('going');
+  titleEl.classList.remove('hot');
+  const en = lang === 'en';
+  setTimeout(() => toast(`まもなく、みなとです · ${en ? 'mamonaku, minato desu · Arriving at Minato soon' : '即将到达みなと站'}`, 4200), 1200);
+}
+// the mouse: which word on the seat back is under the pointer
+const _ttRay = new THREE.Raycaster(), _ttP = new THREE.Vector2();
+function titleHit(e) {
+  if (!TITLE.menuMesh || TITLE.go) return -1;
+  _ttP.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); _ttRay.setFromCamera(_ttP, camera);
+  const h = _ttRay.intersectObject(TITLE.menuMesh)[0]; if (!h) return -1;
+  const x = h.uv.x * TT.menu.w; return TT.menu.items.findIndex(([a, b]) => x > a - 80 && x < b);
+}
+titleEl.addEventListener('pointermove', e => { const i = titleHit(e); titleEl.classList.toggle('hot', i >= 0); if (i >= 0) titleSelect(i); });
+titleEl.addEventListener('click', e => { const i = titleHit(e); if (i >= 0) titleAct(i); });
+addEventListener('keydown', e => {
+  if (!TITLE.on || setEl.classList.contains('on') || nbkEl.classList.contains('on')) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (TITLE.go || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'arrowleft') titleSelect(0);
+  else if (k === 'd' || k === 'arrowright') titleSelect(1);
+  else if (k === 'enter' || k === ' ' || k === 'f') titleAct(TITLE.sel);
+  else if (k === 'escape') settingsOpen();
+  else if (k === 'n') notebookOpen();   // 3405
+}, true);
+
+// every frame while the title is up (called from 370 instead of updateTrain): run the train and ride along in it
+function titleTick(dt, t) {
+  const T = TRAIN;
+  if (!TITLE.seat) titleBuild();
+  if (TITLE.lang !== lang) titlePaint();
+  if (T.state !== 'title') { T.state = 'title'; T.x = TITLE.start; T.v = TITLE.v; T.doors = 0; T.said = 'soon'; }
+  let fade = 0;
+  if (!TITLE.go) {
+    T.x += T.v * dt;
+    if (T.x > TITLE.x1) T.x -= TITLE.x1 - TITLE.x0;
+    fade = Math.max(0, 1 - (TITLE.x1 - T.x) / 8, 1 - (T.x - TITLE.x0) / 18);   // dark under the road bridge, then out of the tunnel
+  } else {
+    TITLE.goT += dt;
+    // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
+    if (!TITLE.arrived && TITLE.goT >= TITLE.dark) { TITLE.arrived = true; T.x = T.stop - TITLE.jumpTo; T.v = TITLE.vIn; }
+    if (!TITLE.arrived) T.x += T.v * dt;
+    else { const left = T.stop - T.x; T.v = TITLE.vIn * Math.sqrt(Math.max(left, 0) / TITLE.jumpTo) + .15; T.x = Math.min(T.stop, T.x + T.v * dt); }
+    fade = TITLE.goT < TITLE.dark ? Math.max(0, (TITLE.goT - TITLE.dark + .6) / .6) : Math.max(0, 1 - (TITLE.goT - TITLE.dark - .25) / .8);
+  }
+  titleFade.style.opacity = fade.toFixed(3);
+  { const k = TITLE.arrived ? 1 : 0, [n0, f0] = TITLE.fog;   // town haze from the moment you come out
+    scene.fog.near = TITLE.fogNear + (n0 - TITLE.fogNear) * k; scene.fog.far = TITLE.fogFar + (f0 - TITLE.fogFar) * k; }
+  train.position.x = T.x;
+  for (const l of T.leaves) l.g.position.x = l.home;
+  // the words fade out once you've pressed START
+  const wa = TITLE.go ? Math.max(0, 1 - TITLE.goT / 1.4) : 1;
+  for (const m of TITLE.mats) m.opacity = m.isPointsMaterial ? .8 : wa;
+  // sun patches: bright, broken up by poles and wires passing outside (slower as the train slows)
+  const sway = Math.min(1, T.v / TITLE.v), inStation = T.x > STA.px0 + 10;
+  TITLE.sun.forEach((p, i) => {
+    const pass = Math.sin(T.x * .9 + i * 1.7) * Math.sin(T.x * .37 + i), cut = pass > .55 ? .25 : 1;
+    p.material.opacity = (inStation ? .02 : .07) * cut;
+  });
+  // the dust drifts up and sideways, wrapping around inside the car
+  const dp = TITLE.dust.geometry.attributes.position;
+  for (let i = 0; i < dp.count; i++) {
+    let y = dp.getY(i) + dt * (.03 + (i % 7) * .006), x = dp.getX(i) + Math.sin(t * .4 + i) * dt * .05;
+    if (y > STA.PL + 2.4) y = STA.PL + .2;
+    dp.setXY(i, x, y);
+  }
+  dp.needsUpdate = true;
+  // sitting: a little rocking that fades out as the train slows
+  const s = TITLE.seat;
+  // out west the line runs low on an embankment (2586). On the ramp the whole train tilts to the slope under your seat,
+  // pivoted so your seat stays exactly on the track (a level car on a slope would have the rails come up through its floor)
+  const camX = T.x + (s.x - T.stop), dy = CTRY.lowY(camX), th = CTRY.slope(camX), lx = s.x - T.stop, F = STA.PL;
+  train.rotation.z = th;
+  train.position.x = camX - lx * Math.cos(th) + F * Math.sin(th);
+  train.position.y = F + dy - lx * Math.sin(th) - F * Math.cos(th);
+  player.pos.set(camX, 0, s.z); player.fy = STA.PL + dy; frame.fy = player.fy;
+  // after START, you slowly turn to look out of the window opposite (where the みなと sign will stop)
+  if (TITLE.arrived && T.x >= T.stop && TITLE.stopT === undefined) TITLE.stopT = TITLE.goT;
+  const look = TITLE.stopT !== undefined ? THREE.MathUtils.smootherstep(TITLE.goT - TITLE.stopT, .4, .4 + TITLE.turnS) : 0;   // still until stopped, then a slow turn to the window
+  player.yaw = TITLE.yaw + (TITLE.arriveYaw - TITLE.yaw) * look + Math.sin(t * .7) * .008 * sway;
+  player.pitch = TITLE.pitch * (1 - look) + .02 * look + Math.sin(t * 1.9) * .003 * sway;
+  eyeY = TITLE.eye + (Math.sin(t * 8.3) * .004 + Math.sin(t * 3.1) * .005) * sway;
+  if (TITLE.stopT !== undefined && TITLE.goT - TITLE.stopT > TITLE.turnS + .5) titleEnd();   // turned: the doors open and you have control
+}
+// the train has stopped at 1番線: hand it back to the station loop (doors open), leave you sitting with control
+function titleEnd() {
+  const T = TRAIN, s = TITLE.seat;
+  T.x = T.stop; T.v = 0; T.state = 'dwell'; T.t = 0; T.said = '';
+  TITLE.on = false; titleFade.style.opacity = 0; train.position.y = 0; train.rotation.z = 0; [scene.fog.near, scene.fog.far] = TITLE.fog;
+  camera.far = TITLE.far; camera.updateProjectionMatrix();
+  for (const m of TITLE.meshes) m.parent.remove(m);
+  player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
+  seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
+  document.body.classList.remove('title');
+}
 //@src 370-loop.js
 // ================================================================ loop
 const clock = new THREE.Clock();
@@ -7056,6 +8348,7 @@ function frame() {
   }
   // classroom sliding doors
   for (const d of slideDoors) { d.open += (d.target - d.open) * Math.min(1, dt * 5); d.g.position.z = d.home + d.dir * d.open * d.slide; }
+  if (TITLE.on) titleTick(dt, t);                // title screen: ride the train in (3696)
   const area = areaAt(player.pos.x, player.pos.z);
   if (area !== frame.inside) { frame.inside = area; const bg = document.querySelector('.badge'); if (bg) bg.innerHTML = AREA_BADGE[area]; }
   // floor height under you: road, sidewalk, or the school's raised floor (eased, so the step up is smooth)
@@ -7072,7 +8365,8 @@ function frame() {
   sky.material.uniforms.time.value = t;
   updateLife(dt);
   updatePeople3d(dt);
-  if (train) updateTrain(dt);
+  updateSea(t);                                  // waves, glints, bobbing boats (258)
+  if (train && !TITLE.on) updateTrain(dt);
   const on = Math.sin(t * 6) > 0;
   for (const m of blinkers) m.emissiveIntensity = (on ? 1 : .15) * (TIMES[current].night ? 2.2 : 1.2);
   if ((lightTimer -= dt) <= 0) {                // move the night lights to the nearest lamps
