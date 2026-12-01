@@ -57,7 +57,7 @@ function buildSakurasou() {
     if (w.f === 0 && (!S.door || z < S.door.z)) S.door = { z, y: w.y };
   }
   // room numbers in order, from the gate end: 101–104 downstairs, 201–204 upstairs. Each plate covers the door
-  // texture's own (random) number. 101 is 佐藤さん's, the manager's, with her name on it.
+  // texture's own (random) number. 101 is 佐藤さん's, the manager's, with his name on it.
   const doors = B.f.wins.filter(w => w.door).map(w => ({ z: -24 - w.u, f: w.f, y: w.y }));
   for (const f of [0, 1]) doors.filter(d => d.f === f).sort((a, b) => a.z - b.z).forEach((d, i) => {
     const no = (f + 1) * 100 + i + 1; if (no === 201) return;   // 201 is a real door with its own plate (2593)
@@ -66,7 +66,7 @@ function buildSakurasou() {
   });
   // mailboxes against the far wall of the yard, pots by the gate
   for (let i = 0; i < 4; i++) box(.3, .28, .3, metal('#A9B0B8'), S.wall + .5 + i * .32, 1.0, S.z1 + .2, scene, false);
-  plantPot(-6.4, .15, S.gate1 + .45, 1.1); plantPot(S.wall + .35, .15, S.door.z - .9, .9);   // by 101 (not by the stair foot)
+  plantPot(-6.4, .15, S.gate1 + .45, 1.1); plantPot(S.wall + .35, .15, S.door.z - 1.2, .9);   // by 101 (not by the stair foot), clear of its open door (36891)
   lampPositions.push(new THREE.Vector3(-6.3, 2.2, S.gate0));
 }
 // floor height at (x, z) for feet at `cur`: undefined = not here (use the ground), null = no floor (a wall of air)

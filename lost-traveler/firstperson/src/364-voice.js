@@ -2,7 +2,7 @@
 // Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
-const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Jason' };   // Inworld voice IDs per speaker
+const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', sato: 'Rupert', narr: 'Jason' };   // Inworld voice IDs per speaker
 // the narrator's voice is picked in 設定 (328-settings.js): Jason (the original) or Hina (a Japanese voice)
 const NARR_VOICES = { jason: 'Jason', hina: 'Hina' };
 const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : VOICES[who];
@@ -27,7 +27,7 @@ try {
   document.head.appendChild(s);
 }
 // without an Inworld key: the computer's Japanese voices, a man's for Tanaka and a woman's for the barista when there's one
-const BUILTIN_VOICE = { tanaka: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .9 }, barista: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.15 }, ekiin: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.02 } };
+const BUILTIN_VOICE = { tanaka: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .9 }, barista: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.15 }, ekiin: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.02 }, sato: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .8 } };
 let jaVoices = [];
 function pickJaVoice() { jaVoices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); jaVoice = jaVoices[0] || null; }
 if ('speechSynthesis' in window) { pickJaVoice(); speechSynthesis.onvoiceschanged = pickJaVoice; }

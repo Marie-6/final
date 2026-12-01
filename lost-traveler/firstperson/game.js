@@ -4953,7 +4953,7 @@ function buildSakurasou() {
     if (w.f === 0 && (!S.door || z < S.door.z)) S.door = { z, y: w.y };
   }
   // room numbers in order, from the gate end: 101–104 downstairs, 201–204 upstairs. Each plate covers the door
-  // texture's own (random) number. 101 is 佐藤さん's, the manager's, with her name on it.
+  // texture's own (random) number. 101 is 佐藤さん's, the manager's, with his name on it.
   const doors = B.f.wins.filter(w => w.door).map(w => ({ z: -24 - w.u, f: w.f, y: w.y }));
   for (const f of [0, 1]) doors.filter(d => d.f === f).sort((a, b) => a.z - b.z).forEach((d, i) => {
     const no = (f + 1) * 100 + i + 1; if (no === 201) return;   // 201 is a real door with its own plate (2593)
@@ -4962,7 +4962,7 @@ function buildSakurasou() {
   });
   // mailboxes against the far wall of the yard, pots by the gate
   for (let i = 0; i < 4; i++) box(.3, .28, .3, metal('#A9B0B8'), S.wall + .5 + i * .32, 1.0, S.z1 + .2, scene, false);
-  plantPot(-6.4, .15, S.gate1 + .45, 1.1); plantPot(S.wall + .35, .15, S.door.z - .9, .9);   // by 101 (not by the stair foot)
+  plantPot(-6.4, .15, S.gate1 + .45, 1.1); plantPot(S.wall + .35, .15, S.door.z - 1.2, .9);   // by 101 (not by the stair foot), clear of its open door (36891)
   lampPositions.push(new THREE.Vector3(-6.3, 2.2, S.gate0));
 }
 // floor height at (x, z) for feet at `cur`: undefined = not here (use the ground), null = no floor (a wall of air)
@@ -6167,6 +6167,130 @@ function myRoomOutside(C) {
   const gp = mesh(new THREE.PlaneGeometry(28, 160), gm, -32, .02, -32, O, false); gp.rotation.x = -Math.PI / 2; R.outside.layers.push({ m: gm, tex: ground });
   O.traverse(o => { if (o.isMesh) dynamic.add(o); });
 }
+//@src 2598-build-sato-room.js
+// ---------------------------------------------------------------- room 101: 佐藤さん's entrance (玄関), behind the manager's door
+// The さくら荘 ground floor under room 201 is one solid block (2593 part()). This cuts a small room out of it behind the
+// drawn 101 door: a real steel door that swings out (Japanese apartment doors open outward), a tiled 玄関, the raised
+// wooden floor (上がり框) with slippers, a shoe cabinet, a clock and a のれん at the back. 佐藤さん (36891-sato-3d.js)
+// waits inside; knock (3689) and he comes to the door. You never walk in: the doorway always blocks.
+const SATO_ROOM = { door: null, open: 0, target: 0, x: -10, dz: -33.75, fl: .33, stand: null, away: null };
+function buildSatoRoom() {
+  const S = SKS, FY = S.FY, R = SATO_ROOM, dz = R.dz = S.door ? S.door.z : -33.75;
+  // the drawn 101 door (a card on the facade) and its name plate
+  let drawn = null, plate = null;
+  for (const o of scene.children) {
+    if (!o.isMesh || Math.abs(o.position.z - dz) > .2 || o.position.y > FY || Math.abs(o.position.x - S.wall) > .05) continue;
+    if (o.geometry === cardGeo && o.scale.y > 1.5 && o.scale.y < 6) drawn = o;
+    else if (o.geometry.type === 'PlaneGeometry' && Math.abs((o.geometry.parameters.width || 0) - .62) < .01) plate = o;
+  }
+  // the solid ground-floor block under room 201
+  const old = scene.children.find(o => o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry'
+    && Math.abs(o.position.y - FY / 2) < .01 && Math.abs(o.position.z - (ROOM201.zN + ROOM201.zS) / 2) < .01);
+  if (!drawn || !old) return;
+  const P = old.geometry.parameters, mats = old.material;
+  const xF = old.position.x + P.width / 2, xB = old.position.x - P.width / 2, zN = old.position.z + P.depth / 2, zS = old.position.z - P.depth / 2;
+  const w = drawn.scale.x, dh = drawn.scale.y, y0 = drawn.position.y - dh / 2, doorMatFace = drawn.material;
+  scene.remove(old); scene.remove(drawn); if (plate) scene.remove(plate);
+
+  const iF = xF - .12, xK = xF - 1.05, xR = xF - 3.2, ch = 2.45;            // inner face, 上がり框 edge, back wall, ceiling
+  const rz0 = dz + 1.3, rz1 = Math.max(zS + .15, dz - 1.3), ed0 = dz + w / 2, ed1 = dz - w / 2, fl = R.fl = .15 + .18;
+  const wallC = '#F4ECE6', paper = std('#EFE6D6', { roughness: .95 }), ceil = std('#F6F2EA', { roughness: .9 });
+  const plaster = (a, b) => wallMat('plaster', wallC, a, b);
+  const blk = (x0, x1, y0_, y1, z0, z1, mat, cast = true, parent = scene) => mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0_), Math.abs(z1 - z0)), mat, (x0 + x1) / 2, (y0_ + y1) / 2, (z0 + z1) / 2, parent, cast);
+  const withFaces = f => { const m = mats.slice(); for (const k in f) m[k] = f[k]; return m; };   // px nx py ny pz nz
+
+  // ---------- the block again, around the room
+  // the outside wall is ONE plaster plane with a hole for the door, so its texture runs on without seams;
+  // the blocks behind it don't draw their street side (nothing): only the plane shows there
+  const none = new THREE.MeshBasicMaterial({ visible: false });
+  blk(xB, xF, 0, FY, rz0, zN, withFaces({ 0: none, 5: paper }));                              // north of the room
+  blk(xB, xF, 0, FY, zS, rz1, withFaces({ 0: none, 4: paper }));                              // south of it
+  blk(xB, xR, 0, FY, rz1, rz0, withFaces({ 0: paper }));                                     // behind the back wall
+  blk(xR, iF, ch, FY, rz1, rz0, withFaces({ 3: ceil }));                                     // above the ceiling
+  const front = (z0, z1, a, b) => blk(iF, xF, a, b, z0, z1, [none, paper, paper, paper, paper, paper]);
+  front(ed0, rz0, 0, FY); front(rz1, ed1, 0, FY); front(ed1, ed0, y0 + dh, FY);
+  const sh = new THREE.Shape([[0, 0], [zN - zS, 0], [zN - zS, FY], [0, FY]].map(([u, v]) => new THREE.Vector2(u, v)));
+  sh.holes.push(new THREE.Path([[zN - ed0, y0], [zN - ed1, y0], [zN - ed1, y0 + dh], [zN - ed0, y0 + dh]].map(([u, v]) => new THREE.Vector2(u, v))));
+  const facade = mesh(new THREE.ShapeGeometry(sh), wallMat('plaster', wallC, 1, 1), xF + .001, 0, zN); facade.rotation.y = Math.PI / 2;   // uv in metres; 2 m per tile
+  facade.userData.noCollide = true;
+  const frameM = std('#3A3A36', { roughness: .4, metalness: .5 });
+  for (const z of [ed0, ed1]) blk(iF - .02, xF + .02, y0, y0 + dh, z - .03, z + .03, frameM, false);          // steel door frame
+  blk(iF - .02, xF + .02, y0 + dh, y0 + dh + .05, ed1 - .03, ed0 + .03, frameM, false);
+  // the doorway never lets you in (an invisible wall; the door itself doesn't collide)
+  dynAll(blk(iF, xF + .02, .2, 2, ed1, ed0, new THREE.MeshBasicMaterial({ visible: false }), false));
+
+  // ---------- floors: a stone-tiled 玄関, then the raised wooden floor with a darker 框 edge
+  const tileTex = canvasTex(256, 256, (g, W, H) => {
+    g.fillStyle = '#8E8A83'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,36,32'},${Math.random() * .08})`; g.fillRect(Math.random() * W, Math.random() * H, 3, 3); }
+    g.strokeStyle = '#6E6A64'; g.lineWidth = 4; g.strokeRect(0, 0, W, H); g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  });
+  blk(xK, iF, 0, .13, rz1, rz0, [paper, paper, std('#ffffff', { map: tileTex, roughness: .7 }), paper, paper, paper], false);
+  blk(iF, xF + .03, 0, .16, ed1, ed0, std('#9EA2A6', { roughness: .3, metalness: .6 }), false);               // steel sill
+  const woodTex = canvasTex(256, 256, (g, W, H) => {
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#A97B52' : '#A3744B'; g.fillRect(0, i * H / 8, W, H / 8); g.fillStyle = 'rgba(60,35,20,.35)'; g.fillRect(0, i * H / 8, W, 1.5); }
+    for (let i = 0; i < 160; i++) { g.strokeStyle = `rgba(80,45,25,${Math.random() * .12})`; g.beginPath(); const y = Math.random() * H; g.moveTo(0, y); g.bezierCurveTo(W / 3, y + 3, W * 2 / 3, y - 3, W, y); g.stroke(); }
+  });
+  blk(xR, xK, 0, fl, rz1, rz0, [std('#7A5236'), paper, std('#ffffff', { map: woodTex, roughness: .55 }), paper, paper, paper], false);
+  blk(xK - .07, xK + .01, .12, fl + .01, rz1, rz0, std('#5E3D27', { roughness: .4 }), false);                   // the 上がり框
+  // skirting along the walls
+  const skirt = std('#7A5236', { roughness: .5 });
+  blk(xR, xK, fl, fl + .07, rz0 - .015, rz0, skirt, false); blk(xR, xK, fl, fl + .07, rz1, rz1 + .015, skirt, false); blk(xR, xR + .015, fl, fl + .07, rz1, rz0, skirt, false);
+
+  // ---------- the 玄関: a shoe cabinet (下駄箱) on the left, his sandals, slippers waiting for guests
+  const oak = std('#B98E62', { roughness: .55 }), dark = std('#3A2A20', { roughness: .5 });
+  blk(xK + .04, iF - .02, .13, 1.05, rz0 - .4, rz0, oak);
+  blk(xK + .04, iF - .02, 1.05, 1.08, rz0 - .42, rz0, std('#8F6845', { roughness: .45 }), false);
+  blk(xK + .3, xK + .32, .3, .9, rz0 - .41, rz0 - .4, dark, false);   // the gap between its two doors
+  mesh(new THREE.CylinderGeometry(.05, .04, .18, 14), std('#E8E1D3', { roughness: .2 }), xK + .45, 1.17, rz0 - .2, scene, false);   // a vase
+  for (const [dx, dy, c] of [[0, .3, '#F4A9BE'], [.04, .26, '#F7C6D3'], [-.04, .25, '#FFFFFF']]) mesh(new THREE.SphereGeometry(.035, 10, 8), std(c, { roughness: .8 }), xK + .45 + dx, 1.08 + dy, rz0 - .2 + dx, scene, false);
+  for (const s of [-1, 1]) {
+    blk(xK + .25, xK + .52, .13, .16, dz + .55 + s * .07 - .045, dz + .55 + s * .07 + .045, std('#4A5A6A', { roughness: .8 }), false);   // sandals
+    blk(xK - .38, xK - .1, fl, fl + .03, dz - .25 + s * .09 - .05, dz - .25 + s * .09 + .05, std('#C9B8A0', { roughness: .9 }), false);   // slippers
+    blk(xK - .2, xK - .1, fl + .03, fl + .055, dz - .25 + s * .09 - .05, dz - .25 + s * .09 + .05, std('#8E6F8E', { roughness: .9 }), false);
+  }
+  // a wall clock on the right wall
+  const clock = mesh(new THREE.CylinderGeometry(.15, .15, .04, 24), std('#FAF7F0', { roughness: .4 }), xK - .9, 1.95, rz1 + .02, scene, false); clock.rotation.x = Math.PI / 2;
+  mesh(new THREE.TorusGeometry(.15, .014, 8, 24), dark, xK - .9, 1.95, rz1 + .04, scene, false);
+  for (const [len, a] of [[.08, .6], [.12, 2.2]]) { const hnd = blk(-.005, .005, 0, len, -.003, .003, dark, false); hnd.geometry.translate(0, len / 2, 0); hnd.position.set(xK - .9, 1.95, rz1 + .045); hnd.rotation.z = a; }
+
+  // ---------- the back: a doorway with an indigo のれん (a pink さくら on it), off to one side so he doesn't hide it
+  const nz = dz + .6;
+  blk(xR, xR + .01, fl, fl + 1.95, nz - .5, nz + .5, std('#3A2C22', { roughness: .9 }), false);   // the dim room beyond
+  const norenTex = canvasTex(256, 256, (g, W, H) => {
+    g.fillStyle = '#2F4566'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .04})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 6); }
+    g.fillStyle = '#FFC3D5'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.translate(W / 2, H * .45);
+    for (let i = 0; i < 5; i++) { g.rotate(Math.PI * 2 / 5); g.beginPath(); g.ellipse(0, -32, 20, 32, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.fillStyle = '#FFC3D5'; g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#FFF6C8'; g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.fill();
+  });
+  const norenM = std('#ffffff', { map: norenTex, emissive: 0xffffff, emissiveMap: norenTex, emissiveIntensity: .35, roughness: .95, side: THREE.DoubleSide });
+  for (const s of [-1, 1]) {   // two panels, split in the middle, the halves of the flower meeting
+    const g = new THREE.PlaneGeometry(.49, .95); const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * .5 + (s < 0 ? .5 : 0));
+    const p = mesh(g, norenM, xR + .06, fl + 1.95 - .475, nz + s * .255, scene, false); p.rotation.y = Math.PI / 2;
+  }
+  blk(xR + .03, xR + .09, fl + 1.94, fl + 1.97, nz - .55, nz + .55, std('#6E4F3E'), false);   // the rod
+  // a round ceiling light
+  mesh(new THREE.CylinderGeometry(.2, .22, .06, 24), glowMat(null, null, .4, 1.6, { color: '#FFF3DC', emissive: 0xffe2b0 }), xK - .6, ch - .04, dz, scene, false);
+  const l = new THREE.PointLight(0xffd8a8, 3, 5, 1.3); l.position.set(xK - .6, ch - .3, dz); scene.add(l);
+
+  // ---------- the door: hinged on the south side, swings out toward the corridor (36891 opens it)
+  const gD = new THREE.Group(); gD.position.set(xF, y0, ed1); scene.add(gD);
+  const edge = std('#5B5E52', { roughness: .5, metalness: .3 }), inside = std('#7C7F6E', { roughness: .55, metalness: .2 });
+  mesh(new THREE.BoxGeometry(.05, dh - .01, w - .02), [doorMatFace, inside, edge, edge, edge, edge], -.03, dh / 2, w / 2, gD);
+  if (plate) { plate.position.set(.002, plate.position.y - y0, plate.position.z - ed1); gD.add(plate); }   // the 管理人 佐藤 plate rides on the door
+  const hm = std('#B8BCC2', { roughness: .2, metalness: .8 });
+  for (const s of [1, -1]) {   // lever handles on both sides, near the free edge
+    mesh(new THREE.CylinderGeometry(.028, .028, .02, 14), hm, -.03 + s * .035, 1.0, w - .1, gD, false).rotation.z = Math.PI / 2;
+    mesh(new THREE.BoxGeometry(.025, .025, .13), hm, -.03 + s * .055, 1.0, w - .15, gD, false);
+  }
+  gD.traverse(o => { if (o.isMesh) o.userData.noCollide = true; }); dynAll(gD);
+  R.door = gD; R.x = xF;
+  R.stand = [xK - .32, dz, Math.PI / 2];                       // just inside, at the 框, facing you
+  R.away = [xR + .45, nz, -Math.PI / 2];                        // at the のれん, turned toward the back
+}
 //@src 260-build-everything.js
 // ================================================================ build everything
 let train;
@@ -6249,6 +6373,7 @@ function buildStreet() {
   });
   isolated(buildSakurasou);   // 2591: さくら荘, set back with a yard, walkable stairs and corridor
   isolated(buildMyRoom);      // 2593: room 201, your room
+  isolated(buildSatoRoom);    // 2598: room 101, 佐藤さん's 玄関
   B = building(-1, -36, -52, { h: 15, wall: '#D9D4CC', style: 'panel', floors: 4, cols: 4, balcony: '#F4F2EE', ground: 'shop', shutter: false, posters: false }); wafuFront(B, '酒', hint.izakaya); sign({ text: '居酒屋 たぬき', w: 3.2, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, Math.PI / 2, hint.izakaya); blade(B, '居酒屋', ['#C0392B', '#FFFFFF'], hint.izakaya);
   building(-1, -52, -66, { h: 11, wall: '#C9BBA6', style: 'plaster', floors: 3, cols: 3, ground: 'house', ac: .7 });
 
@@ -8801,7 +8926,7 @@ onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z <
 // Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
-const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', narr: 'Jason' };   // Inworld voice IDs per speaker
+const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', sato: 'Rupert', narr: 'Jason' };   // Inworld voice IDs per speaker
 // the narrator's voice is picked in 設定 (328-settings.js): Jason (the original) or Hina (a Japanese voice)
 const NARR_VOICES = { jason: 'Jason', hina: 'Hina' };
 const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : VOICES[who];
@@ -8826,7 +8951,7 @@ try {
   document.head.appendChild(s);
 }
 // without an Inworld key: the computer's Japanese voices, a man's for Tanaka and a woman's for the barista when there's one
-const BUILTIN_VOICE = { tanaka: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .9 }, barista: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.15 }, ekiin: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.02 } };
+const BUILTIN_VOICE = { tanaka: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .9 }, barista: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.15 }, ekiin: { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.02 }, sato: { like: /otoya|hattori|ichiro|keita|male/i, pitch: .8 } };
 let jaVoices = [];
 function pickJaVoice() { jaVoices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); jaVoice = jaVoices[0] || null; }
 if ('speechSynthesis' in window) { pickJaVoice(); speechSynthesis.onvoiceschanged = pickJaVoice; }
@@ -9616,16 +9741,16 @@ for (const d of WRONG_DOORS) addAction(d.x, d.z, 1.6, () => 'nokku', () => start
 //@src 3689-talk-sato.js
 // ---------------------------------------------------------------- talk: 佐藤さん at さくら荘 (Day 1, scene 8)
 // Knock at 101, the manager's door by the さくら荘 gate (2591-build-sakurasou.js), once Tanaka has given you the card (goal step 5).
-// こんばんは, はじめまして again, then おやすみなさい. 佐藤さん asks you to buy breakfast at the konbini tomorrow.
+// He comes to the door in 3D (36891-sato-3d.js), voice Rupert (364). こんばんは, はじめまして again, then おやすみなさい. 佐藤さん asks you to buy breakfast at the konbini tomorrow.
 // Saying おやすみなさい ends the talk and opens the にっき (3407-diary-page.js): fill it in, then sleep ends Day 1.
 TALK_ROLE.sato = { en: 'guesthouse owner · さくら荘', zh: '民宿老板 · さくら荘' };
-document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="sato"]{--who:#C0466A;--hair:#5A4A42;--face-bg:#F4A9BE}' }));
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="sato"]{--who:#C0466A;--hair:#B1ABA4;--face-bg:#F4A9BE}' }));
 const SATO_DAY1 = {
   who: 'sato', name: '佐藤さん', again: 'again',
   lines: [
-    { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' },
-    { jp: 'はーい。', ro: 'Hāi.', en: 'Coming!', zh: '来了。', face: 'surprised' },
-    { id: 'greet', jp: 'あら、こんばんは。', ro: 'Ara, konbanwa.', en: 'Oh, good evening.', zh: '哎呀，晚上好。', face: 'smile',
+    { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },   // until the door opens (36891)
+    { jp: 'はーい。', ro: 'Hāi.', en: 'Yes?', zh: '来了。', face: 'surprised' },
+    { id: 'greet', jp: 'おや、こんばんは。', ro: 'Oya, konbanwa.', en: 'Oh, good evening.', zh: '哎呀，晚上好。', face: 'smile',
       choices: [
         { jp: 'こんばんは。', ro: 'Konbanwa.', en: 'Good evening.', zh: '晚上好。', next: 'who',
           reward: { place: 'さくら荘', jp: 'こんばんは', ro: 'Konbanwa', en: 'Good evening', zh: '晚上好' } },
@@ -9642,7 +9767,7 @@ const SATO_DAY1 = {
     { id: 'cafe', jp: 'ふふ、ここは カフェじゃ ありませんよ。', ro: 'Fufu, koko wa kafe ja arimasen yo.', en: "Heh, this isn't a café!", zh: '呵呵，这里可不是咖啡店哦。', face: 'smile', next: 'who' },
     { id: 'ok', jp: '{田中|たなか}さんから {聞|き}いています。さくら{荘|そう}へ ようこそ！', ro: 'Tanaka-san kara kiite imasu. Sakura-sō e yōkoso!', en: 'Tanaka told me about you. Welcome to Sakura-sō!', zh: '田中跟我说过了。欢迎来到さくら荘！', face: 'smile' },
     { jp: '{佐藤|さとう}です。よろしく おねがいします。', ro: 'Satō desu. Yoroshiku onegaishimasu.', en: "I'm Satō. Nice to meet you.", zh: '我是佐藤。请多关照。', introduce: true, act: 'bow' },
-    { jp: 'お{部屋|へや}は 2{階|かい}です。', ro: 'O-heya wa ni-kai desu.', en: 'Your room is on the second floor.', zh: '你的房间在二楼。', act: 'point' },
+    { jp: 'お{部屋|へや}は 2{階|かい}の {201|にまるいち}です。', ro: 'O-heya wa ni-kai no ni-maru-ichi desu.', en: 'Your room is 201, on the second floor.', zh: '你的房间是二楼的201号。', act: 'point' },
     { jp: 'あしたの {朝|あさ}、コンビニで {朝|あさ}ごはんを {買|か}ってきてくださいね。', ro: 'Ashita no asa, konbini de asagohan o katte kite kudasai ne.', en: 'Tomorrow morning, please go buy breakfast at the konbini.', zh: '明天早上，请去便利店买早饭哦。' },
     { id: 'night', jp: 'じゃあ、ゆっくり {休|やす}んでください。', ro: 'Jā, yukkuri yasunde kudasai.', en: 'Well then, get some good rest.', zh: '那么，好好休息吧。', face: 'smile',
       choices: [
@@ -9652,12 +9777,57 @@ const SATO_DAY1 = {
       ] },
     { id: 'hello', jp: 'ふふ、{寝|ね}る {前|まえ}は「おやすみなさい」ですよ。', ro: 'Fufu, neru mae wa "oyasuminasai" desu yo.', en: 'Heh, before bed you say "oyasuminasai".', zh: '呵呵，睡前要说"晚安"哦。', face: 'smile', next: 'night' },
     { id: 'gn', jp: 'おやすみなさい！', ro: 'Oyasuminasai!', en: 'Good night!', zh: '晚安！', face: 'smile', act: 'bow', end: true, goal: 6, then: satoBedtime },
-    { id: 'again', jp: 'あら、%NAME%さん。お{部屋|へや}は 2{階|かい}ですよ。', ro: 'Ara, %RO%-san. O-heya wa ni-kai desu yo.', en: 'Oh, %RO%-san. Your room is on the second floor.', zh: '哎呀，%RO%。你的房间在二楼哦。', face: 'smile', end: true, then: satoBedtime },
+    { id: 'again', by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },
+    { jp: 'おや、%NAME%さん。お{部屋|へや}は 2{階|かい}の {201|にまるいち}ですよ。', ro: 'Oya, %RO%-san. O-heya wa ni-kai no ni-maru-ichi desu yo.', en: 'Oh, %RO%-san. Your room is 201, on the second floor.', zh: '哎呀，%RO%。你的房间是二楼的201号哦。', face: 'smile', end: true, then: satoBedtime },
   ],
 };
 // bedtime: the にっき opens; its おやすみなさい button (3407) ends Day 1
 function satoBedtime() {}   // the diary now opens at your desk in room 201 (3692), the day's last mission
 addAction(SKS.wall + .4, SKS.door ? SKS.door.z : -33.75, 1.6, () => 'nokku', () => startTalk(SATO_DAY1), () => !talking && goalStep >= 5);
+//@src 36891-sato-3d.js
+// ---------------------------------------------------------------- 佐藤さん in 3D, inside room 101 at さくら荘
+// He waits in his room behind the manager's door (2598-build-sato-room.js). Knock (3689-talk-sato.js): he walks to
+// the 玄関, the door swings open, and only then does he speak (はーい) and talk with you: he looks at you, blinks, moves his mouth with his voice,
+// smiles, bows and points upstairs. When the talk ends he bows, the door closes and he goes back inside.
+const SATO3D = makePerson3d({
+  skin: '#F3D3BA', hair: '#B1ABA4', shirt: '#EEEAE0', vest: '#7B6450', tie: '#56604F',
+  pants: '#4A4A50', shoes: '#5A4636', glasses: true, glassesColor: '#6B5A4A', scale: .97,
+});
+people3d.sato = SATO3D;
+scene.add(SATO3D.root);
+SATO3D.root.visible = false;   // until room 101 is built
+{
+  const P = SATO3D, S = { placed: false, here: false, comeIn: 0, closeIn: 0, leaveIn: 0, line: null, act: null, still: 0, opened: false };
+  people3dStage.push(dt => {
+    const R = SATO_ROOM; if (!R.door) return;
+    if (!S.placed) { S.placed = true; P.root.position.set(R.away[0], R.fl, R.away[1]); P.root.rotation.y = R.away[2]; P.root.visible = true; }
+    const T = talking && talking.script.who === 'sato' ? talking : null;
+    // the knock, then he comes to the door
+    if (T && !S.here) { S.here = true; S.comeIn = .9; S.closeIn = S.leaveIn = 0; }   // he hears the knock
+    if (S.comeIn > 0 && (S.comeIn -= dt) <= 0) P.goTo(...R.stand);
+    const arrived = !P.path.length && P.target && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
+    if (S.here && !S.opened && arrived && S.comeIn <= 0) { S.opened = true; R.target = 1; sfxHinge(true); }
+    // the talk ends: a bow, the door closes, he goes back in
+    if (!T && S.here) { S.here = false; S.line = null; S.act = null; P.face = ''; S.comeIn = 0; S.closeIn = S.opened ? 1.0 : .01; }
+    if (S.closeIn > 0 && (S.closeIn -= dt) <= 0) { if (S.opened) { R.target = 0; sfxHinge(false); } S.opened = false; S.leaveIn = .7; }
+    if (S.leaveIn > 0 && (S.leaveIn -= dt) <= 0) P.goTo(...R.away);
+    R.open += (R.target - R.open) * Math.min(1, dt * 3);
+    R.door.rotation.y = R.open * 2.0;   // past square, so it swings away from you toward the wall on its hinge side
+    if (T && S.opened && R.open > .85 && T.hold) talkRelease();   // the コンコン line waits (365): he speaks once the door is open
+    // each new line: his face and gesture (gestures wait until the door is open and he stands facing you)
+    if (T && T.line !== S.line) {
+      S.line = T.line;
+      const by = T.line.by || 'npc';
+      if (by === 'npc') { P.face = T.line.face || ''; S.act = T.line.act || null; }
+      else if (by === 'me') P.face = '';
+    }
+    S.still = arrived && S.opened ? S.still + dt : 0;
+    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
+    P.speaking = talkMouth(T);   // 365
+    P.update(dt, T || R.open > .2 ? camera.position : null);
+    if (T) people3dFrame(P, R.fl + 1.8, R.x + 1.45, R.dz, dt);   // your view turns to the door; a step back, clear of its swing
+  });
+}
 //@src 369-barista-3d.js
 // ---------------------------------------------------------------- the barista in 3D, behind カフェ みなと's register
 // She stands behind the レジ and looks up at you when you come near. Press E there to order (368-talk-barista.js):

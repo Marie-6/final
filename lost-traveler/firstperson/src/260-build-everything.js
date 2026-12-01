@@ -79,6 +79,7 @@ function buildStreet() {
   });
   isolated(buildSakurasou);   // 2591: さくら荘, set back with a yard, walkable stairs and corridor
   isolated(buildMyRoom);      // 2593: room 201, your room
+  isolated(buildSatoRoom);    // 2598: room 101, 佐藤さん's 玄関
   B = building(-1, -36, -52, { h: 15, wall: '#D9D4CC', style: 'panel', floors: 4, cols: 4, balcony: '#F4F2EE', ground: 'shop', shutter: false, posters: false }); wafuFront(B, '酒', hint.izakaya); sign({ text: '居酒屋 たぬき', w: 3.2, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, Math.PI / 2, hint.izakaya); blade(B, '居酒屋', ['#C0392B', '#FFFFFF'], hint.izakaya);
   building(-1, -52, -66, { h: 11, wall: '#C9BBA6', style: 'plaster', floors: 3, cols: 3, ground: 'house', ac: .7 });
 
