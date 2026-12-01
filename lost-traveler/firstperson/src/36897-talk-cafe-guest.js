@@ -2,7 +2,7 @@
 // A university student having a coffee by the window (36898-cafe-guest-3d.js). An optional talk, outside the goal steps:
 // small talk in a café: はじめてです, おいしいですよ, たのしみです, じゃあ、また.
 VERBS.hanasu = VERBS.hanasu || { r: [['話', 'はな'], ['す', '']], ro: 'hanasu', en: 'Talk', zh: '说话' };
-VOICES.guest = 'Satoshi';
+VOICES.guest = 'fish-92c556e1a13e4ac7add3d1a8665c3cb8';   // a Fish Audio voice: his lines are saved as mp3s by tools/fetch-voices.mjs
 BUILTIN_VOICE.guest = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.05 };
 TALK_ROLE.guest = { en: 'customer · カフェ みなと', zh: '顾客 · カフェ みなと' };
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="guest"]{--who:#4F7A5A;--hair:#2B211C;--face-bg:#CFE0C9}' }));
