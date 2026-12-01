@@ -12,17 +12,19 @@ scene.add(CLASSMATE3D.root);
   const P = CLASSMATE3D, fl = SCH.FL, dx = -16.8, dz = 21.35, cz = dz - .5;   // her desk, and her chair behind it
   P.sit = true;
   P.root.position.set(dx, fl - .32 * .9, cz + .02); P.root.rotation.y = 0;   // facing the board (+z)
-  // her chair is taken: you can't sit in it
-  { const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2); if (i >= 0) seats.splice(i, 1); }
   // an open notebook and a pencil on her desk
   const top = fl + .73, notes = new THREE.Vector3(dx, top, dz - .05);
   box(.36, .008, .25, std('#FBFAF5', { roughness: .8 }), dx, top + .004, dz - .08, scene, false);
   box(.004, .01, .25, std('#C9C2B4'), dx, top + .006, dz - .08, scene, false);   // the spine
   for (let k = 0; k < 6; k++) box(.13, .002, .004, std('#9FB4CF'), dx - .09, top + .009, dz - .16 + k * .035, scene, false);   // her lines of notes
   const pen = cyl(.005, .005, .15, std('#E9C46A'), dx + .11, top + .01, dz - .1, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, .5);
-  const S = { line: null, act: null, still: 0 };
+  const S = { line: null, act: null, still: 0, chairTaken: false };
   addTalkSpot(dx - .55, cz + .05, 1.4, 'hanasu', CLASSMATE_TALK);   // from the aisle beside her
   people3dStage.push(dt => {
+    if (!S.chairTaken) {   // her chair is taken, so you can't sit in it (the school's seats exist once the street is built)
+      const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2);
+      if (i >= 0) { seats.splice(i, 1); S.chairTaken = true; }
+    }
     const T = talking && talking.script.who === 'classmate' ? talking : null;
     if (T && T.line !== S.line) {
       S.line = T.line; S.still = 0;
