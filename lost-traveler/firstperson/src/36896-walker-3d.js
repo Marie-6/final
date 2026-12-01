@@ -11,7 +11,7 @@ people3d.walker = WALKER3D;
 scene.add(WALKER3D.root);
 WALKER3D.root.visible = false;   // until the café is built
 {
-  const P = WALKER3D, S = { placed: false, ends: null, leg: 1, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0 };
+  const P = WALKER3D, S = { placed: false, ends: null, leg: 1, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0, on: false, view: null };
   const fl = .15, toStation = Math.PI;   // the station is down the street toward -z
   const spot = { x: 0, z: 0, reach: 2.2, word: () => 'kiku', act: () => startTalk(WALKER_TALK), when: () => !talking && player.pos.x < cafeDoor.x - .2, y: 0 };
   actions.push(spot);   // like addTalkSpot (365), but it moves with her, and only from the street (not through the café glass)
@@ -61,6 +61,17 @@ WALKER3D.root.visible = false;   // until the café is built
     P.speaking = talkMouth(T);   // 365
     const near = Math.hypot(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z) < 3.5;
     P.update(dt, T || near ? camera.position : null);
-    if (T) people3dFrame(P, fl + 1.45, P.root.position.x - 1.0, P.root.position.z - 1.1, dt);   // you stand toward the road and the station, so her pointing arm reaches out past you
+    // you stay where you are (even behind her): she turns round to you, and your view turns gently to her in one eased move
+    if (T && !S.on) {
+      S.on = true; S.pause = 0; faceYou();   // she stops and turns round to you straight away
+      const ex = P.root.position.x - player.pos.x, ez = P.root.position.z - player.pos.z, yaw = Math.atan2(-ex, -ez);
+      S.view = { t: 0, y0: player.yaw, dy: Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)), p0: player.pitch, dp: Math.atan2(fl + 1.25 - camera.position.y, Math.hypot(ex, ez)) - player.pitch };
+    }
+    if (!T) S.on = false, S.view = null;
+    if (T && S.view) {
+      const V = S.view; V.t = Math.min(1, V.t + dt / 1.0); const e = V.t * V.t * (3 - 2 * V.t);
+      player.yaw = V.y0 + V.dy * e; player.pitch = V.p0 + V.dp * e;
+      if (V.t >= 1) S.view = null;
+    }
   });
 }
