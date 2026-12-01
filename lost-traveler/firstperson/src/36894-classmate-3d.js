@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- ミンジュ in 3D, studying at her desk in the 初級クラス
 // She sits at the window-side desk in the middle row (150-build-the-school.js), facing the board, her notebook open,
-// reading over her notes. When you come near she looks up at you; press E in the aisle beside her to talk
+// reading over her notes. When you come near she looks up at you; press E near her to talk
 // (36893-talk-classmate.js): she stays seated, turns her head to you, waves, nods and bows from her chair.
 const CLASSMATE3D = makePerson3d({
   skin: '#F6D9C4', hair: '#2A1E1A', hairStyle: 'bob', lashes: true, lips: '#C26A6A',
@@ -19,11 +19,8 @@ scene.add(CLASSMATE3D.root);
   for (let k = 0; k < 6; k++) box(.13, .002, .004, std('#9FB4CF'), dx - .09, top + .009, dz - .16 + k * .035, scene, false);   // her lines of notes
   const pen = cyl(.005, .005, .15, std('#E9C46A'), dx + .11, top + .01, dz - .1, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, .5);
   const S = { line: null, act: null, still: 0, chairTaken: false, move: null, on: false };
-  addTalkSpot(dx - .25, dz + .1, 1.7, 'hanasu', CLASSMATE_TALK);   // from in front of her desk or the aisle beside it
-  // you talk standing in front of her desk, looking down at her across her notebook. Getting there is one slow, eased glide
-  // (position and view together, no bobbing). The gap in front of her desk is barely wider than you, so when the talk ends
-  // you glide back out into the aisle the same way.
-  const front = [dx, dz + .57], aisle = [dx - 1.0, dz + .57];
+  addTalkSpot(dx - .25, dz + .1, 1.7, 'hanasu', CLASSMATE_TALK);   // from the aisle beside her or in front of her desk
+  // you talk from wherever you are (beside her is fine): you don't move, your view just turns gently to her
   const glide = (x, z, yaw, pitch, dur) => {
     const a = Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw));
     S.move = { t: 0, dur, x0: player.pos.x, z0: player.pos.z, x, z, y0: player.yaw, dy: yaw == null ? 0 : a, p0: player.pitch, dp: pitch == null ? 0 : pitch - player.pitch };
@@ -41,8 +38,11 @@ scene.add(CLASSMATE3D.root);
       if (i >= 0) { seats.splice(i, 1); S.chairTaken = true; }
     }
     const T = talking && talking.script.who === 'classmate' ? talking : null;
-    // the talk starts: glide to the front of her desk, turning to look down at her
-    if (T && !S.on) S.on = true, glide(front[0], front[1], Math.atan2(front[0] - dx, front[1] - cz - .15), Math.atan2(fl + .95 - camera.position.y, front[1] - cz - .15), 1.4);
+    // the talk starts: your view turns gently to her (you stay where you are)
+    if (T && !S.on) {
+      const ex = player.pos.x - dx, ez = player.pos.z - cz;
+      S.on = true; glide(player.pos.x, player.pos.z, Math.atan2(ex, ez), Math.atan2(fl + 1.0 - camera.position.y, Math.hypot(ex, ez)), 1.0);
+    }
     if (T && T.line !== S.line) {
       S.line = T.line; S.still = 0;
       const by = T.line.by || 'npc';
@@ -51,9 +51,11 @@ scene.add(CLASSMATE3D.root);
     }
     S.still += dt;
     if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
-    // the talk ends: the gap in front of her desk is barely wider than you, so step back out into the aisle
-    if (!T && S.on) { S.on = false; S.line = null; S.act = null; P.face = ''; glide(aisle[0], aisle[1], null, null, .9); }
+    if (!T && S.on) { S.on = false; S.line = null; S.act = null; P.face = ''; S.move = null; }
     if (!talking || T) glideStep(dt);
+    // while you talk she turns sideways in her chair toward you (at most a quarter turn), then back to her notebook
+    const want = T ? THREE.MathUtils.clamp(Math.atan2(player.pos.x - dx, player.pos.z - cz), -1.6, 1.6) : 0;
+    P.root.rotation.y += (want - P.root.rotation.y) * Math.min(1, dt * 3);
     P.speaking = talkMouth(T);   // 365
     // she looks up at you when you're close; otherwise she reads her notebook
     const near = Math.hypot(player.pos.x - dx, player.pos.z - cz) < 2.6 && Math.abs(player.fy - fl) < 1.5;
