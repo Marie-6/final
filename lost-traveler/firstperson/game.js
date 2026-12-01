@@ -6781,6 +6781,7 @@ function updateLife(dt) {
 //   person.root            the group to place in the world (faces +z)
 //   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
+//   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
 // people3d[who] = person   → the talk system (365) shows them in the world instead of a 2D portrait.
 const people3d = {};
 const P3_GRAIN = (() => {          // a soft mottled grain so the colours look painted, not plastic
@@ -7015,6 +7016,10 @@ function makePerson3d(o) {
       A.el.rotation.set(-.18 - P.walk * .12, 0, 0);
       A.hand.rotation.set(0, 0, 0);
     });
+    if (P.sit) {   // seated on a chair (the caller lowers root so the hips rest on the seat): thighs forward, shins down, forearms on the desk
+      legs.forEach(L => { L.hip.rotation.x = -Math.PI / 2; L.knee.rotation.x = Math.PI / 2; });
+      arms.forEach(A => { A.sh.rotation.x = -.45; A.sh.rotation.z = A.s * .05; A.el.rotation.x = -1.05; });
+    }
     let bow = 0, headNod = 0;
     const G = P.gesture;
     if (G) {
@@ -9910,9 +9915,10 @@ const CLASSMATE_TALK = {
   ],
 };
 //@src 36894-classmate-3d.js
-// ---------------------------------------------------------------- ミンジュ in 3D, by the window at the back of the 初級クラス
-// She leans in the back corner (between the cubbies and the back row of desks), looking into the room. When you come near
-// she looks at you; press E to talk (36893-talk-classmate.js): she turns to face you, waves, bows and smiles with her lines.
+// ---------------------------------------------------------------- ミンジュ in 3D, studying at her desk in the 初級クラス
+// She sits at the window-side desk in the middle row (150-build-the-school.js), facing the board, her notebook open,
+// reading over her notes. When you come near she looks up at you; press E in the aisle beside her to talk
+// (36893-talk-classmate.js): she stays seated, turns her head to you, waves, nods and bows from her chair.
 const CLASSMATE3D = makePerson3d({
   skin: '#F6D9C4', hair: '#2A1E1A', hairStyle: 'bob', lashes: true, lips: '#C26A6A',
   shirt: '#7FA3C8', pants: '#3A4560', shoes: '#EDE8E0', scale: .9,
@@ -9920,16 +9926,21 @@ const CLASSMATE3D = makePerson3d({
 people3d.classmate = CLASSMATE3D;
 scene.add(CLASSMATE3D.root);
 {
-  const P = CLASSMATE3D, fl = SCH.FL;
-  const home = [-16.2, 18.4, -Math.PI / 2];   // facing into the back aisle, the window behind her
+  const P = CLASSMATE3D, fl = SCH.FL, dx = -16.8, dz = 21.35, cz = dz - .5;   // her desk, and her chair behind it
+  P.sit = true;
+  P.root.position.set(dx, fl - .32 * .9, cz + .02); P.root.rotation.y = 0;   // facing the board (+z)
+  // her chair is taken: you can't sit in it
+  { const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2); if (i >= 0) seats.splice(i, 1); }
+  // an open notebook and a pencil on her desk
+  const top = fl + .73, notes = new THREE.Vector3(dx, top, dz - .05);
+  box(.36, .008, .25, std('#FBFAF5', { roughness: .8 }), dx, top + .004, dz - .08, scene, false);
+  box(.004, .01, .25, std('#C9C2B4'), dx, top + .006, dz - .08, scene, false);   // the spine
+  for (let k = 0; k < 6; k++) box(.13, .002, .004, std('#9FB4CF'), dx - .09, top + .009, dz - .16 + k * .035, scene, false);   // her lines of notes
+  const pen = cyl(.005, .005, .15, std('#E9C46A'), dx + .11, top + .01, dz - .1, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, .5);
   const S = { line: null, act: null, still: 0 };
-  P.root.position.set(home[0], fl, home[1]); P.root.rotation.y = home[2];
-  P.goTo(...home);
-  addTalkSpot(home[0] - .5, home[1], 1.6, 'hanasu', CLASSMATE_TALK);   // a step out from her, so she wins over the back-row chair when you face her
+  addTalkSpot(dx - .55, cz + .05, 1.4, 'hanasu', CLASSMATE_TALK);   // from the aisle beside her
   people3dStage.push(dt => {
     const T = talking && talking.script.who === 'classmate' ? talking : null;
-    const near = Math.hypot(player.pos.x - home[0], player.pos.z - home[1]) < 5 && Math.abs(player.fy - fl) < 1.5;
-    if (T && !S.line) P.goTo(home[0], home[1], Math.atan2(player.pos.x - home[0], player.pos.z - home[1]));   // she turns to you
     if (T && T.line !== S.line) {
       S.line = T.line; S.still = 0;
       const by = T.line.by || 'npc';
@@ -9937,11 +9948,13 @@ scene.add(CLASSMATE3D.root);
       else if (by === 'me') P.face = '';
     }
     S.still += dt;
-    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }   // after she has turned to you
-    if (!T && S.line) { S.line = null; S.act = null; P.face = ''; P.goTo(...home); }
+    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
+    if (!T && S.line) { S.line = null; S.act = null; P.face = ''; }
     P.speaking = talkMouth(T);   // 365
-    P.update(dt, T || near ? camera.position : null);
-    if (T) people3dFrame(P, fl + 1.5, -17.45, 18.45, dt);   // you stand in the back aisle, facing her
+    // she looks up at you when you're close; otherwise she reads her notebook
+    const near = Math.hypot(player.pos.x - dx, player.pos.z - cz) < 2.6 && Math.abs(player.fy - fl) < 1.5;
+    P.update(dt, T || near ? camera.position : notes);
+    if (T) people3dFrame(P, fl + 1.15, dx - 1.0, cz + .1, dt);   // you stand in the aisle beside her desk
   });
 }
 //@src 369-barista-3d.js

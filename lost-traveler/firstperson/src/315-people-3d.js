@@ -7,6 +7,7 @@
 //   person.root            the group to place in the world (faces +z)
 //   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
+//   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
 // people3d[who] = person   → the talk system (365) shows them in the world instead of a 2D portrait.
 const people3d = {};
 const P3_GRAIN = (() => {          // a soft mottled grain so the colours look painted, not plastic
@@ -241,6 +242,10 @@ function makePerson3d(o) {
       A.el.rotation.set(-.18 - P.walk * .12, 0, 0);
       A.hand.rotation.set(0, 0, 0);
     });
+    if (P.sit) {   // seated on a chair (the caller lowers root so the hips rest on the seat): thighs forward, shins down, forearms on the desk
+      legs.forEach(L => { L.hip.rotation.x = -Math.PI / 2; L.knee.rotation.x = Math.PI / 2; });
+      arms.forEach(A => { A.sh.rotation.x = -.45; A.sh.rotation.z = A.s * .05; A.el.rotation.x = -1.05; });
+    }
     let bow = 0, headNod = 0;
     const G = P.gesture;
     if (G) {
