@@ -23,7 +23,7 @@ const setEl = (() => {
   st.textContent = `
 body.no-furi rt{visibility:hidden}
 body.no-romaji .ro{display:none!important}
-body.no-trans:not(.peek) .tr:not(#talk .tr):not(#nbk .tr){display:none!important}
+body.no-trans:not(.peek) .tr:not(#talk .tr):not(#nbk .tr):not(#passport .tr){display:none!important}   /* the passport (3275), the first screen, always shows its translations */
 body.no-trans:not(.peek) :is(#talk,#nbk) .tr{visibility:hidden}
 #set{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;font-family:var(--font);color:#fff;background:radial-gradient(ellipse at 50% 45%,rgba(10,16,30,.25),rgba(10,16,30,.62))}
 #set.on{display:grid}

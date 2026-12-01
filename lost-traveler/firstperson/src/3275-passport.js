@@ -95,6 +95,8 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 @keyframes ppNeed{50%{border-bottom-color:rgba(226,112,143,.35)}}
 #passport .v{font:700 14px var(--font)}
 #passport .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#passport .v .tr,#passport .say .tr{display:block;font:700 11px var(--font);letter-spacing:.04em;color:#6E7A93}
+#passport .say .tr{margin-top:4px;font-size:12.5px;letter-spacing:.02em}
 #passport .tip{margin:6px 0 0;font:500 11.5px/1.55 var(--font);color:#5A6782}
 #passport .mrz{margin:12px -22px -18px;padding:8px 22px 10px;background:rgba(29,43,74,.06);font:600 12.5px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3B4766;white-space:nowrap;overflow:hidden}
 #passport .visa{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
@@ -107,6 +109,10 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 #passport.stamped .pg.r{overflow:visible}   /* the stamp comes down 2.4x big: don't cut it at the page edge */
 #passport.stamped .book{animation:ppThud .25s .28s ease-out}
 #passport .say{position:relative;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 1.5px rgba(29,43,74,.12);font:900 17px var(--font);text-align:left}
+#passport .say{cursor:pointer;padding-right:44px;transition:box-shadow .15s}
+#passport .say:hover{box-shadow:0 2px 0 rgba(29,43,74,.12),inset 0 0 0 2px var(--sun)}
+#passport .say .spk{position:absolute;right:10px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+#passport .say.playing .spk{background:var(--sun);color:var(--ink)}
 #passport .say small{display:block;font:700 10.5px var(--font);letter-spacing:.06em;color:#6E7A93;margin-bottom:2px}
 #passport .ft{display:flex;justify-content:flex-end;margin-top:14px}
 #passport .go{font-size:18px;padding:10px 26px}
@@ -191,7 +197,7 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 <div>
 <div class="fl"><label for="ppRo">なまえ · <span data-t="name"></span></label><input id="ppRo" autocomplete="off" spellcheck="false" maxlength="20" placeholder="Marie"></div>
 <div class="fl"><label for="ppKana"><span class="kl">カタカナ</span> · <span data-t="kana"></span></label><input id="ppKana" class="kana" lang="ja" autocomplete="off" maxlength="12" placeholder="マリー"></div>
-<div class="row2"><div><span class="k">いきさき · <span data-t="to"></span></span><span class="v">みなと<ruby>町<rt>まち</rt></ruby></span></div><div><span class="k">はっこう · <span data-t="issued"></span></span><span class="v">${issued}</span></div></div>
+<div class="row2"><div><span class="k">いきさき · <span data-t="to"></span></span><span class="v">みなと<ruby>町<rt>まち</rt></ruby><small class="tr" data-t="town"></small></span></div><div><span class="k">はっこう · <span data-t="issued"></span></span><span class="v">${issued}</span></div></div>
 </div></div>
 <p class="tip"></p>
 <div class="mrz"></div>
@@ -200,7 +206,7 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 <div class="top"><b><ruby>入国<rt>にゅうこく</rt></ruby></b><span data-t="entry"></span></div>
 <div class="visa">
 <div class="wm" aria-hidden="true"><svg viewBox="0 0 200 120"><g fill="none" stroke="#1D2B4A" stroke-width="2" stroke-linecap="round"><path d="M10 92q15-10 30 0t30 0 30 0 30 0 30 0 30 0"/><path d="M10 104q15-10 30 0t30 0 30 0 30 0 30 0 30 0"/><path d="M60 80h80l-8 10H68z"/><path d="M100 80V40M100 46l22 26h-22M98 46 80 72h18"/><circle cx="160" cy="30" r="10"/></g></svg></div>
-<div class="old"><small data-t="dep"></small><b>ふるさと</b><span><ruby>出国<rt>しゅっこく</rt></ruby></span><small>✈ 1日目</small></div>
+<div class="old"><small data-t="dep"></small><b>ふるさと</b><small data-t="home"></small><span><ruby>出国<rt>しゅっこく</rt></ruby></span><small>✈ 1日目 · <span data-t="day1"></span></small></div>
 <div class="spot"><span class="sh">ここに<br>スタンプ<small data-t="here"></small></span><div class="stamp"><small>MINATO</small><big>みなと</big>入国 · 1日目<small>${issued}</small></div></div>
 <div class="say"></div>
 </div>
@@ -213,10 +219,12 @@ body:has(#passport.on) > :not(canvas):not(#passport):not(#loading):not(style):no
 const PASS_TEXT = {
   en: { tip: 'Names from other countries are written in katakana. Fix it if it doesn\'t sound right (e.g. マリエ → マリー).', say: 'You\'ll introduce yourself:', reading: 'READING', readHint: 'type it: はづき or hazuki',
     tipKanji: 'Kanji names keep their kanji. Type how to read it in kana: a Japanese reading (月 → つき) or your Chinese name in katakana (王月 → ワン・ユエ).',
-    pp: 'PASSPORT · Traveler', boy: 'BOY', girl: 'GIRL', name: 'NAME', kana: 'IN JAPANESE', to: 'TO', issued: 'ISSUED', entry: 'ENTRY · VISA', dep: 'DEPARTED', here: 'STAMP HERE' },
+    pp: 'PASSPORT · Traveler', boy: 'BOY', girl: 'GIRL', name: 'NAME', kana: 'IN JAPANESE', to: 'TO', issued: 'ISSUED', entry: 'ENTRY · VISA', dep: 'DEPARTED', here: 'STAMP HERE',
+    town: 'Minato Town', home: 'HOMETOWN', day1: 'DAY 1', sayTr: n => `Nice to meet you. I'm ${n}${n === '…' ? '' : '.'}` },
   zh: { tip: '外国人的名字用片假名写。如果读音不对，可以自己改（例：マリエ → マリー）。', say: '你会这样自我介绍：', reading: '读音', readHint: '输入：はづき 或 hazuki',
     tipKanji: '汉字名字会保留汉字。请用假名写出读音：日语读法（月 → つき），或用片假名写中文发音（王月 → ワン・ユエ）。',
-    pp: '护照 · 旅行者', boy: '男生', girl: '女生', name: '名字', kana: '日语写法', to: '目的地', issued: '签发日', entry: '入境 · 签证', dep: '已出境', here: '在这里盖章' },
+    pp: '护照 · 旅行者', boy: '男生', girl: '女生', name: '名字', kana: '日语写法', to: '目的地', issued: '签发日', entry: '入境 · 签证', dep: '已出境', here: '在这里盖章',
+    town: '港町（Minato）', home: '家乡', day1: '第1天', sayTr: n => `你好，我是${n}。` },
 };
 let passKanaEdited = false;
 const passLang = () => { try { return lang; } catch (e) { return 'en'; } };   // lang is declared later, in 340
@@ -231,24 +239,28 @@ function passportPaint() {
   ppKana.placeholder = kj ? T.readHint : 'マリー';
   ppKana.classList.toggle('need', !!kj && !k);   // a kanji name with no reading yet: the line asks for it
   const nm = talkEscName(k);
-  passportEl.querySelector('.say').innerHTML = `<small>${T.say}</small>はじめまして。<span style="color:var(--sun)">${kj ? `<ruby>${kj}<rt>${nm || '？'}</rt></ruby>` : nm || '…'}</span>です。`;
+  passportEl.querySelector('.say').innerHTML = `<small>${T.say}</small>はじめまして。<span style="color:var(--sun)">${kj ? `<ruby>${kj}<rt>${nm || '？'}</rt></ruby>` : nm || '…'}</span>です。<span class="tr">${T.sayTr(passTrName(kj, k))}</span><span class="spk" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg></span>`;
   ppGo.disabled = !k;
   const mro = ((/[A-Za-z]/.test(ppRo.value) ? ppRo.value : kanaToRomaji(k)).normalize('NFKD').toUpperCase().replace(/[^A-Z]/g, '') || 'TRAVELER');
   passportEl.querySelector('.mrz').textContent = ('P<MNT<<' + mro + '<'.repeat(40)).slice(0, 44);
 }
+// the name inside the translated line: letters as typed, else kanji (中文) or the kana read out in letters
+const passTrName = (kj, k) => { const ro = ppRo.value.replace(/[^A-Za-z '-]/g, '').trim(); return (kj && passLang() === 'zh' ? kj : ro || (k ? kanaToRomaji(k) : '')) || '…'; };
 const talkEscName = s => String(s).replace(/[^ァ-ヶー・ぁ-ゖ]/g, '');
 const passKanji = () => KANJI_RE.test(ppRo.value) ? ppRo.value.replace(/[^\u3400-\u9fff\uf900-\ufaff々ぁ-ゖァ-ヶー]/g, '') : '';   // 王月, 佐々木, 美ゆき
 // what the second line fills in by itself: letters → katakana, kana stays as typed, kanji → nothing (only you know the reading)
 const passLetters = v => KANJI_RE.test(ppRo.value) ? toKatakana(v).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)) : toKatakana(v);   // hazuki → はづき, Marie → マリー
 const passAutoKana = v => KANJI_RE.test(v) ? '' : /[ぁ-ゖァ-ヶ]/.test(v) ? talkEscName(v) : toKatakana(v);
-ppRo.addEventListener('input', () => { if (!passKanaEdited) ppKana.value = passAutoKana(ppRo.value); passportPaint(); });
+// a new name gets a new kana (a fixed kana belonged to the old name); only a kanji name keeps the reading you typed
+ppRo.addEventListener('input', () => { const a = passAutoKana(ppRo.value); if (a || !passKanaEdited) { ppKana.value = a; passKanaEdited = false; } passportPaint(); });
 ppKana.addEventListener('input', () => { passKanaEdited = true; if (!ppKana.value.trim()) passKanaEdited = false; passportPaint(); });
 ppKana.addEventListener('change', () => { if (/[A-Za-z]/.test(ppKana.value)) ppKana.value = passLetters(ppKana.value); passportPaint(); });   // typed in letters? turn them into kana
 function passportOpen() {
   if (locked()) document.exitPointerLock();
   keys.clear();
   passportEl.dataset.look = playerName.look || 'boy';
-  ppRo.value = playerName.kanji || playerName.ro; ppKana.value = playerName.kana; passKanaEdited = !!playerName.kana && passAutoKana(ppRo.value) !== playerName.kana;
+  const fresh = document.body.classList.contains('intro');   // はじめる (3697 intro): a new game starts with an empty passport, grey examples only
+  ppRo.value = fresh ? '' : playerName.kanji || playerName.ro; ppKana.value = fresh ? '' : playerName.kana; passKanaEdited = !fresh && !!playerName.kana && passAutoKana(ppRo.value) !== playerName.kana;
   passportPaint(); passportEl.classList.remove('stamped'); passportEl.classList.add('on');
   setTimeout(() => ppRo.focus(), 50);
 }
@@ -262,6 +274,12 @@ function passportSave() {
   setTimeout(() => passportEl.classList.remove('on', 'stamped'), 1100);
 }
 ppGo.addEventListener('click', passportSave);
+// tap the sentence to hear it: the helper voice (364 speak, narrator) reads your introduction slowly, your name in kana
+passportEl.querySelector('.say').addEventListener('click', () => {
+  const say = passportEl.querySelector('.say'), nm = talkEscName(/[A-Za-z]/.test(ppKana.value) ? passLetters(ppKana.value) : ppKana.value);
+  say.classList.add('playing');
+  speak(nm ? `はじめまして。${nm}です。` : 'はじめまして。', 'narr', .8 * uiVoiceMul(), ms => setTimeout(() => say.classList.remove('playing'), ms || 2500));
+});
 passportEl.querySelector('.look').addEventListener('click', e => { const b = e.target.closest('button'); if (b) passportEl.dataset.look = b.dataset.k; });
 // typing your name must not walk you around, and Esc/Tab mustn't open 設定 (this runs before 328's key handler)
 addEventListener('keydown', e => {
