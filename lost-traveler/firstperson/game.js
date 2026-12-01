@@ -10037,7 +10037,7 @@ scene.add(CLASSMATE3D.root);
 // An older woman strolling on the sidewalk by カフェ みなと (36896-walker-3d.js). An optional talk, outside the goal steps:
 // you ask the way: すみません、駅はどこですか？ She points to みなと駅 (まっすぐ), and you thank her: ありがとうございます / どういたしまして.
 // point: true on a line turns her toward the station while she points, then back to you.
-VOICES.walker = 'Deborah';
+VOICES.walker = 'fish-c0b2549b3ee140e588d262e2be43158d';   // a Fish Audio voice: her lines are saved as mp3s by tools/fetch-voices.mjs
 BUILTIN_VOICE.walker = { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: .9 };
 TALK_ROLE.walker = { en: 'passer-by · みなと町', zh: '路人 · みなと町' };
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="walker"]{--who:#8A5A7A;--hair:#B9B6B0;--face-bg:#E3CFDC}' }));
@@ -11460,7 +11460,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
