@@ -448,6 +448,7 @@ function trafficLight(side, z, face) {               // face: +1 = the lights fa
 const TENANTS = ['英会話', '整骨院', '学習塾', '歯科', 'カラオケ', 'ネイル', '不動産', 'ヨガ', '美容室', '税理士', '鍼灸院', 'ピアノ'];
 function tenantTower(B, h) {
   const n = Math.max(2, Math.floor((h - B.base - .6) / .8)), w = .78, th = n * .8;
+  const ts = [];   // the tenants, top floor first, so the tower reads them aloud (071 signReadList)
   const tex = canvasTex(128, n * 104, (g, W, Hh) => {
     for (let i = 0; i < n; i++) {
       const y = i * 104, col = pick(['#FFFFFF', '#2F6FB8', '#D8433F', '#1D2B4A', '#F2C230', '#3C9D5D', '#E86F8A']);
@@ -455,12 +456,12 @@ function tenantTower(B, h) {
       const ink = col === '#FFFFFF' || col === '#F2C230' ? '#1D2B4A' : '#FFFFFF';
       g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '700 20px "Zen Maru Gothic"'; g.fillText(`${n + 1 - i}F`, W / 2, y + 24);
-      const t = pick(TENANTS); g.font = '900 30px "Zen Maru Gothic"'; const tw = g.measureText(t).width; if (tw > W * .9) g.font = `900 ${30 * W * .9 / tw}px "Zen Maru Gothic"`; g.fillText(t, W / 2, y + 66);
+      const t = pick(TENANTS); ts.push(t); g.font = '900 30px "Zen Maru Gothic"'; const tw = g.measureText(t).width; if (tw > W * .9) g.font = `900 ${30 * W * .9 / tw}px "Zen Maru Gothic"`; g.fillText(t, W / 2, y + 66);
     }
   });
   const y = B.base + .4 + th / 2, z = B.uToZ(B.len - .45);
   for (const dy of [th / 2 - .2, -th / 2 + .2]) box(.62, .07, .07, metal('#6A6E78'), B.out(.31), y + dy, z, scene, false);
-  sign({ tex, w, h: th, double: true, frameColor: '#D9DCE0', day: .2, night: .7 }, B.out(.62 + w / 2), y, z, 0);
+  sign({ tex, w, h: th, double: true, frameColor: '#D9DCE0', day: .2, night: .7 }, B.out(.62 + w / 2), y, z, 0, signReadList(ts));
 }
 const letterMats = {};
 function windowLetters(text, color) {
