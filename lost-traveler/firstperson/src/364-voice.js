@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- voice: characters speak their Japanese lines (same system as prototype/)
-// Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
+// A saved recording (sounds/voice/, offline) or Inworld TTS when a key is available. No recording and no Inworld: the line
+// stays silent and its text types out on its own (the computer's built-in voice sounded robotic, so it is no longer used).
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
 const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', sato: 'Rupert', narr: 'Jason' };   // Inworld voice IDs per speaker
@@ -10,6 +11,10 @@ const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): t
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
 const voiceCache = new Map();   // voice + text -> audio URL, so each line is only paid for once
+// offline voices: sounds/voice/manifest.json maps 'voiceId|rate|text' to an mp3 made by tools/fetch-voices.mjs (list from 3699-voice-harvest.js)
+let voiceLocal = {};
+fetch('sounds/voice/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { voiceLocal = m; }).catch(() => {});
+const hasLocalVoice = (text, voiceId, rate) => !!voiceLocal[voiceId + '|' + rate + '|' + text];
 try {
   const qs = new URLSearchParams(location.search);
   if (qs.has('inworld')) {
@@ -63,6 +68,7 @@ function sayBuiltIn(text, rate = 1, who, onStart) {
 function voiceFetch(text, voiceId, rate) {
   const key = voiceId + '|' + rate + '|' + text;
   let p = voiceCache.get(key);
+  if (!p && voiceLocal[key]) p = Promise.resolve('sounds/voice/' + voiceLocal[key]);   // a saved line plays from disk, no network
   if (!p) {
     p = fetch('https://api.inworld.ai/tts/v1/voice', {
       method: 'POST',
@@ -83,7 +89,7 @@ const voiceClean = text => { let num = false; return String(text).replace(/\{([^
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
 function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
   const clean = voiceClean(text);
-  if (voiceOn && voiceKey && voiceIdFor(who) && clean.trim()) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
+  if (voiceOn && voiceIdFor(who) && clean.trim() && (voiceKey || hasLocalVoice(clean, voiceIdFor(who), rate))) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
 async function sayInworld(text, voiceId, req, rate, onStart) {
   const url = await voiceFetch(text, voiceId, rate);
@@ -105,7 +111,7 @@ function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart)
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = voiceIdFor(who);
-  if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
+  if (!voiceId || (!voiceKey && !hasLocalVoice(clean, voiceId, rate))) return onStart && onStart(null);
   const req = voiceReq;
-  sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq) sayBuiltIn(clean, rate, who, onStart); });
+  sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq && onStart) onStart(null); });   // offline and not saved: silent
 }
