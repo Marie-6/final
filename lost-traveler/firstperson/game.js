@@ -10065,8 +10065,9 @@ const WALKER_TALK = {
   ],
 };
 //@src 36896-walker-3d.js
-// ---------------------------------------------------------------- a passer-by in 3D, strolling past カフェ みなと
-// She walks slowly up and down a stretch of the café-side sidewalk, pausing at each end. Press E near her to ask the way
+// ---------------------------------------------------------------- a passer-by in 3D, walking the café-side sidewalk
+// She walks the whole street with a canvas tote bag in her left hand: from みなと駅's entrance to the far end of the street,
+// stands a moment, and walks back (she starts near カフェ みなと). Press E near her to ask the way
 // (36895-talk-walker.js): she stops, turns to you, turns toward みなと駅 (south, -z) to point, then back to you.
 // When the talk ends she bows and goes on with her walk. Her talk spot follows her along the sidewalk.
 const WALKER3D = makePerson3d({
@@ -10077,18 +10078,27 @@ people3d.walker = WALKER3D;
 scene.add(WALKER3D.root);
 WALKER3D.root.visible = false;   // until the café is built
 {
-  const P = WALKER3D, S = { placed: false, ends: null, leg: 0, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0 };
+  const P = WALKER3D, S = { placed: false, ends: null, leg: 1, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0 };
   const fl = .15, toStation = Math.PI;   // the station is down the street toward -z
   const spot = { x: 0, z: 0, reach: 2.2, word: () => 'kiku', act: () => startTalk(WALKER_TALK), when: () => !talking && player.pos.x < cafeDoor.x - .2, y: 0 };
   actions.push(spot);   // like addTalkSpot (365), but it moves with her, and only from the street (not through the café glass)
   const faceYou = () => P.goTo(P.root.position.x, P.root.position.z, Math.atan2(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z));
   const walkOn = () => { const e = S.ends[S.leg]; P.goTo(e[0], e[1], null); };
+  // her canvas tote bag, hanging from her left hand (it swings as she walks): natural canvas, two cloth handles
+  {
+    const canvas = std('#E4D7BC', { roughness: .95 }), bag = new THREE.Group(); P.hands[1].add(bag);
+    bag.position.set(0, -.2, 0);
+    mesh(new THREE.BoxGeometry(.07, .3, .3), canvas, 0, 0, 0, bag, false);
+    mesh(new THREE.BoxGeometry(.074, .07, .2), std('#8FA37A', { roughness: .95 }), 0, -.02, 0, bag, false);   // a printed green band
+    for (const z of [-.06, .06]) { const h = mesh(new THREE.TorusGeometry(.09, .012, 6, 14, Math.PI), canvas, 0, .15, 0, bag, false); h.rotation.y = Math.PI / 2; h.position.z = z * .2; h.scale.set(1, 1.25, 1); }
+    bag.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });   // moves with her hand: never merged as static (300)
+  }
   people3dStage.push(dt => {
     if (!S.placed) {
       if (!cafeDoor.reg) return;
-      const x = cafeDoor.x - 1.05;   // the wall side of the sidewalk, in front of the café
-      S.ends = [[x, cafeDoor.za - 4], [x, cafeDoor.za + 3.5]];
-      P.root.position.set(x, fl, S.ends[0][1] + 2); P.root.visible = true; P.speed = .7;
+      const x = 4.46;   // the walking line of the café-side sidewalk, clear of the wall lane and the curb lane (070, 310)
+      S.ends = [[x, -86], [x, 105]];   // みなと駅's entrance (190) … the far end of the street
+      P.root.position.set(x, fl, cafeDoor.za - 3); P.root.visible = true; P.speed = .75;   // she starts by the café, heading up the street
       S.placed = true; walkOn();
     }
     const T = talking && talking.script.who === 'walker' ? talking : null;
