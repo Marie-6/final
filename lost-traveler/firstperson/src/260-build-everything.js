@@ -4,7 +4,7 @@ const nightLights = [];
 function shopSign(B, text, colors, info, y, sub, logo) {
   const w = Math.min(B.len - 1, Math.max(3.5, [...text].length * .9));
   sign({ text, w, h: .9, bg: colors[0], fg: colors[1], stripe: colors[2], grad: true, frameColor: colors[3] || '#59606B',
-         logo, sub: sub ?? pick(['TEL 03-3451-2207', '営業時間 10:00〜20:00', '年中無休', 'TEL 03-5812-0436', '定休日 水曜']) }, B.out(.16), y ?? B.groundH + .55, B.zc, B.n > 0 ? Math.PI / 2 : -Math.PI / 2, info);
+         logo, sub: sub ?? pick(['TEL 03-3451-2207', '営業時間 10:00〜20:00', '年中無休', 'TEL 03-5812-0436', '定休日 水曜']) }, B.out(.16), y ?? B.groundH + .55, B.zc, B.n > 0 ? Math.PI / 2 : -Math.PI / 2, info || SIGN_READ[text]);   // 071: plain shop names read aloud too
 }
 function blade(B, text, colors, info, y, u) {
   const h = Math.max(1.8, [...text].length * .62), w = .72;

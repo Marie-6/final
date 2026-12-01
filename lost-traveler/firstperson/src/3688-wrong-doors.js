@@ -3,6 +3,7 @@
 // さくら書店 (a bookshop), さくま歯科 (a dentist), くらや (a shop). Each answers kindly and points you on.
 // The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
 VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
+Object.assign(VOICES, { shoten: 'Satoshi', shika: 'Asuka', kuraya: 'Haruto' });   // 364-voice.js: Inworld's Japanese voices
 const KNOCK = { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
 const WRONG_DOORS = [
   { x: -5.3, z: 31, script: { who: 'shoten', name: '店員さん', lines: [KNOCK,

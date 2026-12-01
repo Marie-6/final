@@ -309,7 +309,7 @@ function nobori(side, z, text, bg, fg) {       // tall cloth banner flag
   const x = side * 4.95;
   cyl(.025, .025, 3.2, metal('#BFC4CA'), x, 1.75, z, 6);
   box(.04, .04, .7, metal('#BFC4CA'), x, 3.3, z + .3);
-  const s = sign({ text, vertical: true, w: .6, h: 2.2, bg, fg, double: true, frame: false, day: .3, night: .5 }, x, 2.15, z + .33, Math.PI / 2);
+  const s = sign({ text, vertical: true, w: .6, h: 2.2, bg, fg, double: true, frame: false, day: .3, night: .5 }, x, 2.15, z + .33, Math.PI / 2, SIGN_READ[text]);   // 071
 }
 
 function mirror(side, z) {                      // orange traffic mirror
