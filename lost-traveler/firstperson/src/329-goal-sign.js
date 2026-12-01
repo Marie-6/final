@@ -76,14 +76,22 @@ const goalEl = (() => {
 #goal.moved .bd{animation:goalMove .5s ease-out}
 @keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
 @keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
-#goalPin{position:fixed;z-index:2;left:0;top:0;display:none;transform:translate(-50%,-100%);pointer-events:none;font-family:var(--font);color:#fff;text-align:center}
-#goalPin .lb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:var(--glass-hi);box-shadow:var(--keyline),var(--lift);font:900 13px var(--font);white-space:nowrap}
-#goalPin .lb i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--matcha)}
-#goalPin .lb small{font:700 11px var(--font);color:var(--sun)}
-#goalPin .lb rt{font-size:6px;color:var(--sun)}
-#goalPin .stem{width:2px;height:16px;margin:0 auto;background:linear-gradient(var(--sun),rgba(255,201,60,0))}
+#goalPin{position:fixed;z-index:2;left:0;top:0;display:none;pointer-events:none;font-family:var(--font);color:#fff;text-align:center;will-change:transform}
+#goalPin .lb{display:inline-flex;align-items:center;gap:7px;padding:4px 5px 4px 5px;border-radius:999px;background:var(--sun);color:var(--ink2);box-shadow:0 0 16px rgba(255,201,60,.45),var(--lift);font:900 15px var(--font);white-space:nowrap}
+#goalPin .lb i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--matcha);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9)}
+#goalPin .lb small{padding-right:6px;font:700 12px var(--font);color:var(--ink2);opacity:.75}
+#goalPin .lb rt{font-size:6px;color:var(--ink2)}
+#goalPin .tri{display:block;margin:5px auto 0;filter:drop-shadow(0 2px 3px rgba(10,16,30,.5));animation:goalBob 1.2s ease-in-out infinite}
+@keyframes goalBob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+#goalEdge{position:fixed;z-index:2;left:0;top:0;display:none;width:0;height:0;pointer-events:none;font-family:var(--font);will-change:transform}
+#goalEdge .dot{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--matcha);box-shadow:inset 0 0 0 2px #fff,0 0 0 3px var(--sun),var(--lift)}
+#goalEdge .dot::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--sun);animation:goalPing 1.6s ease-out infinite}
+@keyframes goalPing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+#goalEdge .rot{position:absolute;left:0;top:0;width:0;height:0}
+#goalEdge .rot i{position:absolute;left:25px;top:-7px;width:0;height:0;border-style:solid;border-width:7px 0 7px 10px;border-color:transparent transparent transparent var(--sun);filter:drop-shadow(0 1px 2px rgba(10,16,30,.7))}
+#goalEdge small{position:absolute;left:50%;top:23px;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:var(--sun);box-shadow:var(--lift);font:900 11px var(--font);color:var(--ink2);white-space:nowrap}
 body:has(#talk.on) #goal,body:has(#lesson1.on) #goal,body:has(#set.on) #goal,body.shot #goal{display:none}
-body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #goalPin,body.shot #goalPin{display:none!important}
+body:has(#talk.on) :is(#goalPin,#goalEdge),body:has(#lesson1.on) :is(#goalPin,#goalEdge),body:has(#set.on) :is(#goalPin,#goalEdge),body.shot :is(#goalPin,#goalEdge),body.title :is(#goalPin,#goalEdge){display:none!important}
 @media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
@@ -96,8 +104,17 @@ body:has(#talk.on) #goalPin,body:has(#lesson1.on) #goalPin,body:has(#set.on) #go
 })();
 const goalPin = (() => {
   const p = document.createElement('div'); p.id = 'goalPin';
-  p.innerHTML = '<div class="lb"><i></i><span class="pn"></span><small></small></div><div class="stem"></div>';
+  // a glass label over the place and a solid amber triangle ▼ under it (the title screen's ▸ cursor, turned down), bobbing gently
+  p.innerHTML = '<div class="lb"><i></i><span class="pn"></span><small></small></div>'
+    + '<svg class="tri" width="28" height="20" viewBox="0 0 22 16"><path d="M3.5 2.5h15a1.6 1.6 0 0 1 1.3 2.5l-7.5 9.2a1.6 1.6 0 0 1-2.6 0L2.2 5a1.6 1.6 0 0 1 1.3-2.5z" fill="#FFC93C"/></svg>';
   document.body.appendChild(p); return p;
+})();
+// when the place is off screen or behind you: a dot on the screen edge, with an arrow pointing the way to turn
+const goalEdge = (() => {
+  const e = document.createElement('div'); e.id = 'goalEdge';
+  e.innerHTML = '<div class="rot"><i></i></div>'
+    + '<div class="dot"></div><small></small>';
+  document.body.appendChild(e); return e;
 })();
 function goalPaint() {
   const s = GOAL_STEPS[goalStep], q = c => goalEl.querySelector(c), en = lang === 'en';
@@ -113,7 +130,8 @@ function goalPaint() {
   q('.nx').innerHTML = paperRuby(s.next) + ' →';
   goalEl.classList.toggle('done', !!s.done);
   goalEl.classList.toggle('free', !!s.free);   // no arrow: read the street yourself
-  goalPin.querySelector('i').innerHTML = uiIcon(s.icon, '#fff', 13);
+  goalPin.querySelector('i').innerHTML = uiIcon(s.icon, '#fff', 14);
+  goalEdge.querySelector('.dot').innerHTML = uiIcon(s.icon, '#fff', 20);
   goalPin.querySelector('.pn').innerHTML = paperRuby(s.name);
 }
 function goalReach(n) {
@@ -128,7 +146,7 @@ let goalLastDist = -1;
 function goalTrack() {
   requestAnimationFrame(goalTrack);
   const s = GOAL_STEPS[goalStep], t = s.at && s.at(), where = goalEl.querySelector('.where');
-  if (!t || document.getElementById('loading')) { goalPin.style.display = 'none'; return; }
+  if (!t || document.getElementById('loading')) { goalPin.style.display = goalEdge.style.display = 'none'; return; }
   const dx = t.x - player.pos.x, dz = t.z - player.pos.z, d = Math.hypot(dx, dz);
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
   const ahead = dx * fx + dz * fz, side = dx * rx + dz * rz, ang = Math.atan2(side, ahead) * 180 / Math.PI;
@@ -140,11 +158,36 @@ function goalTrack() {
   if (m !== goalLastDist || here !== where._here) {
     goalLastDist = m; where._here = here;
     where.querySelector('b').textContent = here ? (en ? 'ここ！ You\'re here' : 'ここ！就在这里') : `${m} m`;
-    goalPin.querySelector('small').textContent = `${m} m`;
+    goalPin.querySelector('small').textContent = goalEdge.querySelector('small').textContent = `${m} m`;
   }
-  goalV.set(t.x, t.y + 2.2, t.z).project(camera);
-  const show = !here && ahead > 0 && goalV.z < 1 && Math.abs(goalV.x) < .95 && Math.abs(goalV.y) < .95;
-  goalPin.style.display = show ? 'block' : 'none';
-  if (show) goalPin.style.transform = `translate(${((goalV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - goalV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`;
+  const near = d < 1.6;   // standing on it: no marker needed
+  goalV.set(t.x, t.y + 1.6, t.z).project(camera);
+  // keep the markers below the goal card (top left) and the HUD (top right): nothing hides under them
+  const gr = goalEl.getBoundingClientRect(), safeTop = Math.max(gr.height ? gr.bottom + 16 : 0, 70);   // height 0 = card hidden
+  const px = (goalV.x + 1) / 2 * innerWidth, py = (1 - goalV.y) / 2 * innerHeight;
+  const onScreen = ahead > .3 && goalV.z < 1 && Math.abs(goalV.x) < .9 && goalV.y > -.85 && py > safeTop + 70;
+  // on screen: label + triangle right over the place (a bit smaller when far away)
+  const showPin = !near && onScreen;
+  goalPin.style.display = showPin ? 'block' : 'none';
+  if (showPin) {
+    const sc = Math.max(.75, Math.min(1.1, 1.15 - d / 120));
+    goalPin.style.transform = `translate(${px.toFixed(0)}px,${py.toFixed(0)}px) translate(-50%,-100%) scale(${sc.toFixed(2)})`;
+    goalPin.style.transformOrigin = '50% 100%';
+  }
+  // off screen or behind: a dot pinned to the screen edge in the direction of the place, its arrow pointing the way
+  const showEdge = !near && !onScreen;
+  goalEdge.style.display = showEdge ? 'block' : 'none';
+  if (showEdge) {
+    goalV.set(t.x, t.y + 1.6, t.z).applyMatrix4(camera.matrixWorldInverse);   // camera space: +x right, +y up, -z ahead
+    let ex = goalV.x, ey = -goalV.y;
+    if (goalV.z > 0) { ex = (Math.sign(side) || 1) * Math.max(Math.abs(ex), 1); ey *= .3; }   // behind you: go to the side you should turn to
+    const len = Math.hypot(ex, ey) || 1; ex /= len; ey /= len;
+    // walk from the screen centre toward the place until hitting the safe frame (under the card at the top)
+    const cx = innerWidth / 2, cy = innerHeight / 2, T = Math.min(safeTop + 28, cy - 20), B = innerHeight - 60;
+    const kx = ex > 0 ? (innerWidth - 48 - cx) / ex : ex < 0 ? (cx - 48) / -ex : Infinity;
+    const ky = ey > 0 ? (B - cy) / ey : ey < 0 ? (cy - T) / -ey : Infinity, k = Math.min(kx, ky);
+    goalEdge.style.transform = `translate(${(cx + ex * k).toFixed(0)}px,${(cy + ey * k).toFixed(0)}px)`;
+    goalEdge.querySelector('.rot').style.transform = `rotate(${(Math.atan2(ey, ex) * 180 / Math.PI).toFixed(1)}deg)`;
+  }
 }
 setTimeout(() => { goalPaint(); goalTrack(); }, 0);   // after 340 has declared lang
