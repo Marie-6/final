@@ -443,6 +443,44 @@ const hint = {
   yusen: { ruby: [['優先席', 'ゆうせんせき']], ro: 'yūsen-seki', en: 'Priority seats (give them to older, pregnant or injured people)', zh: '优先座位（请让给老人、孕妇和伤病者）' },
 };
 
+//@src 071-sign-readings.js
+// ---------------------------------------------------------------- readings for signs made from a bare word (shop signs, banner flags, tenant towers)
+// so every sign in the street can be tapped and read aloud like the ones in hint (070). Keyed by the text painted on the sign.
+const sr = (k, r, ro, en, zh) => ({ ruby: [[k, r]], ro, en, zh });
+const SIGN_READ = {
+  '八百屋': sr('八百屋', 'やおや', 'yaoya', 'Greengrocer', '蔬菜店'),
+  'クリーニング': sr('クリーニング', '', 'kurīningu', 'Dry cleaner', '洗衣店'),
+  'パン屋 こむぎ': { ruby: [['パン', ''], ['屋', 'や'], [' こむぎ', '']], ro: "pan'ya komugi", en: 'Komugi Bakery', zh: '小麦面包店' },
+  '喫茶': sr('喫茶', 'きっさ', 'kissa', 'Coffee shop', '咖啡馆'),
+  '花屋': sr('花屋', 'はなや', 'hanaya', 'Florist', '花店'),
+  '床屋': sr('床屋', 'とこや', 'tokoya', 'Barber', '理发店'),
+  '酒': sr('酒', 'さけ', 'sake', 'Liquor shop', '酒铺'),
+  '不動産': sr('不動産', 'ふどうさん', 'fudōsan', 'Real estate agent', '房地产中介'),
+  '弁当': sr('弁当', 'べんとう', 'bentō', 'Boxed lunches', '便当'),
+  '新発売': sr('新発売', 'しんはつばい', 'shin-hatsubai', 'New!', '新品上市'),
+  'からあげ': sr('からあげ', '', 'karaage', 'Fried chicken', '炸鸡块'),
+  'ラーメン': sr('ラーメン', '', 'rāmen', 'Ramen', '拉面'),
+  '餃子': sr('餃子', 'ぎょうざ', 'gyōza', 'Dumplings', '饺子'),
+  'おしながき': sr('おしながき', '', 'oshinagaki', 'Menu', '菜单'),
+  // tenant tower floors (120 TENANTS)
+  '英会話': sr('英会話', 'えいかいわ', 'eikaiwa', 'English conversation school', '英语会话'),
+  '整骨院': sr('整骨院', 'せいこついん', 'seikotsuin', 'Bone-setting clinic', '正骨院'),
+  '学習塾': sr('学習塾', 'がくしゅうじゅく', 'gakushū juku', 'Cram school', '补习班'),
+  '歯科': sr('歯科', 'しか', 'shika', 'Dentist', '牙科'),
+  'カラオケ': sr('カラオケ', '', 'karaoke', 'Karaoke', '卡拉OK'),
+  'ネイル': sr('ネイル', '', 'neiru', 'Nail salon', '美甲店'),
+  'ヨガ': sr('ヨガ', '', 'yoga', 'Yoga', '瑜伽'),
+  '美容室': sr('美容室', 'びようしつ', 'biyōshitsu', 'Hair salon', '美发店'),
+  '税理士': sr('税理士', 'ぜいりし', 'zeirishi', 'Tax accountant', '税务师'),
+  '鍼灸院': sr('鍼灸院', 'しんきゅういん', 'shinkyūin', 'Acupuncture clinic', '针灸院'),
+  'ピアノ': sr('ピアノ', '', 'piano', 'Piano lessons', '钢琴教室'),
+};
+// a tenant tower reads its floors top to bottom: 英会話・歯科・ヨガ
+function signReadList(words) {
+  const its = [...new Set(words)].map(w => SIGN_READ[w]).filter(Boolean);   // a business on two floors is read once
+  if (!its.length) return null;
+  return { ruby: its.flatMap((i, n) => n ? [['・', ''], ...i.ruby] : i.ruby), ro: its.map(i => i.ro).join(' · '), en: its.map(i => i.en).join(', '), zh: its.map(i => i.zh).join('、') };
+}
 //@src 080-buildings.js
 // ================================================================ buildings
 function building(side, z0, z1, o) {
@@ -1452,6 +1490,7 @@ function trafficLight(side, z, face) {               // face: +1 = the lights fa
 const TENANTS = ['英会話', '整骨院', '学習塾', '歯科', 'カラオケ', 'ネイル', '不動産', 'ヨガ', '美容室', '税理士', '鍼灸院', 'ピアノ'];
 function tenantTower(B, h) {
   const n = Math.max(2, Math.floor((h - B.base - .6) / .8)), w = .78, th = n * .8;
+  const ts = [];   // the tenants, top floor first, so the tower reads them aloud (071 signReadList)
   const tex = canvasTex(128, n * 104, (g, W, Hh) => {
     for (let i = 0; i < n; i++) {
       const y = i * 104, col = pick(['#FFFFFF', '#2F6FB8', '#D8433F', '#1D2B4A', '#F2C230', '#3C9D5D', '#E86F8A']);
@@ -1459,12 +1498,12 @@ function tenantTower(B, h) {
       const ink = col === '#FFFFFF' || col === '#F2C230' ? '#1D2B4A' : '#FFFFFF';
       g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '700 20px "Zen Maru Gothic"'; g.fillText(`${n + 1 - i}F`, W / 2, y + 24);
-      const t = pick(TENANTS); g.font = '900 30px "Zen Maru Gothic"'; const tw = g.measureText(t).width; if (tw > W * .9) g.font = `900 ${30 * W * .9 / tw}px "Zen Maru Gothic"`; g.fillText(t, W / 2, y + 66);
+      const t = pick(TENANTS); ts.push(t); g.font = '900 30px "Zen Maru Gothic"'; const tw = g.measureText(t).width; if (tw > W * .9) g.font = `900 ${30 * W * .9 / tw}px "Zen Maru Gothic"`; g.fillText(t, W / 2, y + 66);
     }
   });
   const y = B.base + .4 + th / 2, z = B.uToZ(B.len - .45);
   for (const dy of [th / 2 - .2, -th / 2 + .2]) box(.62, .07, .07, metal('#6A6E78'), B.out(.31), y + dy, z, scene, false);
-  sign({ tex, w, h: th, double: true, frameColor: '#D9DCE0', day: .2, night: .7 }, B.out(.62 + w / 2), y, z, 0);
+  sign({ tex, w, h: th, double: true, frameColor: '#D9DCE0', day: .2, night: .7 }, B.out(.62 + w / 2), y, z, 0, signReadList(ts));
 }
 const letterMats = {};
 function windowLetters(text, color) {
@@ -2872,7 +2911,7 @@ function nobori(side, z, text, bg, fg) {       // tall cloth banner flag
   const x = side * 4.95;
   cyl(.025, .025, 3.2, metal('#BFC4CA'), x, 1.75, z, 6);
   box(.04, .04, .7, metal('#BFC4CA'), x, 3.3, z + .3);
-  const s = sign({ text, vertical: true, w: .6, h: 2.2, bg, fg, double: true, frame: false, day: .3, night: .5 }, x, 2.15, z + .33, Math.PI / 2);
+  const s = sign({ text, vertical: true, w: .6, h: 2.2, bg, fg, double: true, frame: false, day: .3, night: .5 }, x, 2.15, z + .33, Math.PI / 2, SIGN_READ[text]);   // 071
 }
 
 function mirror(side, z) {                      // orange traffic mirror
@@ -6298,7 +6337,7 @@ const nightLights = [];
 function shopSign(B, text, colors, info, y, sub, logo) {
   const w = Math.min(B.len - 1, Math.max(3.5, [...text].length * .9));
   sign({ text, w, h: .9, bg: colors[0], fg: colors[1], stripe: colors[2], grad: true, frameColor: colors[3] || '#59606B',
-         logo, sub: sub ?? pick(['TEL 03-3451-2207', '営業時間 10:00〜20:00', '年中無休', 'TEL 03-5812-0436', '定休日 水曜']) }, B.out(.16), y ?? B.groundH + .55, B.zc, B.n > 0 ? Math.PI / 2 : -Math.PI / 2, info);
+         logo, sub: sub ?? pick(['TEL 03-3451-2207', '営業時間 10:00〜20:00', '年中無休', 'TEL 03-5812-0436', '定休日 水曜']) }, B.out(.16), y ?? B.groundH + .55, B.zc, B.n > 0 ? Math.PI / 2 : -Math.PI / 2, info || SIGN_READ[text]);   // 071: plain shop names read aloud too
 }
 function blade(B, text, colors, info, y, u) {
   const h = Math.max(1.8, [...text].length * .62), w = .72;
@@ -8971,7 +9010,8 @@ addEventListener('keydown', e => {
 onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z < SCH.z1) classBegins(); });
 //@src 364-voice.js
 // ---------------------------------------------------------------- voice: characters speak their Japanese lines (same system as prototype/)
-// Inworld TTS when a key is available, otherwise the computer's built-in Japanese voice.
+// A saved recording (sounds/voice/, offline) or Inworld TTS when a key is available. No recording and no Inworld: the line
+// stays silent and its text types out on its own (the computer's built-in voice sounded robotic, so it is no longer used).
 // The key is never in this repo: it comes from prototype/key.js (private, in .gitignore; copy key.example.js),
 // or from opening the game once with ?inworld=YOUR_KEY, which saves it in this browser (shared with the prototype).
 const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', sato: 'Rupert', narr: 'Jason' };   // Inworld voice IDs per speaker
@@ -8982,6 +9022,10 @@ const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): t
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
 const voiceCache = new Map();   // voice + text -> audio URL, so each line is only paid for once
+// offline voices: sounds/voice/manifest.json maps 'voiceId|rate|text' to an mp3 made by tools/fetch-voices.mjs (list from 3699-voice-harvest.js)
+let voiceLocal = {};
+fetch('sounds/voice/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { voiceLocal = m; }).catch(() => {});
+const hasLocalVoice = (text, voiceId, rate) => !!voiceLocal[voiceId + '|' + rate + '|' + text];
 try {
   const qs = new URLSearchParams(location.search);
   if (qs.has('inworld')) {
@@ -9035,6 +9079,7 @@ function sayBuiltIn(text, rate = 1, who, onStart) {
 function voiceFetch(text, voiceId, rate) {
   const key = voiceId + '|' + rate + '|' + text;
   let p = voiceCache.get(key);
+  if (!p && voiceLocal[key]) p = Promise.resolve('sounds/voice/' + voiceLocal[key]);   // a saved line plays from disk, no network
   if (!p) {
     p = fetch('https://api.inworld.ai/tts/v1/voice', {
       method: 'POST',
@@ -9055,7 +9100,7 @@ const voiceClean = text => { let num = false; return String(text).replace(/\{([^
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
 function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
   const clean = voiceClean(text);
-  if (voiceOn && voiceKey && voiceIdFor(who) && clean.trim()) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
+  if (voiceOn && voiceIdFor(who) && clean.trim() && (voiceKey || hasLocalVoice(clean, voiceIdFor(who), rate))) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
 async function sayInworld(text, voiceId, req, rate, onStart) {
   const url = await voiceFetch(text, voiceId, rate);
@@ -9077,9 +9122,9 @@ function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart)
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = voiceIdFor(who);
-  if (!voiceKey || !voiceId) return sayBuiltIn(clean, rate, who, onStart);
+  if (!voiceId || (!voiceKey && !hasLocalVoice(clean, voiceId, rate))) return onStart && onStart(null);
   const req = voiceReq;
-  sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq) sayBuiltIn(clean, rate, who, onStart); });
+  sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq && onStart) onStart(null); });   // offline and not saved: silent
 }
 //@src 365-talk-interaction.js
 // ---------------------------------------------------------------- talk: visual-novel conversations with 2D portraits
@@ -9770,6 +9815,7 @@ scene.add(EKIIN3D.root);
 // さくら書店 (a bookshop), さくま歯科 (a dentist), くらや (a shop). Each answers kindly and points you on.
 // The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
 VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
+Object.assign(VOICES, { shoten: 'Satoshi', shika: 'Asuka', kuraya: 'Haruto' });   // 364-voice.js: Inworld's Japanese voices
 const KNOCK = { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
 const WRONG_DOORS = [
   { x: -5.3, z: 31, script: { who: 'shoten', name: '店員さん', lines: [KNOCK,
@@ -11318,6 +11364,63 @@ addEventListener('keydown', e => {
   if (!e.repeat && (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e')) noteClose();
 }, true);
 addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImmediatePropagation(); }, true);
+//@src 3699-voice-harvest.js
+// ---------------------------------------------------------------- voice harvest (?debug only): every line the game can say, for offline voices
+// voiceHarvest() lists { voiceId, rate, text } for each line, exactly as speak() would send it to Inworld (364-voice.js),
+// for both narrators (Jason, Hina) and both voice speeds (ふつう, ゆっくり). tools/fetch-voices.mjs turns the list into
+// sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
+// New conversation? Add its script to HARVEST_TALKS below.
+// Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, ...WRONG_DOORS.map(d => d.script)];
+function voiceHarvest() {
+  const out = new Map(), set0 = { ...UI_SET };
+  const add = (text, who, rate) => {
+    const clean = voiceClean(text), voiceId = voiceIdFor(who);
+    if (!clean.trim() || !voiceId) return;   // no Inworld voice (e.g. the wrong doors): the built-in voice, already offline
+    const r = rate === undefined ? (VOICE_RATE[who] || 1) * uiVoiceMul() : rate;
+    out.set(voiceId + '|' + r + '|' + clean, { voiceId, rate: r, text: clean });
+  };
+  const narrLines = [];   // everything the narrator reads, collected once, voiced per narrator and speed below
+  const N = s => narrLines.push(s);
+  // signs (340) and sign words in the 手帳 (3405) are read from their kana
+  for (const o of tappables) { const i = o.userData.info; if (i && i.ruby) N(i.ruby.map(([k, r]) => r || k).join('')); }
+  // lesson examples (362)
+  for (const c of LESSON1) for (const it of c.items || []) N(it.jp);
+  N('コーヒーをください');
+  // phrases stamped into the 手帳 (3685 → 3405 nbkSay)
+  const rewards = [CLASS_STAMP_FROM];
+  const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.reward) rewards.push(v.reward); Object.values(v).forEach(walk); } };
+  walk(HARVEST_TALKS().map(playerFill));
+  for (const r of rewards) N(nbkSpeech(nbkText(r.jp)));
+  // the diary (3407): every sentence with every word you can pick, on a first day and a later day
+  const log0 = DIARY_LOG, hist0 = DY_HIST, words0 = diaryWords0;
+  try {
+    DIARY_LOG = [{ kind: 'askway' }, { kind: 'met', data: 'tanaka' }, { kind: 'class' }, { kind: 'order', data: 'hot' }, { kind: 'order', data: 'ice' }, { kind: 'met', data: 'sato' }];
+    for (const hist of [[], [{}]]) for (const d of Object.keys(DRINKS)) for (let w = 1; w <= 11; w++) {
+      DY_HIST = hist; DIARY_LOG = DIARY_LOG.filter(e => e.kind !== 'drink').concat([{ kind: 'drink', data: d }]); diaryWords0 = diaryCount(false) - w;
+      for (const L of diaryLines()) for (const o of L.opts) N(dyFill(L, o).say);
+    }
+  } finally { DIARY_LOG = log0; DY_HIST = hist0; diaryWords0 = words0; }
+  // fixed lines: settings preview (328), good night / good morning (3407, 3694), the passport (3275)
+  N('みなとえき'); N('おやすみなさい'); N('おはようございます'); N('はじめまして。');
+  if (playerName.kana) N(`はじめまして。${playerName.kana}です。`);
+  try {
+    for (const voice of ['normal', 'slow']) {
+      UI_SET.voice = voice;
+      for (const narr of Object.keys(NARR_VOICES)) { UI_SET.narr = narr; narrLines.forEach(s => add(s, 'narr')); }
+      UI_SET.narr = set0.narr;
+      for (const S of HARVEST_TALKS().map(playerFill)) for (const l of S.lines) if ((l.by || 'npc') === 'npc') add(l.jp, S.who);
+    }
+  } finally { Object.assign(UI_SET, set0); }
+  return [...out.values()];
+}
+// saves the list as voice-lines.json (your Downloads folder), for tools/fetch-voices.mjs
+function voiceDownload() {
+  const a = document.createElement('a'), list = voiceHarvest();
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' })); a.download = 'voice-lines.json'; a.click();
+  return list.length + ' lines';
+}
+if (params.has('debug')) Object.assign(window, { voiceHarvest, voiceDownload });
 //@src 370-loop.js
 // ================================================================ loop
 const clock = new THREE.Clock();
