@@ -18,8 +18,11 @@ scene.add(CLASSMATE3D.root);
   box(.004, .01, .25, std('#C9C2B4'), dx, top + .006, dz - .08, scene, false);   // the spine
   for (let k = 0; k < 6; k++) box(.13, .002, .004, std('#9FB4CF'), dx - .09, top + .009, dz - .16 + k * .035, scene, false);   // her lines of notes
   const pen = cyl(.005, .005, .15, std('#E9C46A'), dx + .11, top + .01, dz - .1, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, .5);
-  const S = { line: null, act: null, still: 0, chairTaken: false };
-  addTalkSpot(dx - .55, cz + .05, 1.4, 'hanasu', CLASSMATE_TALK);   // from the aisle beside her
+  const S = { line: null, act: null, still: 0, chairTaken: false, stepOut: 0 };
+  addTalkSpot(dx - .25, dz + .1, 1.7, 'hanasu', CLASSMATE_TALK);   // from in front of her desk or the aisle beside it
+  // you talk standing in front of her desk, looking down at her across her notebook. The gap between her desk and the
+  // chair in front is barely wider than you, so when the talk ends you step back out into the aisle
+  const front = [dx, dz + .57], aisle = [dx - 1.0, dz + .57];
   people3dStage.push(dt => {
     if (!S.chairTaken) {   // her chair is taken, so you can't sit in it (the school's seats exist once the street is built)
       const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2);
@@ -34,11 +37,21 @@ scene.add(CLASSMATE3D.root);
     }
     S.still += dt;
     if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
-    if (!T && S.line) { S.line = null; S.act = null; P.face = ''; }
+    if (!T && S.line) { S.line = null; S.act = null; P.face = ''; S.stepOut = .9; }
+    if (S.stepOut > 0 && !talking) {
+      S.stepOut -= dt; const k = Math.min(1, dt * 4);
+      player.pos.x += (aisle[0] - player.pos.x) * k; player.pos.z += (aisle[1] - player.pos.z) * k;
+    }
     P.speaking = talkMouth(T);   // 365
     // she looks up at you when you're close; otherwise she reads her notebook
     const near = Math.hypot(player.pos.x - dx, player.pos.z - cz) < 2.6 && Math.abs(player.fy - fl) < 1.5;
     P.update(dt, T || near ? camera.position : notes);
-    if (T) people3dFrame(P, fl + 1.15, dx - 1.0, cz + .1, dt);   // you stand in the aisle beside her desk
+    if (T) {   // you walk round to the front of her desk and look down at her across her notebook, with her in the middle of your view
+      const k = Math.min(1, dt * 3), vx = dx - camera.position.x, vz = cz + .15 - camera.position.z;
+      const yaw = Math.atan2(-vx, -vz), pitch = Math.atan2(fl + .95 - camera.position.y, Math.hypot(vx, vz));
+      player.yaw += Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)) * k;
+      player.pitch += (pitch - player.pitch) * k;
+      player.pos.x += (front[0] - player.pos.x) * k; player.pos.z += (front[1] - player.pos.z) * k;
+    }
   });
 }
