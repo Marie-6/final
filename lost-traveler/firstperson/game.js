@@ -7955,8 +7955,8 @@ setTimeout(() => { goalPaint(); goalTrack(); }, 0);   // after 340 has declared 
 const TOUR_STEPS = [
   { at: null, title: 'ようこそ！', en: { h: 'Welcome to みなと町', p: 'Your first day in Japan. Here are a few quick tips.' },
     zh: { h: '欢迎来到みなと町', p: '你在日本的第一天。先看几个小提示吧。' } },
-  { at: '.help', title: 'あるく', en: { h: 'Move around', p: 'Click the street, then move the mouse to look.<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> sit / use<br>Click a sign to read it. <kbd>Esc</kbd> frees the mouse.' },
-    zh: { h: '走动', p: '先点一下街道，再移动鼠标看四周。<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>E</kbd> 坐下 / 使用<br>点招牌可以读它。<kbd>Esc</kbd> 放开鼠标。' },
+  { at: '.help', title: 'あるく', en: { h: 'Move around', p: 'Click the street, then move the mouse (or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>) to look.<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> sit / use<br>Click a sign to read it. <kbd>Esc</kbd> frees the mouse.' },
+    zh: { h: '走动', p: '先点一下街道，再移动鼠标（或 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>）看四周。<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>E</kbd> 坐下 / 使用<br>点招牌可以读它。<kbd>Esc</kbd> 放开鼠标。' },
     touch: { en: 'Drag to look around. Hold ▲ ▼ to walk.<br>Tap a sign to read it.', zh: '拖动屏幕看四周，按住 ▲ ▼ 走路。<br>点招牌可以读它。' } },
   { at: '#goal .mid', title: 'もくひょう', en: { h: 'Your mission', p: 'This sign tells you what to do next. Finish it and the next mission appears.' },
     zh: { h: '你的任务', p: '这个牌子告诉你下一步做什么。完成后会出现下一个任务。' } },
@@ -11063,8 +11063,11 @@ function placeSun(cz) {
 }
 function frame() {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  const fwd = (keys.has('w') || keys.has('arrowup') || hold.fwd) - (keys.has('s') || keys.has('arrowdown') || hold.back);
-  const side = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft'));
+  const fwd = (keys.has('w') || hold.fwd) - (keys.has('s') || hold.back);
+  const side = keys.has('d') - keys.has('a');
+  // arrow keys turn your head (the mouse still works too)
+  const turnX = keys.has('arrowright') - keys.has('arrowleft'), turnY = keys.has('arrowdown') - keys.has('arrowup');
+  if ((turnX || turnY) && !actAnim && !seatAnim && !talking) look(turnX, turnY, 1.9 * dt);
   const speed = keys.has('shift') ? 7 : 3.4;
   if (actAnim) {
     const A = actAnim; A.t = Math.min(1, A.t + dt / A.dur); A.step(A.t);

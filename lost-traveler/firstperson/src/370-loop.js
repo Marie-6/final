@@ -16,8 +16,11 @@ function placeSun(cz) {
 }
 function frame() {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  const fwd = (keys.has('w') || keys.has('arrowup') || hold.fwd) - (keys.has('s') || keys.has('arrowdown') || hold.back);
-  const side = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft'));
+  const fwd = (keys.has('w') || hold.fwd) - (keys.has('s') || hold.back);
+  const side = keys.has('d') - keys.has('a');
+  // arrow keys turn your head (the mouse still works too)
+  const turnX = keys.has('arrowright') - keys.has('arrowleft'), turnY = keys.has('arrowdown') - keys.has('arrowup');
+  if ((turnX || turnY) && !actAnim && !seatAnim && !talking) look(turnX, turnY, 1.9 * dt);
   const speed = keys.has('shift') ? 7 : 3.4;
   if (actAnim) {
     const A = actAnim; A.t = Math.min(1, A.t + dt / A.dur); A.step(A.t);
