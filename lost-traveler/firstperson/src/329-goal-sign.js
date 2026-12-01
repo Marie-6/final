@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------- goal tracker: a 駅名標 (station-name sign), top left
 // Day 1 is a train line: previous stop ← current goal → next stop. The sign says what to do and where:
-//   - the place as a big name with an icon badge (person 駅員さん, bell 受付, school 教室, cup カフェ) and progress dots (● ● ○ ○)
-//   - an amber arrow + distance that turn with you, and a short hint ("across the street from the school")
-//   - a small pin floating over the place in the world while it is in front of you
+//   - what to do as the big headline, the place under it in amber (with its reading), an icon badge and progress dots (● ● ○ ○)
+//   - in the world: an amber label + ▼ over the place, or an edge dot + ▸ when it's off screen (the free step has neither)
 // Hidden during conversations, in class and in settings.
 //   goalReach(n)  moves the sign to step n (it never goes back). Hooks: a script line with goal: n (365), 362 after class.
 const GOAL_STEPS = [
@@ -60,19 +59,17 @@ const goalEl = (() => {
 #goal .dots i.now{background:var(--sun);box-shadow:0 0 0 2px rgba(255,201,60,.35)}
 #goal .mid{display:flex;align-items:center;gap:12px;padding:4px 14px 6px 12px}
 #goal .ic{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--matcha);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
-#goal .nm{font:900 28px var(--font);line-height:1.45}
-#goal .nm rt{font-size:10px;color:var(--sun);font-weight:700}
-#goal .task{font:700 12px var(--font);margin-top:-2px;color:#fff}
-#goal .where{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.08);font:500 11px var(--font);color:#C5D0E6}
-#goal .where b{font:900 13px var(--font);color:var(--sun);white-space:nowrap}
-#goal .where .ar{flex:none;width:20px;height:20px;display:grid;place-items:center;transition:transform .12s linear}
-#goal .where.here .ar{transform:none!important}
+#goal .mid{padding:6px 14px 10px 12px!important}
+#goal .task{font:900 19px var(--font);line-height:1.3;color:#fff}
+#goal .nm{margin-top:3px;font:900 16px var(--font);line-height:1.5;color:var(--sun)}
+#goal .nm rt{font-size:8px;color:var(--sun);font-weight:700}
+#goal .nm .ro{font:700 11px var(--font);color:#C5D0E6}
+#goal .hn{display:none;margin-top:4px;font:500 11px var(--font);color:#C5D0E6}
+#goal.free .hn{display:block}
 #goal .band{display:flex;justify-content:space-between;padding:4px 12px 5px;background:var(--matcha);font:900 12px var(--font);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 #goal .band rt{font-size:6px;color:#fff}
 #goal .stamp{position:absolute;right:8px;top:14px;width:70px;height:70px;border-radius:50%;border:4px solid var(--hanko);color:var(--hanko);display:none;place-items:center;font:900 17px var(--font);transform:rotate(-14deg);background:rgba(255,248,238,.92)}
 #goal.done .stamp{display:grid;animation:goalStamp .35s ease-out}
-#goal.done .where{display:none}
-#goal.free .where .ar,#goal.free .where b{display:none}
 #goal.moved .bd{animation:goalMove .5s ease-out}
 @keyframes goalStamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
 @keyframes goalMove{0%{transform:translateX(-10px);opacity:.4}100%{transform:none;opacity:1}}
@@ -92,12 +89,11 @@ const goalEl = (() => {
 #goalEdge small{position:absolute;left:50%;top:23px;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:var(--sun);box-shadow:var(--lift);font:900 11px var(--font);color:var(--ink2);white-space:nowrap}
 body:has(#talk.on) #goal,body:has(#lesson1.on) #goal,body:has(#set.on) #goal,body.shot #goal{display:none}
 body:has(#talk.on) :is(#goalPin,#goalEdge),body:has(#lesson1.on) :is(#goalPin,#goalEdge),body:has(#set.on) :is(#goalPin,#goalEdge),body.shot :is(#goalPin,#goalEdge),body.title :is(#goalPin,#goalEdge){display:none!important}
-@media (max-width:620px){#goal{width:220px}#goal .nm{font-size:21px}#goal .ic{width:34px;height:34px}}`;
+@media (max-width:620px){#goal{width:220px}#goal .task{font-size:16px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
   el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"></span></div>`
-    + '<div class="mid"><span class="ic"></span><div><div class="nm"></div><div class="task"></div></div></div>'
-    + `<div class="where"><span class="ar">${uiIcon('arrow', '#FFC93C', 18)}</span><b></b><span class="hn"></span></div>`
+    + '<div class="mid"><span class="ic"></span><div><div class="task"></div><div class="nm"></div><div class="hn"></div></div></div>'
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
   document.body.appendChild(el);
   return el;
@@ -123,8 +119,9 @@ function goalPaint() {
   const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done);
   q('.dots').innerHTML = today.map(i => `<i class="${i < goalStep ? 'on' : i === goalStep ? 'now' : ''}"></i>`).join('');
   q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
-  q('.nm').innerHTML = paperRuby(s.name);
-  q('.task').innerHTML = (en ? `<span class="ro">${s.ro} · </span>` : '') + (en ? s.en : s.zh);
+  // what to do is the headline; the place (in Japanese, with its reading) sits under it
+  q('.task').textContent = en ? s.en : s.zh;
+  q('.nm').innerHTML = paperRuby(s.name) + (en && !s.done ? ` <span class="ro">· ${s.ro}</span>` : '');
   q('.hn').textContent = s.hint ? (en ? s.hint.en : s.hint.zh) : '';
   q('.pv').innerHTML = '← ' + paperRuby(s.prev);
   q('.nx').innerHTML = paperRuby(s.next) + ' →';
@@ -145,19 +142,15 @@ const goalV = new THREE.Vector3();
 let goalLastDist = -1;
 function goalTrack() {
   requestAnimationFrame(goalTrack);
-  const s = GOAL_STEPS[goalStep], t = s.at && s.at(), where = goalEl.querySelector('.where');
+  const s = GOAL_STEPS[goalStep], t = s.at && s.at();
   if (!t || document.getElementById('loading')) { goalPin.style.display = goalEdge.style.display = 'none'; return; }
   const dx = t.x - player.pos.x, dz = t.z - player.pos.z, d = Math.hypot(dx, dz);
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
-  const ahead = dx * fx + dz * fz, side = dx * rx + dz * rz, ang = Math.atan2(side, ahead) * 180 / Math.PI;
-  const here = d < 3, en = lang === 'en';
+  const ahead = dx * fx + dz * fz, side = dx * rx + dz * rz;
   if (s.reach && d < s.reach && Math.abs((t.y || 0) - player.fy) < 1.5) { goalReach(goalStep + 1); return; }   // walked there: done
-  where.classList.toggle('here', here);
-  where.querySelector('.ar').style.transform = `rotate(${ang.toFixed(1)}deg)`;
   const m = Math.round(d);
-  if (m !== goalLastDist || here !== where._here) {
-    goalLastDist = m; where._here = here;
-    where.querySelector('b').textContent = here ? (en ? 'ここ！ You\'re here' : 'ここ！就在这里') : `${m} m`;
+  if (m !== goalLastDist) {
+    goalLastDist = m;
     goalPin.querySelector('small').textContent = goalEdge.querySelector('small').textContent = `${m} m`;
   }
   const near = d < 1.6;   // standing on it: no marker needed
