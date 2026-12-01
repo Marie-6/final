@@ -6781,6 +6781,7 @@ function updateLife(dt) {
 //   person.root            the group to place in the world (faces +z)
 //   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
+//   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
 // people3d[who] = person   → the talk system (365) shows them in the world instead of a 2D portrait.
 const people3d = {};
 const P3_GRAIN = (() => {          // a soft mottled grain so the colours look painted, not plastic
@@ -7015,6 +7016,10 @@ function makePerson3d(o) {
       A.el.rotation.set(-.18 - P.walk * .12, 0, 0);
       A.hand.rotation.set(0, 0, 0);
     });
+    if (P.sit) {   // seated on a chair (the caller lowers root so the hips rest on the seat): thighs forward, shins down, forearms on the desk
+      legs.forEach(L => { L.hip.rotation.x = -Math.PI / 2; L.knee.rotation.x = Math.PI / 2; });
+      arms.forEach(A => { A.sh.rotation.x = -.45; A.sh.rotation.z = A.s * .05; A.el.rotation.x = -1.05; });
+    }
     let bow = 0, headNod = 0;
     const G = P.gesture;
     if (G) {
@@ -9862,6 +9867,116 @@ SATO3D.root.visible = false;   // until room 101 is built
     P.speaking = talkMouth(T);   // 365
     P.update(dt, T || R.open > .2 ? camera.position : null);
     if (T) people3dFrame(P, R.fl + 1.8, R.x + 1.45, R.dz, dt);   // your view turns to the door; a step back, clear of its swing
+  });
+}
+//@src 36893-talk-classmate.js
+// ---------------------------------------------------------------- talk: ミンジュ, a classmate in the 初級クラス
+// She leans by the window at the back of the classroom (36894-classmate-3d.js). An optional talk, outside the goal steps:
+// はじめまして, どこから来ましたか / 〜から来ました, よろしくおねがいします. Your country answer is your pick: every one is right.
+VERBS.hanasu = VERBS.hanasu || { r: [['話', 'はな'], ['す', '']], ro: 'hanasu', en: 'Talk', zh: '说话' };
+VOICES.classmate = 'Hina';
+BUILTIN_VOICE.classmate = { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.2 };
+TALK_ROLE.classmate = { en: 'classmate · 初級クラス', zh: '同学 · 初級クラス' };
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="classmate"]{--who:#3E7CB1;--hair:#2A1E1A;--face-bg:#BFD7EA}' }));
+const CLASS_STAMP_FROM = { place: '初級クラス', jp: '〜からきました', ro: '~ kara kimashita', en: 'I came from ~', zh: '我来自~' };
+const CLASSMATE_TALK = {
+  who: 'classmate', name: 'ミンジュさん', again: 'again',
+  lines: [
+    { jp: 'あ、こんにちは！', ro: 'A, konnichiwa!', en: 'Oh, hello!', zh: '啊，你好！', face: 'smile', act: 'wave' },
+    { id: 'new', jp: 'あたらしい クラスメートですか？', ro: 'Atarashii kurasumēto desu ka?', en: 'Are you a new classmate?', zh: '你是新同学吗？',
+      choices: [
+        { jp: 'はい、そうです。', ro: 'Hai, sō desu.', en: "Yes, that's right.", zh: '是的。', next: 'hajime' },
+        { jp: 'いただきます。', ro: 'Itadakimasu.', en: "(Said before eating.)", zh: '我开动了。', next: 'eat', miss: true },
+      ] },
+    { id: 'eat', jp: 'ふふ、ここは {教室|きょうしつ}ですよ。ごはんじゃ ありません。', ro: 'Fufu, koko wa kyōshitsu desu yo. Gohan ja arimasen.', en: "Heh, this is a classroom. It's not mealtime!", zh: '呵呵，这里是教室哦，不是吃饭的时候。', face: 'smile', next: 'new' },
+    { id: 'hajime', jp: 'はじめまして。ミンジュです。', ro: 'Hajimemashite. Minju desu.', en: "Nice to meet you. I'm Minju.", zh: '初次见面，我是敏珠。', face: 'smile', act: 'bow', introduce: true,
+      choices: [
+        { jp: 'はじめまして。%NAME%です。', ro: 'Hajimemashite. %RO% desu.', en: "Nice to meet you. I'm %RO%.", zh: '初次见面，我是%RO%。', next: 'from',
+          reward: { place: '初級クラス', jp: 'はじめまして', ro: 'Hajimemashite', en: 'Nice to meet you', zh: '初次见面' } },
+        { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye', miss: true },
+      ] },
+    { id: 'bye', jp: 'えっ？ まだ はじめましてですよ！', ro: 'E? Mada hajimemashite desu yo!', en: "Huh? We've only just met!", zh: '诶？我们才刚认识呀！', face: 'surprised', next: 'hajime' },
+    { id: 'from', jp: '%NAME%さんは どこから {来|き}ましたか？', ro: '%RO%-san wa doko kara kimashita ka?', en: 'Where are you from, %RO%?', zh: '%RO%，你是从哪里来的？',
+      choices: [
+        { jp: 'アメリカから {来|き}ました。', ro: 'Amerika kara kimashita.', en: 'I came from America.', zh: '我从美国来。', next: 'me', reward: CLASS_STAMP_FROM },
+        { jp: '{中国|ちゅうごく}から {来|き}ました。', ro: 'Chūgoku kara kimashita.', en: 'I came from China.', zh: '我从中国来。', next: 'me', reward: CLASS_STAMP_FROM },
+        { jp: 'イギリスから {来|き}ました。', ro: 'Igirisu kara kimashita.', en: 'I came from the UK.', zh: '我从英国来。', next: 'me', reward: CLASS_STAMP_FROM },
+      ] },
+    { id: 'me', jp: 'そうですか！ わたしは {韓国|かんこく}から {来|き}ました。', ro: 'Sō desu ka! Watashi wa Kankoku kara kimashita.', en: 'Oh, really! I came from Korea.', zh: '是吗！我从韩国来。', face: 'smile', act: 'nod' },
+    { id: 'gamba', jp: 'いっしょに がんばりましょう！', ro: 'Issho ni ganbarimashō!', en: "Let's do our best together!", zh: '一起加油吧！', face: 'smile',
+      choices: [
+        { jp: 'よろしく おねがいします。', ro: 'Yoroshiku onegaishimasu.', en: 'I look forward to it.', zh: '请多关照。', next: 'end',
+          reward: { place: '初級クラス', jp: 'よろしくおねがいします', ro: 'Yoroshiku onegaishimasu', en: 'Nice to meet you / Please treat me well', zh: '请多关照' } },
+        { jp: 'おやすみなさい。', ro: 'Oyasuminasai.', en: 'Good night.', zh: '晚安。', next: 'sleep', miss: true },
+      ] },
+    { id: 'sleep', jp: 'ええっ、{授業|じゅぎょう}の {前|まえ}に {寝|ね}ちゃ だめですよ！', ro: 'Ee, jugyō no mae ni necha dame desu yo!', en: "Whoa, no sleeping before class!", zh: '诶，上课前可不能睡觉哦！', face: 'surprised', next: 'gamba' },
+    { id: 'end', jp: 'こちらこそ、よろしく おねがいします！', ro: 'Kochira koso, yoroshiku onegaishimasu!', en: 'Likewise, nice to meet you!', zh: '我也请你多关照！', face: 'smile', act: 'bow', end: true },
+    { id: 'again', jp: 'あ、%NAME%さん！ {授業|じゅぎょう}、がんばりましょうね。', ro: 'A, %RO%-san! Jugyō, ganbarimashō ne.', en: "Oh, %RO%! Let's do our best in class.", zh: '啊，%RO%！上课一起加油吧。', face: 'smile', act: 'wave', end: true },
+  ],
+};
+//@src 36894-classmate-3d.js
+// ---------------------------------------------------------------- ミンジュ in 3D, studying at her desk in the 初級クラス
+// She sits at the window-side desk in the middle row (150-build-the-school.js), facing the board, her notebook open,
+// reading over her notes. When you come near she looks up at you; press E near her to talk
+// (36893-talk-classmate.js): she stays seated, turns her head to you, waves, nods and bows from her chair.
+const CLASSMATE3D = makePerson3d({
+  skin: '#F6D9C4', hair: '#2A1E1A', hairStyle: 'bob', lashes: true, lips: '#C26A6A',
+  shirt: '#7FA3C8', pants: '#3A4560', shoes: '#EDE8E0', scale: .9,
+});
+people3d.classmate = CLASSMATE3D;
+scene.add(CLASSMATE3D.root);
+{
+  const P = CLASSMATE3D, fl = SCH.FL, dx = -16.8, dz = 21.35, cz = dz - .5;   // her desk, and her chair behind it
+  P.sit = true;
+  P.root.position.set(dx, fl - .32 * .9, cz + .02); P.root.rotation.y = 0;   // facing the board (+z)
+  // an open notebook and a pencil on her desk
+  const top = fl + .73, notes = new THREE.Vector3(dx, top, dz - .05);
+  box(.36, .008, .25, std('#FBFAF5', { roughness: .8 }), dx, top + .004, dz - .08, scene, false);
+  box(.004, .01, .25, std('#C9C2B4'), dx, top + .006, dz - .08, scene, false);   // the spine
+  for (let k = 0; k < 6; k++) box(.13, .002, .004, std('#9FB4CF'), dx - .09, top + .009, dz - .16 + k * .035, scene, false);   // her lines of notes
+  const pen = cyl(.005, .005, .15, std('#E9C46A'), dx + .11, top + .01, dz - .1, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, .5);
+  const S = { line: null, act: null, still: 0, chairTaken: false, move: null, on: false };
+  addTalkSpot(dx - .25, dz + .1, 1.7, 'hanasu', CLASSMATE_TALK);   // from the aisle beside her or in front of her desk
+  // you talk from wherever you are (beside her is fine): you don't move, your view just turns gently to her
+  const glide = (x, z, yaw, pitch, dur) => {
+    const a = Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw));
+    S.move = { t: 0, dur, x0: player.pos.x, z0: player.pos.z, x, z, y0: player.yaw, dy: yaw == null ? 0 : a, p0: player.pitch, dp: pitch == null ? 0 : pitch - player.pitch };
+  };
+  const glideStep = dt => {
+    const M = S.move; if (!M) return;
+    M.t = Math.min(1, M.t + dt / M.dur); const e = M.t * M.t * (3 - 2 * M.t);   // ease in and out
+    player.pos.x = M.x0 + (M.x - M.x0) * e; player.pos.z = M.z0 + (M.z - M.z0) * e;
+    player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
+    if (M.t >= 1) S.move = null;
+  };
+  people3dStage.push(dt => {
+    if (!S.chairTaken) {   // her chair is taken, so you can't sit in it (the school's seats exist once the street is built)
+      const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2);
+      if (i >= 0) { seats.splice(i, 1); S.chairTaken = true; }
+    }
+    const T = talking && talking.script.who === 'classmate' ? talking : null;
+    // the talk starts: your view turns gently to her (you stay where you are)
+    if (T && !S.on) {
+      const ex = player.pos.x - dx, ez = player.pos.z - cz;
+      S.on = true; glide(player.pos.x, player.pos.z, Math.atan2(ex, ez), Math.atan2(fl + 1.0 - camera.position.y, Math.hypot(ex, ez)), 1.0);
+    }
+    if (T && T.line !== S.line) {
+      S.line = T.line; S.still = 0;
+      const by = T.line.by || 'npc';
+      if (by === 'npc') { P.face = T.line.face || ''; S.act = T.line.act || null; }
+      else if (by === 'me') P.face = '';
+    }
+    S.still += dt;
+    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
+    if (!T && S.on) { S.on = false; S.line = null; S.act = null; P.face = ''; S.move = null; }
+    if (!talking || T) glideStep(dt);
+    // while you talk she turns sideways in her chair toward you (at most a quarter turn), then back to her notebook
+    const want = T ? THREE.MathUtils.clamp(Math.atan2(player.pos.x - dx, player.pos.z - cz), -1.6, 1.6) : 0;
+    P.root.rotation.y += (want - P.root.rotation.y) * Math.min(1, dt * 3);
+    P.speaking = talkMouth(T);   // 365
+    // she looks up at you when you're close; otherwise she reads her notebook
+    const near = Math.hypot(player.pos.x - dx, player.pos.z - cz) < 2.6 && Math.abs(player.fy - fl) < 1.5;
+    P.update(dt, T || near ? camera.position : notes);
   });
 }
 //@src 36897-talk-cafe-guest.js
