@@ -278,7 +278,7 @@ ppGo.addEventListener('click', passportSave);
 passportEl.querySelector('.say').addEventListener('click', () => {
   const say = passportEl.querySelector('.say'), nm = talkEscName(/[A-Za-z]/.test(ppKana.value) ? passLetters(ppKana.value) : ppKana.value);
   say.classList.add('playing');
-  speak(nm ? `はじめまして。${nm}です。` : 'はじめまして。', 'narr', .8 * uiVoiceMul(), ms => setTimeout(() => say.classList.remove('playing'), ms || 2500));
+  speak(nm ? `はじめまして。${nm}です。` : 'はじめまして。', 'narr', voiceRate('narr') * uiVoiceMul(), ms => setTimeout(() => say.classList.remove('playing'), ms || 2500));
 });
 passportEl.querySelector('.look').addEventListener('click', e => { const b = e.target.closest('button'); if (b) passportEl.dataset.look = b.dataset.k; });
 // typing your name must not walk you around, and Esc/Tab mustn't open 設定 (this runs before 328's key handler)

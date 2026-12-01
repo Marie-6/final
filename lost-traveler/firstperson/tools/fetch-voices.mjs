@@ -56,7 +56,8 @@ async function one(l) {
     }
   }
 }
-// Fish Audio: the voice model id is after 'fish-'; the line comes back at normal speed, and ffmpeg slows it to l.rate
+// Fish Audio: the voice model id is after 'fish-'; the line comes back at normal speed, and ffmpeg slows it to l.rate.
+// ffmpeg also trims the hiss/breath some Fish voices start with (the narrator's ~0.1 s of noise before the first word)
 async function fishLine(l, out) {
   const r = await fetch('https://api.fish.audio/v1/tts', {
     method: 'POST',
@@ -65,9 +66,9 @@ async function fishLine(l, out) {
   });
   if (!r.ok) throw new Error('Fish ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const mp3 = Buffer.from(await r.arrayBuffer());
-  if (Math.abs(l.rate - 1) < .01) return fs.writeFileSync(out, mp3);
   const tmp = out + '.src.mp3'; fs.writeFileSync(tmp, mp3);
-  try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-filter:a', `atempo=${Math.max(.5, l.rate)}`, out]); }
+  const trim = 'silenceremove=start_periods=1:start_threshold=-30dB:start_silence=0.03,afade=t=in:d=0.03';
+  try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-filter:a', `${trim},atempo=${Math.max(.5, l.rate)}`, out]); }
   finally { fs.rmSync(tmp, { force: true }); }
 }
 const queue = [...todo];

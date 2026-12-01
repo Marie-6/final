@@ -8,6 +8,8 @@ const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', sato: 'Rup
 const NARR_VOICES = { jason: 'Jason', hina: 'Hina' };
 const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : VOICES[who];
 const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): the narrator reads slowly
+const NARR_RATE = { jason: .8, hina: .8 };   // per narrator (both have saved mp3s at .8)
+const voiceRate = who => (who === 'narr' && NARR_RATE[UI_SET.narr]) || VOICE_RATE[who] || 1;
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
 const voiceCache = new Map();   // voice + text -> audio URL, so each line is only paid for once
@@ -87,7 +89,7 @@ function voiceFetch(text, voiceId, rate) {
 // ({分|ふん}, {円|えん}): those go as kana, so a number is never read in English and 2分 is にふん
 const voiceClean = text => { let num = false; return String(text).replace(/\{([^|}]+)\|([^}]+)\}/g, (m, k, r) => { const n = /[0-9０-９A-Za-z]/.test(k), kana = n || num; num = n; return kana ? r : k; }).replace(/[〜~♪]/g, ''); };
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
-function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
+function voicePrefetch(text, who, rate = voiceRate(who) * uiVoiceMul()) {
   const clean = voiceClean(text);
   if (voiceOn && voiceIdFor(who) && clean.trim() && (voiceKey || hasLocalVoice(clean, voiceIdFor(who), rate))) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
@@ -105,7 +107,7 @@ const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.e
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
-function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart) {
+function speak(text, who, rate = voiceRate(who) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
   stopVoice();
   const clean = voiceClean(text);

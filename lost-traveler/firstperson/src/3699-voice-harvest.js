@@ -10,7 +10,7 @@ function voiceHarvest() {
   const add = (text, who, rate) => {
     const clean = voiceClean(text), voiceId = voiceIdFor(who);
     if (!clean.trim() || !voiceId) return;   // no Inworld voice (e.g. the wrong doors): the built-in voice, already offline
-    const r = rate === undefined ? (VOICE_RATE[who] || 1) * uiVoiceMul() : rate;
+    const r = rate === undefined ? voiceRate(who) * uiVoiceMul() : rate;
     out.set(voiceId + '|' + r + '|' + clean, { voiceId, rate: r, text: clean });
   };
   const narrLines = [];   // everything the narrator reads, collected once, voiced per narrator and speed below
