@@ -18,17 +18,36 @@ scene.add(CLASSMATE3D.root);
   box(.004, .01, .25, std('#C9C2B4'), dx, top + .006, dz - .08, scene, false);   // the spine
   for (let k = 0; k < 6; k++) box(.13, .002, .004, std('#9FB4CF'), dx - .09, top + .009, dz - .16 + k * .035, scene, false);   // her lines of notes
   const pen = cyl(.005, .005, .15, std('#E9C46A'), dx + .11, top + .01, dz - .1, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, .5);
-  const S = { line: null, act: null, still: 0, chairTaken: false, stepOut: 0 };
+  const S = { line: null, act: null, still: 0, chairTaken: false, route: [] };
   addTalkSpot(dx - .25, dz + .1, 1.7, 'hanasu', CLASSMATE_TALK);   // from in front of her desk or the aisle beside it
   // you talk standing in front of her desk, looking down at her across her notebook. The gap between her desk and the
   // chair in front is barely wider than you, so when the talk ends you step back out into the aisle
-  const front = [dx, dz + .57], aisle = [dx - 1.0, dz + .57];
+  const front = [dx, dz + .57], aisleX = dx - 1.0, windowX = dx + .9;
+  const WALK = 1.3, TURN = 1.4;   // an unhurried walk (m/s), and how fast your view can turn (rad/s), like turning your head
+  // walk along the route a step at a time, with footsteps and the step bob, the same as walking yourself (370, 3695)
+  const walkRoute = dt => {
+    const to = S.route[0]; if (!to) return false;
+    const ex = to[0] - player.pos.x, ez = to[1] - player.pos.z, d = Math.hypot(ex, ez), step = Math.min(d, WALK * dt);
+    if (d > .01) { player.pos.x += ex / d * step; player.pos.z += ez / d * step; player.bob += dt * WALK * 2.2; footstepTick(false); }
+    if (d - step < .01) S.route.shift();
+    return true;
+  };
+  // ease toward an angle, never faster than TURN
+  const turn = (cur, want, dt, wrap) => {
+    let e = want - cur; if (wrap) e = Math.atan2(Math.sin(e), Math.cos(e));
+    return cur + Math.sign(e) * Math.min(Math.abs(e) * Math.min(1, dt * 2.5), TURN * dt);
+  };
   people3dStage.push(dt => {
     if (!S.chairTaken) {   // her chair is taken, so you can't sit in it (the school's seats exist once the street is built)
       const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2);
       if (i >= 0) { seats.splice(i, 1); S.chairTaken = true; }
     }
     const T = talking && talking.script.who === 'classmate' ? talking : null;
+    // the talk starts: walk round to the front of her desk by the nearer aisle (down the aisle, then a step across)
+    if (T && !S.line) {
+      const ax = player.pos.x > dx ? windowX : aisleX, inFront = Math.abs(player.pos.z - front[1]) < .3 && Math.abs(player.pos.x - dx) < 1.2;
+      S.route = inFront ? [front] : [[ax, player.pos.z], [ax, front[1]], front].filter(p => Math.hypot(p[0] - player.pos.x, p[1] - player.pos.z) > .05);
+    }
     if (T && T.line !== S.line) {
       S.line = T.line; S.still = 0;
       const by = T.line.by || 'npc';
@@ -37,21 +56,18 @@ scene.add(CLASSMATE3D.root);
     }
     S.still += dt;
     if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
-    if (!T && S.line) { S.line = null; S.act = null; P.face = ''; S.stepOut = .9; }
-    if (S.stepOut > 0 && !talking) {
-      S.stepOut -= dt; const k = Math.min(1, dt * 4);
-      player.pos.x += (aisle[0] - player.pos.x) * k; player.pos.z += (aisle[1] - player.pos.z) * k;
-    }
+    // the talk ends: the gap in front of her desk is barely wider than you, so step back out into the aisle
+    if (!T && S.line) { S.line = null; S.act = null; P.face = ''; S.route = [[aisleX, front[1]]]; }
+    if (!talking && S.route.length) walkRoute(dt);
     P.speaking = talkMouth(T);   // 365
     // she looks up at you when you're close; otherwise she reads her notebook
     const near = Math.hypot(player.pos.x - dx, player.pos.z - cz) < 2.6 && Math.abs(player.fy - fl) < 1.5;
     P.update(dt, T || near ? camera.position : notes);
-    if (T) {   // you walk round to the front of her desk and look down at her across her notebook, with her in the middle of your view
-      const k = Math.min(1, dt * 3), vx = dx - camera.position.x, vz = cz + .15 - camera.position.z;
-      const yaw = Math.atan2(-vx, -vz), pitch = Math.atan2(fl + .95 - camera.position.y, Math.hypot(vx, vz));
-      player.yaw += Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)) * k;
-      player.pitch += (pitch - player.pitch) * k;
-      player.pos.x += (front[0] - player.pos.x) * k; player.pos.z += (front[1] - player.pos.z) * k;
+    if (T) {   // walk to the front of her desk, your eyes turning to her as you go; there you look down at her across her notebook
+      const walking = walkRoute(dt);
+      const vx = dx - player.pos.x, vz = cz + .15 - player.pos.z;
+      player.yaw = turn(player.yaw, Math.atan2(-vx, -vz), dt, true);
+      player.pitch = turn(player.pitch, walking ? -.25 : Math.atan2(fl + .95 - camera.position.y, Math.hypot(vx, vz)), dt);   // look ahead while walking, down at her once there
     }
   });
 }
