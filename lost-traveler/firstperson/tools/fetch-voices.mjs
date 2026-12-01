@@ -61,7 +61,7 @@ async function fishLine(l, out) {
   const r = await fetch('https://api.fish.audio/v1/tts', {
     method: 'POST',
     headers: { 'Authorization': 'Bearer ' + fishKey, 'Content-Type': 'application/json', 'model': 's2.1-pro-free' },
-    body: JSON.stringify({ text: l.text, reference_id: l.voiceId.slice(5), format: 'mp3' }),
+    body: JSON.stringify({ text: l.text.replace(/\s+/g, ''), reference_id: l.voiceId.slice(5), format: 'mp3' }),   // the spaces between words (there for beginners) make Fish pause mid-sentence
   });
   if (!r.ok) throw new Error('Fish ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const mp3 = Buffer.from(await r.arrayBuffer());
