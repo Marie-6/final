@@ -20,6 +20,7 @@ GUEST3D.root.visible = false;   // until the café is built
     mesh(new THREE.CylinderGeometry(.031, .031, .004, 16), std('#3A2116'), 0, .036, 0, cup, false);   // the coffee
     const h = mesh(new THREE.TorusGeometry(.02, .006, 8, 12, Math.PI), white, .036, 0, 0, cup, false); h.rotation.z = -Math.PI / 2;
     cup.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });   // it moves with his hand: never merged as static (300)
+    S.cup = cup;
   }
   // your view turns gently to him (you don't move): one eased turn
   const turnView = (yaw, pitch, dur) => {
@@ -31,7 +32,13 @@ GUEST3D.root.visible = false;   // until the café is built
       // the table for two behind the register queue: table at (fx + 4.0, za + 5.2), chairs .7 m either side (160-cafe.js)
       S.x = cafeDoor.x + 4.0 - .7; S.z = cafeDoor.za + 5.2;
       P.root.position.set(S.x + .03, .645 + .02 - .82, S.z); P.root.rotation.y = face0; P.root.visible = true;   // hips on the seat (.645)
-      const i = seats.findIndex(s => Math.hypot(s.x - S.x, s.z - S.z) < .2); if (i >= 0) seats.splice(i, 1);   // his chair is taken
+      // his chair is taken, and so is the one across from him (you wouldn't sit down at a stranger's little table),
+      // so E near his table always means talking to him
+      for (const cx of [S.x, S.x + 1.4]) { const i = seats.findIndex(s => Math.hypot(s.x - cx, s.z - S.z) < .2); if (i >= 0) seats.splice(i, 1); }
+      // the same mug standing on the table in front of him: he puts it down while you talk (his right hand waves and nods)
+      const down = S.cup.clone(); down.rotation.set(0, Math.PI, 0); down.position.set(S.x + .42, .945 + .043, S.z + .14); down.visible = false; scene.add(down);
+      down.traverse(m => { if (m.isMesh) dynamic.add(m); });
+      S.down = down;
       addTalkSpot(S.x + .4, S.z, 1.9, 'hanasu', GUEST_TALK);   // a little toward the table, so you can talk from around it
       S.placed = true;
     }
@@ -58,7 +65,8 @@ GUEST3D.root.visible = false;   // until the café is built
     const near = player.pos.x > cafeDoor.x && Math.hypot(player.pos.x - S.x, player.pos.z - S.z) < 3.5;
     P.update(dt, T || near ? camera.position : null);
     // the café table is high: between sips he holds his mug up above it (right forearm raised, mug kept upright)
-    if (!P.gesture || P.gesture.name !== 'sip') { const hand = P.hands[0], el = hand.parent, sh = el.parent; sh.rotation.x = -.7; el.rotation.x = -1.2; hand.rotation.x = .35; }
+    S.cup.visible = !T; S.down.visible = !!T;   // mug in his hand, or down on the table while you talk
+    if (!T && (!P.gesture || P.gesture.name !== 'sip')) { const hand = P.hands[0], el = hand.parent, sh = el.parent; sh.rotation.x = -.7; el.rotation.x = -1.2; hand.rotation.x = .35; }
     if (T && S.move) {
       const M = S.move; M.t = Math.min(1, M.t + dt / M.dur); const e = M.t * M.t * (3 - 2 * M.t);
       player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
