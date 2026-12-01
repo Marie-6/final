@@ -4,6 +4,7 @@
 //   node lost-traveler/firstperson/build.mjs --where 1234   which src file is game.js line 1234?
 // Never edit game.js by hand: it is overwritten on every build.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,7 +21,12 @@ export function build(quiet = false) {
     const text = fs.readFileSync(path.join(srcDir, f), 'utf8').replace(/\n$/, '');
     out.push(`//@src ${f}`, text);
   }
-  fs.writeFileSync(outPath, out.join('\n') + '\n');
+  const js = out.join('\n') + '\n';
+  fs.writeFileSync(outPath, js);
+  // index.html loads game.js?v=<hash of this build>: a new build is a new URL, so browsers never keep running an old copy
+  const v = crypto.createHash('sha1').update(js).digest('hex').slice(0, 10), htmlPath = path.join(dir, 'index.html');
+  const html = fs.readFileSync(htmlPath, 'utf8'), stamped = html.replace(/src="\.\/game\.js(\?v=[0-9a-f]*)?"/, `src="./game.js?v=${v}"`);
+  if (stamped !== html) fs.writeFileSync(htmlPath, stamped);
   if (!quiet) console.log(`built game.js from ${files().length} files (${new Date().toLocaleTimeString()})`);
 }
 

@@ -13,7 +13,7 @@ let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq =
 const voiceCache = new Map();   // voice + text -> audio URL, so each line is only paid for once
 // offline voices: sounds/voice/manifest.json maps 'voiceId|rate|text' to an mp3 made by tools/fetch-voices.mjs (list from 3699-voice-harvest.js)
 let voiceLocal = {};
-fetch('sounds/voice/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { voiceLocal = m; }).catch(() => {});
+fetch('sounds/voice/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(m => { voiceLocal = m; }).catch(() => {});
 const hasLocalVoice = (text, voiceId, rate) => !!voiceLocal[voiceId + '|' + rate + '|' + text];
 try {
   const qs = new URLSearchParams(location.search);
