@@ -10083,7 +10083,26 @@ WALKER3D.root.visible = false;   // until the café is built
   const spot = { x: 0, z: 0, reach: 2.2, word: () => 'kiku', act: () => startTalk(WALKER_TALK), when: () => !talking && player.pos.x < cafeDoor.x - .2, y: 0 };
   actions.push(spot);   // like addTalkSpot (365), but it moves with her, and only from the street (not through the café glass)
   const faceYou = () => P.goTo(P.root.position.x, P.root.position.z, Math.atan2(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z));
-  const walkOn = () => { const e = S.ends[S.leg]; P.goTo(e[0], e[1], null); };
+  // her route: the open pavement on the building side (x = 5.0), drifting gently toward the curb (down to x = 4.46) a couple
+  // of metres before anything in the way (bikes, crates, vending machines) and back after it. Worked out once from the
+  // street's colliders (320), as points every half metre from みなと駅's entrance (z -86) to the far end of the street (z 105).
+  const Z0 = -86, Z1 = 105, STEP = .5, XS = [5.0, 4.88, 4.76, 4.64, 4.55, 4.46];
+  const clear = (x, z) => !colliders.some(b => b.max.y > .3 && b.min.y < 1.6 && x > b.min.x - .24 && x < b.max.x + .24 && z > b.min.z - .3 && z < b.max.z + .3);
+  const makeRoute = () => {
+    const zs = [], xs = [];
+    for (let z = Z0; z <= Z1; z += STEP) { zs.push(z); xs.push(XS.find(x => clear(x, z)) ?? XS[XS.length - 1]); }
+    // ease the sideways moves: at most 6 cm per half metre walked, so she starts drifting out before an obstacle
+    for (let i = 1; i < xs.length; i++) xs[i] = Math.min(xs[i], xs[i - 1] + .06);
+    for (let i = xs.length - 2; i >= 0; i--) xs[i] = Math.min(xs[i], xs[i + 1] + .06);
+    // keep only the corners (where the line bends), plus both ends
+    return zs.map((z, i) => [xs[i], z]).filter((p, i, a) => i === 0 || i === a.length - 1 || Math.abs((a[i + 1][0] - p[0]) - (p[0] - a[i - 1][0])) > .001);
+  };
+  // walk on to the end she's heading for (leg 1: up the street, leg 0: back to the station), from wherever she is now
+  const walkOn = () => {
+    const z = P.root.position.z, pts = S.leg ? S.route.filter(p => p[1] > z + .2) : S.route.filter(p => p[1] < z - .2).reverse();
+    if (!pts.length) return;
+    const last = pts[pts.length - 1]; P.goTo(last[0], last[1], null, pts.slice(0, -1));
+  };
   // her canvas tote bag, hanging from her left hand (it swings as she walks): natural canvas, two cloth handles
   {
     const canvas = std('#E4D7BC', { roughness: .95 }), bag = new THREE.Group(); P.hands[1].add(bag);
@@ -10096,9 +10115,9 @@ WALKER3D.root.visible = false;   // until the café is built
   people3dStage.push(dt => {
     if (!S.placed) {
       if (!cafeDoor.reg) return;
-      const x = 4.46;   // the walking line of the café-side sidewalk, clear of the wall lane and the curb lane (070, 310)
-      S.ends = [[x, -86], [x, 105]];   // みなと駅's entrance (190) … the far end of the street
-      P.root.position.set(x, fl, cafeDoor.za - 3); P.root.visible = true; P.speed = .75;   // she starts by the café, heading up the street
+      S.route = makeRoute();
+      const z = cafeDoor.za - 3, at = S.route.reduce((b, p) => Math.abs(p[1] - z) < Math.abs(b[1] - z) ? p : b);
+      P.root.position.set(at[0], fl, z); P.root.visible = true; P.speed = .75;   // she starts by the café, heading up the street
       S.placed = true; walkOn();
     }
     const T = talking && talking.script.who === 'walker' ? talking : null;
