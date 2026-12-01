@@ -8,6 +8,8 @@
 //   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
 //   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
+//   person.hands[0|1]      right / left hand groups, to put something in a hand (a cup: its axis along the hand's local z)
+//   person.act('sip')      lift the right hand to the mouth and tip it a little, as if drinking
 // people3d[who] = person   → the talk system (365) shows them in the world instead of a 2D portrait.
 const people3d = {};
 const P3_GRAIN = (() => {          // a soft mottled grain so the colours look painted, not plastic
@@ -206,7 +208,7 @@ function makePerson3d(o) {
   P.goTo = (x, z, faceAngle, via = []) => {
     const pts = [...via, [x, z]]; P.path = pts.slice(1); P.target = new THREE.Vector2(...pts[0]); P.faceAngle = faceAngle;
   };
-  P.act = name => { P.gesture = { name, t: 0, dur: { bow: 1.6, wave: 1.8, point: 1.8, nod: .7, offer: 2.2 }[name] || 1 }; };
+  P.act = name => { P.gesture = { name, t: 0, dur: { bow: 1.6, wave: 1.8, point: 1.8, nod: .7, offer: 2.2, sip: 2.6 }[name] || 1 }; };
   const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
   const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
   P.update = (dt, lookAt) => {
@@ -262,6 +264,10 @@ function makePerson3d(o) {
       } else if (G.name === 'point') {               // an open palm toward "over there" (あちら)
         right.sh.rotation.x = -env * 1.15; right.sh.rotation.z = -.09 - env * .22;
         right.el.rotation.x = -env * .35; right.hand.rotation.y = -env * 1.2;
+      } else if (G.name === 'sip') {                 // the right hand comes up to the mouth and tips the cup a little
+        right.sh.rotation.x += (-1.3 - right.sh.rotation.x) * env; right.sh.rotation.z += (-right.s * .4 - right.sh.rotation.z) * env;
+        right.el.rotation.x += (-2.15 - right.el.rotation.x) * env; right.hand.rotation.x += (1.35 - right.hand.rotation.x) * env;
+        headNod = -env * .08;
       } else if (G.name === 'offer') {               // both hands forward, handing something over
         arms.forEach(A => { A.sh.rotation.x = -env * .95; A.sh.rotation.z = A.s * (.09 - env * .12); A.el.rotation.x = -.18 - env * .55; });
         bow = env * .12;
@@ -296,6 +302,7 @@ function makePerson3d(o) {
     F.open.visible = P.mouth > .08; F.closed.visible = !F.open.visible;
     F.open.scale.set(wow && !P.speaking ? .7 : 1, Math.max(.05, P.mouth), 1);
   };
+  P.hands = arms.map(A => A.hand);
   return P;
 }
 // per-frame staging (who walks where and when), one function per character; the main loop calls updatePeople3d
