@@ -8022,45 +8022,45 @@ uiSetApply();
 //@src 329-goal-sign.js
 // ---------------------------------------------------------------- goal tracker: a 駅名標 (station-name sign), top left
 // Day 1 is a train line: previous stop ← current goal → next stop. The sign says what to do and where:
-//   - what to do as the big headline, the place under it in amber (with its reading), an icon badge and progress dots (● ● ○ ○)
+//   - what to do as the big headline in Japanese (furigana), its English/Chinese under it, an icon badge and progress dots (● ● ○ ○)
 //   - in the world: an amber label + ▼ over the place (a big ▼ + metres once you're close), or an edge dot + ▸ when it's
 //     off to the side or behind you: from any angle one of them is always on screen (the free step has neither)
 // Hidden during conversations, in class and in settings.
 //   goalReach(n)  moves the sign to step n (it never goes back). Hooks: a script line with goal: n (365), 362 after class.
 const GOAL_STEPS = [
-  { name: [['駅員', 'えきいん'], ['さん', '']], icon: 'person', ro: 'Ekiin-san', en: 'Ask the way to the school', zh: '问去学校的路',
+  { name: [['駅員', 'えきいん'], ['さん', '']], icon: 'person', ro: 'Ekiin-san', ja: [['駅員','えきいん'],['さんに ',''],['学校','がっこう'],['への ',''],['道','みち'],['を きく','']], en: 'Ask the way to the school', zh: '问去学校的路',
     hint: { en: 'The station office window (窓口), by the ticket gates', zh: '车站的窗口，在检票口旁边' },
     prev: [['電車', 'でんしゃ']], next: [['受付', 'うけつけ']], at: () => ({ x: 8.6, z: -87.6, y: .15 }) },   // the 窓口 (3686, 3687)
-  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Greet the teacher', zh: '跟老师打招呼',
+  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['先生','せんせい'],['に あいさつする','']], en: 'Greet the teacher', zh: '跟老师打招呼',
     hint: { en: 'Inside the school, on the left of the street', zh: '在街道左边的学校里' },
     prev: [['みなと', ''], ['駅', 'えき']], next: [['教室', 'きょうしつ']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
-  { name: [['教室', 'きょうしつ']], icon: 'school', ro: 'Kyōshitsu', en: 'Take the class: sit at a desk', zh: '去上课：在课桌前坐下',
+  { name: [['教室', 'きょうしつ']], icon: 'school', ro: 'Kyōshitsu', ja: [['教室','きょうしつ'],['で ',''],['席','せき'],['に すわる','']], en: 'Take the class: sit at a desk', zh: '去上课：在课桌前坐下',
     hint: { en: 'Down the school hallway', zh: '沿着学校的走廊走' },
     prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
-  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', en: 'Order a coffee', zh: '点一杯咖啡',
+  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', ja: [['カフェで コーヒーを ',''],['注文','ちゅうもん'],['する','']], en: 'Order a coffee', zh: '点一杯咖啡',
     hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
     prev: [['教室', 'きょうしつ']], next: [['受付', 'うけつけ']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
   // after the café (3662-talk-tanaka-room.js → 3688-wrong-doors.js → 3689-talk-sato.js → 3407-diary-page.js)
-  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
+  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['田中','たなか'],['先生','せんせい'],['に ',''],['住','す'],['む ところを きく','']], en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
     prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
-  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
+  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['カードと ',''],['同','おな'],['じ ',''],['看板','かんばん'],['を さがす','']], en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
     hint: { en: 'Toward the station. Read the signs: no arrow this time!', zh: '在车站那边。读一读招牌：这次没有箭头！' }, free: true,
     prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => null },
   // the last mission of every day: sit at the desk in your bedroom and write the diary (3692 opens it), then おやすみなさい
-  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
+  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', ja: [['机','つくえ'],['で ',''],['日記','にっき'],['を ',''],['書','か'],['く','']], en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
     hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },
     prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => ({ x: -16.95, z: -29.5, y: 3.0 }) },   // the desk chair (2595)
-  { name: [['2', ''], ['日目', 'にちめ']], icon: 'flower', ro: 'Futsuka-me', en: 'Day 1 complete! A new day in みなと', zh: '第一天完成！みなと的新一天', hint: null,
+  { name: [['2', ''], ['日目', 'にちめ']], icon: 'flower', ro: 'Futsuka-me', ja: [['1',''],['日目','にちめ'],[' クリア！','']], en: 'Day 1 complete! A new day in みなと', zh: '第一天完成！みなと的新一天', hint: null,
     prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },   // after sleeping you wake up on day 2 (3694)
   // ---- Day 2 (a first sketch until the real day 2 is built). day: 2 → its own progress dots; reach: walk within r m and it's done
-  { day: 2, name: [['自販機', 'じはんき']], icon: 'cup', ro: 'Jihanki', en: 'Buy a morning drink at a vending machine', zh: '在自动售货机买一瓶早上的饮料',
+  { day: 2, name: [['自販機', 'じはんき']], icon: 'cup', ro: 'Jihanki', ja: [['自販機','じはんき'],['で ',''],['飲','の'],['み',''],['物','もの'],['を ',''],['買','か'],['う','']], en: 'Buy a morning drink at a vending machine', zh: '在自动售货机买一瓶早上的饮料',
     hint: { en: 'Out on the street, south of さくら荘', zh: '在さくら荘南边的街上' },
     prev: [['さくら', ''], ['荘', 'そう']], next: [['学校', 'がっこう']], at: () => ({ x: -4.85, z: -59, y: .15 }) },   // 360 buyDrink moves on
-  { day: 2, name: [['学校', 'がっこう']], icon: 'school', ro: 'Gakkō', en: 'Walk to school for your second class', zh: '走去学校上第二节课',
+  { day: 2, name: [['学校', 'がっこう']], icon: 'school', ro: 'Gakkō', ja: [['歩','ある'],['いて ',''],['学校','がっこう'],['へ ',''],['行','い'],['く','']], en: 'Walk to school for your second class', zh: '走去学校上第二节课',
     hint: { en: 'The language school, up the street', zh: '在街道那头的语言学校' },
     prev: [['自販機', 'じはんき']], next: [['つづく', '']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }), reach: 2.5 },
-  { day: 2, name: [['つづく', '']], icon: 'flower', ro: 'Tsuzuku', en: 'Day 2 continues soon…', zh: '第二天，待续……', hint: null,
+  { day: 2, name: [['つづく', '']], icon: 'flower', ro: 'Tsuzuku', ja: [['2',''],['日目','ふつかめ'],['は つづく…','']], en: 'Day 2 continues soon…', zh: '第二天，待续……', hint: null,
     prev: [['学校', 'がっこう']], next: [['3', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];
 const goalDay = s => s.day || 1;   // which day a step belongs to
@@ -8068,7 +8068,7 @@ let goalStep = 0;
 const goalEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#goal{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:290px;font-family:var(--font);color:#fff;pointer-events:none;animation:uiIn .3s ease-out}
+#goal{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:330px;font-family:var(--font);color:#fff;pointer-events:none;animation:uiIn .3s ease-out}
 #goal .bd{position:relative;border-radius:14px;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--keyline),var(--lift)}
 #goal .top{display:flex;align-items:center;gap:6px;padding:8px 12px 0;font:700 11px var(--font);letter-spacing:.04em;color:#C5D0E6}
 #goal .top rt{font-size:6px;color:var(--sun)}
@@ -8083,7 +8083,10 @@ const goalEl = (() => {
 #goal .mid{display:flex;align-items:center;gap:12px;padding:4px 14px 6px 12px}
 #goal .ic{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--matcha);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
 #goal .mid{padding:6px 14px 10px 12px!important}
-#goal .task{font:900 19px var(--font);line-height:1.3;color:#fff}
+#goal .task{font:900 23px var(--font);line-height:1.55;color:#fff;word-break:keep-all;overflow-wrap:anywhere}
+#goal .task rt{font:700 10px var(--font);color:var(--sun)}
+#goal .tl{margin-top:2px;font:700 14px var(--font);line-height:1.35;color:#C5D0E6}
+#goal .nm{display:none}
 #goal .nm{margin-top:3px;font:900 16px var(--font);line-height:1.5;color:var(--sun)}
 #goal .nm rt{font-size:8px;color:var(--sun);font-weight:700}
 #goal .nm .ro{font:700 11px var(--font);color:#C5D0E6}
@@ -8116,11 +8119,11 @@ const goalEl = (() => {
 #goalEdge small{position:absolute;left:50%;top:23px;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:var(--sun);box-shadow:var(--lift);font:900 11px var(--font);color:var(--ink2);white-space:nowrap}
 body:has(#talk.on) #goal,body:has(#lesson1.on) #goal,body:has(#set.on) #goal,body.shot #goal{display:none}
 body:has(#talk.on) :is(#goalPin,#goalEdge),body:has(#lesson1.on) :is(#goalPin,#goalEdge),body:has(#set.on) :is(#goalPin,#goalEdge),body.shot :is(#goalPin,#goalEdge),body.title :is(#goalPin,#goalEdge){display:none!important}
-@media (max-width:620px){#goal{width:220px}#goal .task{font-size:16px}#goal .ic{width:34px;height:34px}}`;
+@media (max-width:620px){#goal{width:240px}#goal .task{font-size:18px}#goal .tl{font-size:12px}#goal .ic{width:34px;height:34px}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'goal'; el.setAttribute('aria-live', 'polite');
   el.innerHTML = `<div class="bd"><div class="top">${uiIcon('pin', '#FFC93C', 13)}<span class="day"></span><span>· きょうの もくひょう</span><span class="dots"></span></div>`
-    + '<div class="mid"><span class="ic"></span><div><div class="task"></div><div class="nm"></div><div class="hn"></div></div></div>'
+    + '<div class="mid"><span class="ic"></span><div><div class="task"></div><div class="tl"></div><div class="nm"></div><div class="hn"></div></div></div>'
     + '<div class="band"><span class="pv"></span><span class="nx"></span></div><div class="stamp">クリア</div></div>';
   document.body.appendChild(el);
   return el;
@@ -8146,8 +8149,9 @@ function goalPaint() {
   const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done);
   q('.dots').innerHTML = today.map(i => `<i class="${i < goalStep ? 'on' : i === goalStep ? 'now' : ''}"></i>`).join('');
   q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
-  // what to do is the headline; the place (in Japanese, with its reading) sits under it
-  q('.task').textContent = en ? s.en : s.zh;
+  // what to do, in Japanese with furigana, is the headline; its translation sits under it (always shown: you need it to play)
+  q('.task').innerHTML = paperRuby(s.ja);
+  q('.tl').textContent = en ? s.en : s.zh;
   q('.nm').innerHTML = paperRuby(s.name) + (en && !s.done ? ` <span class="ro">· ${s.ro}</span>` : '');
   q('.hn').textContent = s.hint ? (en ? s.hint.en : s.hint.zh) : '';
   q('.pv').innerHTML = '← ' + paperRuby(s.prev);
