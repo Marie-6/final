@@ -8215,9 +8215,9 @@ setTimeout(() => { goalPaint(); goalTrack(); }, 0);   // after 340 has declared 
 const TOUR_STEPS = [
   { at: null, title: 'ようこそ！', en: { h: 'Welcome to みなと町', p: 'Your first day in Japan. Here are a few quick tips.' },
     zh: { h: '欢迎来到みなと町', p: '你在日本的第一天。先看几个小提示吧。' } },
-  { at: '.help', title: 'あるく', en: { h: 'Move around', p: 'Click the street, then move the mouse (or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>) to look.<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> sit / use<br>Click a sign to read it. <kbd>Esc</kbd> frees the mouse.' },
-    zh: { h: '走动', p: '先点一下街道，再移动鼠标（或 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>）看四周。<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>E</kbd> 坐下 / 使用<br>点招牌可以读它。<kbd>Esc</kbd> 放开鼠标。' },
-    touch: { en: 'Drag to look around. Hold ▲ ▼ to walk.<br>Tap a sign to read it.', zh: '拖动屏幕看四周，按住 ▲ ▼ 走路。<br>点招牌可以读它。' } },
+  { at: '.help', title: 'あるく', en: { h: 'Move around', p: 'Click the street, then move the mouse (or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>) to look.<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> sit / use<br>Click a sign to read it. <kbd>Esc</kbd> frees the mouse.<br>Press and hold <kbd>M</kbd> to talk.' },
+    zh: { h: '走动', p: '先点一下街道，再移动鼠标（或 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>）看四周。<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>E</kbd> 坐下 / 使用<br>点招牌可以读它。<kbd>Esc</kbd> 放开鼠标。<br>按住 <kbd>M</kbd> 说话。' },
+    touch: { en: 'Drag to look around. Hold ▲ ▼ to walk.<br>Tap a sign to read it.<br>Press and hold the mic to talk.', zh: '拖动屏幕看四周，按住 ▲ ▼ 走路。<br>点招牌可以读它。<br>按住麦克风说话。' } },
   { at: '#goal .mid', title: 'もくひょう', en: { h: 'Your mission', p: 'This sign tells you what to do next. Finish it and the next mission appears.' },
     zh: { h: '你的任务', p: '这个牌子告诉你下一步做什么。完成后会出现下一个任务。' } },
   { at: '#goal .where', title: 'みち', en: { h: 'Find the place', p: 'The yellow arrow points the way and shows how far it is. A pin floats over the place when you face it.' },
