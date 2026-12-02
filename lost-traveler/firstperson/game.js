@@ -9190,8 +9190,13 @@ onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z <
 const VOICES = { tanaka: 'Haruto', barista: 'Asuka', ekiin: 'Olivia', sato: 'Rupert', narr: 'Jason' };   // Inworld voice IDs per speaker
 // the narrator's voice is picked in 設定 (328-settings.js): Jason (the original) or Hina (a Japanese voice)
 const NARR_VOICES = { jason: 'Jason', hina: 'Hina' };
-const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : VOICES[who];
+// your own reply, when you click it (a spoken reply is never replayed): a Fish Audio voice that matches your passport photo (3275)
+const MY_VOICES = { boy: 'fish-92c556e1a13e4ac7add3d1a8665c3cb8', girl: 'fish-825c9e9870494118ad93b6853a22d5e7' };
+const voiceIdFor = who => who === 'narr' ? NARR_VOICES[UI_SET.narr] || VOICES.narr : who === 'me' ? MY_VOICES[playerName.look] || MY_VOICES.boy : VOICES[who];
 const VOICE_RATE = { narr: .8 };   // speaking speed per speaker (1 = normal): the narrator reads slowly
+// your own voice's speed, per passport photo (the boy's voice is a little slower)
+const MY_RATE = { boy: .9 };
+const voiceRate = who => (who === 'me' ? MY_RATE[playerName.look] : VOICE_RATE[who]) || 1;
 const INWORLD_MODEL = 'inworld-tts-2';
 let voiceKey = '', voiceOn = true, jaVoice = null, voiceAudio = null, voiceReq = 0;
 const voiceCache = new Map();   // voice + text -> audio URL, so each line is only paid for once
@@ -9271,13 +9276,19 @@ function voiceFetch(text, voiceId, rate) {
 // ({分|ふん}, {円|えん}): those go as kana, so a number is never read in English and 2分 is にふん
 const voiceClean = text => { let num = false; return String(text).replace(/\{([^|}]+)\|([^}]+)\}/g, (m, k, r) => { const n = /[0-9０-９A-Za-z]/.test(k), kana = n || num; num = n; return kana ? r : k; }).replace(/[〜~♪]/g, ''); };
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
-function voicePrefetch(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul()) {
+function voicePrefetch(text, who, rate = voiceRate(who) * uiVoiceMul()) {
   const clean = voiceClean(text);
   if (voiceOn && voiceIdFor(who) && clean.trim() && (voiceKey || hasLocalVoice(clean, voiceIdFor(who), rate))) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
+// when the mic was just closed (3655-talk-mic.js), Bluetooth headphones (AirPods) need about a second to leave
+// headset mode; a line started during that switch stalls, starts late or sounds muffled, so it waits until the switch is done
+let voiceMicClosedAt = -1e9;
+const VOICE_AFTER_MIC = 1200;
 async function sayInworld(text, voiceId, req, rate, onStart) {
   const url = await voiceFetch(text, voiceId, rate);
   if (req !== voiceReq) return;   // something else started or stopped speech meanwhile
+  const wait = voiceMicClosedAt + VOICE_AFTER_MIC - performance.now();
+  if (wait > 0) { await new Promise(r => setTimeout(r, wait)); if (req !== voiceReq) return; }
   voiceAudio = voiceEl; voiceEl.src = url;
   await voiceEl.play();
   if (onStart && req === voiceReq) onStart(isFinite(voiceEl.duration) ? voiceEl.duration * 1000 : null);
@@ -9289,7 +9300,7 @@ const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.e
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
-function speak(text, who, rate = (VOICE_RATE[who] || 1) * uiVoiceMul(), onStart) {
+function speak(text, who, rate = voiceRate(who) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
   stopVoice();
   const clean = voiceClean(text);
@@ -9479,9 +9490,9 @@ function talkShow(line, after) {
     }, 30);
   };
   T.typing = null;
-  if (by === 'npc') {                                       // 364-voice.js (your own replies stay silent)
+  if (by === 'npc' || by === 'me') {                       // 364-voice.js (a clicked reply is said in your own voice)
     T.waitVoice = setTimeout(() => startTyping(null), 4000);  // the voice never came: type anyway
-    speak(line.jp, S.who, undefined, startTyping);
+    speak(line.jp, by === 'me' ? 'me' : S.who, undefined, startTyping);
   } else startTyping(null);
   talkPrefetch(line, after);
 }
@@ -9619,7 +9630,7 @@ function talkMicToggle() {
 }
 function talkMicStop() {
   clearTimeout(talkMicWait);
-  if (talkRec) { const r = talkRec; talkRec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} }
+  if (talkRec) { const r = talkRec; talkRec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} voiceMicClosedAt = performance.now(); }
   talkMicPaint();
 }
 const talkChoicesUp = () => { const T = talking; return !!(T && T.done && T.line.choices && !T.after); };
@@ -9638,7 +9649,8 @@ function talkMicListen(retry) {
     if (k < 0) return talkMicSay('again', alts[0]);
     // you've already said it out loud: the reply turns green and the other person answers (your line is never typed out again)
     // its ticket is stamped きこえた (green, or pink for a gentle miss); speaking earns 自信 +1 (327-hud.js)
-    rec.onend = null; talkRec = null; talkMicSay('heard');
+    // close the mic now, so the headphones (AirPods) are back in normal audio mode before the other person speaks
+    talkMicStop(); talkMicSay('heard');
     const c = talking.line.choices[k], T = talking;
     T.picked = true; talkMark(k, c.miss ? 'miss' : 'ok');
     const btn = talkQ(`.ch .rp[data-k="${k}"]`); if (btn) btn.classList.add('heard');
@@ -9654,7 +9666,7 @@ function talkMicListen(retry) {
   // nothing usable heard: listen again while the replies are still waiting (a few tries, then you can press M or click)
   rec.onend = () => {
     if (talkRec !== rec) return;
-    talkRec = null; talkMicPaint();
+    talkRec = null; voiceMicClosedAt = performance.now(); talkMicPaint();
     if (talkMicOn && talkChoicesUp() && ++talkMicRetry < 6) talkMicWait = setTimeout(() => talkMicListen(true), 400);
     else if (talkMicState === 'listening') talkMicSay('');
   };
@@ -12247,7 +12259,7 @@ function voiceHarvest() {
   const add = (text, who, rate) => {
     const clean = voiceClean(text), voiceId = voiceIdFor(who);
     if (!clean.trim() || !voiceId) return;   // no Inworld voice (e.g. the wrong doors): the built-in voice, already offline
-    const r = rate === undefined ? (VOICE_RATE[who] || 1) * uiVoiceMul() : rate;
+    const r = rate === undefined ? voiceRate(who) * uiVoiceMul() : rate;
     out.set(voiceId + '|' + r + '|' + clean, { voiceId, rate: r, text: clean });
   };
   const narrLines = [];   // everything the narrator reads, collected once, voiced per narrator and speed below
@@ -12280,6 +12292,12 @@ function voiceHarvest() {
       for (const narr of Object.keys(NARR_VOICES)) { UI_SET.narr = narr; narrLines.forEach(s => add(s, 'narr')); }
       UI_SET.narr = set0.narr;
       for (const S of HARVEST_TALKS().map(playerFill)) for (const l of S.lines) if ((l.by || 'npc') === 'npc') add(l.jp, S.who);
+      // your clicked replies, in the boy's and the girl's voice (364-voice.js MY_VOICES)
+      for (const look of Object.keys(MY_VOICES)) {
+        const look0 = playerName.look; playerName.look = look;
+        try { for (const S of HARVEST_TALKS().map(playerFill)) for (const l of S.lines) { if (l.by === 'me') add(l.jp, 'me'); for (const c of l.choices || []) add(c.jp, 'me'); } }
+        finally { playerName.look = look0; }
+      }
     }
   } finally { Object.assign(UI_SET, set0); }
   return [...out.values()];

@@ -10,7 +10,7 @@ function voiceHarvest() {
   const add = (text, who, rate) => {
     const clean = voiceClean(text), voiceId = voiceIdFor(who);
     if (!clean.trim() || !voiceId) return;   // no Inworld voice (e.g. the wrong doors): the built-in voice, already offline
-    const r = rate === undefined ? (VOICE_RATE[who] || 1) * uiVoiceMul() : rate;
+    const r = rate === undefined ? voiceRate(who) * uiVoiceMul() : rate;
     out.set(voiceId + '|' + r + '|' + clean, { voiceId, rate: r, text: clean });
   };
   const narrLines = [];   // everything the narrator reads, collected once, voiced per narrator and speed below
@@ -43,6 +43,12 @@ function voiceHarvest() {
       for (const narr of Object.keys(NARR_VOICES)) { UI_SET.narr = narr; narrLines.forEach(s => add(s, 'narr')); }
       UI_SET.narr = set0.narr;
       for (const S of HARVEST_TALKS().map(playerFill)) for (const l of S.lines) if ((l.by || 'npc') === 'npc') add(l.jp, S.who);
+      // your clicked replies, in the boy's and the girl's voice (364-voice.js MY_VOICES)
+      for (const look of Object.keys(MY_VOICES)) {
+        const look0 = playerName.look; playerName.look = look;
+        try { for (const S of HARVEST_TALKS().map(playerFill)) for (const l of S.lines) { if (l.by === 'me') add(l.jp, 'me'); for (const c of l.choices || []) add(c.jp, 'me'); } }
+        finally { playerName.look = look0; }
+      }
     }
   } finally { Object.assign(UI_SET, set0); }
   return [...out.values()];
