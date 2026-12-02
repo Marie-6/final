@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- title screen: you ride the train toward みなと
 // The game opens with you sitting on the long seat of the last car (car 5, which stops by the みなと 駅名標 at x 28), looking across the aisle at the opposite seat and
-// window while the train runs along the viaduct (it loops over the same stretch, with a short dark blink like passing
-// under a bridge). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
+// window while the train runs along the viaduct (it loops: out of the 岬トンネル, through みなと without stopping, into a second
+// tunnel past the station whose inside matches the 岬トンネル's, so it comes round to the first view with no cut, see `tun`). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
 // the seat back, the controls on the panel under the seat. Sunlight patches on the floor flicker as poles go by, dust
 // floats in the air. はじめる / START fades the words out and the train brakes slowly into 1番線. When it stops
 // (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
@@ -12,7 +12,11 @@ function titleDay() { const s = saveHas() && saveRead(); return (s && s.day) || 
 const TITLE = {
   on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
   go: false, goT: 0,             // START pressed: the train is braking into the station
-  v: 16, x0: -1228, x1: -273, start: -800,   // cruise speed (m/s) and the loop: your car rides x -1305 (just out of the 岬トンネル, the whole car clear of the hill) to -350 (under the road bridge), 2586
+  v: 16, x0: 0, x1: 0, start: -800,   // cruise speed (m/s); the loop's ends (train x) are set in titleBuild from `tun`
+  // the loop never goes dark: out of the 岬トンネル (x -1322, 2586), through みなと without stopping, into a second bore past the
+  // station (from x 238) whose inside matches the 岬トンネル's exactly (same walls, lamps every 8 m). `depth` m inside it you're
+  // moved back `D` m into the 岬トンネル, at the same depth, and ride out into the first view again. D is a multiple of `lamp`.
+  tun: { west: -1322, D: 1680, depth: 60, lamp: 8, westEnd: -1475, eastEnd: 400 },
   turnS: 2,                      // how long the turn to the window takes, once the train has stopped
   dark: 1.4, jumpTo: 60, vIn: 20, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~6 s)
   vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
@@ -176,12 +180,63 @@ function titleBuild() {
   { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,248,225,1)'); r.addColorStop(1, 'rgba(255,248,225,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
   const dm = new THREE.PointsMaterial({ size: .035, map: new THREE.CanvasTexture(dot), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   TITLE.dust = new THREE.Points(dg, dm); TITLE.dust.renderOrder = 6; car.add(TITLE.dust); TITLE.meshes.push(TITLE.dust); TITLE.mats.push(dm);
+  titleTunnels();
   // your seat: the nearest train seat slot to TITLE.seatX on the north side of car 0
   const cc = TRAIN.stop - TITLE.carI * 20, want = cc + TITLE.seatX;   // car centers sit 20 m apart (220)
   TITLE.fog = [scene.fog.near, scene.fog.far];
   TITLE.far = camera.far; camera.far = 4600; camera.updateProjectionMatrix();   // far enough for 富士山 and the ranges (2586)
   TITLE.seat = seats.filter(s => s.y === STA.PL && s.z > VIA.z && Math.abs(s.x - cc) < 10).sort((p, q) => Math.abs(p.x - want) - Math.abs(q.x - want))[0];
+  // the loop's ends in train x (your camera rides at T.x + off): `depth` m inside the 岬トンネル, and D m on
+  const U = TITLE.tun, off = TITLE.seat.x - TRAIN.stop;
+  TITLE.x0 = U.west - U.depth - off; TITLE.x1 = TITLE.x0 + U.D;
   titlePaint();
+}
+// the two tunnel bores the loop joins up (title only: removed with TITLE.meshes). Their insides are built from the same numbers,
+// relative to the rails (the line runs CTRY.low lower out west), with lamps on the same 8 m grid, so the jump between them can't be seen.
+function titleTunnels() {
+  const U = TITLE.tun, Z = VIA.z, eastPortal = U.west + U.D - 2 * U.depth, add = m => (TITLE.meshes.push(m), m);
+  const inner = new THREE.MeshBasicMaterial({ color: '#1C1D20', side: THREE.DoubleSide, fog: false }), none = new THREE.MeshBasicMaterial({ visible: false });
+  const lampM = new THREE.MeshBasicMaterial({ color: '#FFE3A8', fog: false, toneMapped: false }), conc = concMat('#BFC0BA', 4, 1);
+  const housingM = new THREE.MeshBasicMaterial({ color: '#4a4b4e', fog: false }), TT_ = titleTunnelTex(), lm = t => new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false });
+  const lin = { wall: lm(TT_.wall), ceil: lm(TT_.ceil), floor: lm(TT_.floor), nicheM: lm(TT_.niche), phoneM: lm(TT_.phone) };
+  lin.phoneM.alphaTest = .5;   // a cut-out, so it sorts behind the title's words on the glass
+  // the portal face with its arch cut open (the painted one, 2586, is hidden while the title is up)
+  const src = CTRY.portal[0].material.map.image, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+  { const g = cv.getContext('2d'), w = cv.width, h = cv.height; g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.moveTo(52, h); g.lineTo(52, 96); g.arc(w / 2, 96, 76, Math.PI, 0); g.lineTo(204, h); g.fill(); }
+  const ptex = new THREE.CanvasTexture(cv); ptex.colorSpace = THREE.SRGBColorSpace;
+  const portalM = std('#ffffff', { map: ptex, roughness: .9, alphaTest: .5 });
+  for (const m of CTRY.portal) m.visible = false;
+  // the hill's toe bulges ~7 m past the portal, right where the train comes out: cut a notch for the line (a fragment goes only when
+  // it's inside all four planes: east of the portal, within the bore's width, below the portal's top)
+  renderer.localClippingEnabled = true;
+  CTRY.hillMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), U.west - .5), new THREE.Plane(new THREE.Vector3(0, 0, -1), Z - 3.2),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), -(Z + 3.2)), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(12 + CTRY.low + 4.5))];   // the portal face (2586) is 9 m tall, centred at 12 + CTRY.low
+  CTRY.hillMat.clipIntersection = true; CTRY.hillMat.needsUpdate = true;
+  const bore = (a, b, dy, openEast) => {   // a..b in x; dy: rail height relative to the viaduct. Floor over the rails, walls inside the viaduct's parapets (230)
+    const yB = 8.56 + dy, yT = 15.4 + dy, L = b - a, cx = (a + b) / 2, cy = (yB + yT) / 2;
+    const ends = (m, closed) => openEast ? [none, closed] : [closed, none];   // BoxGeometry faces: +x, -x, +y, -y, +z, -z
+    add(mesh(new THREE.BoxGeometry(L, yT - yB + .8, 6.4), [...ends(none, conc), conc, conc, conc, conc], cx, cy + .4, Z, scene, false));
+    // the lining (36955): walls, vault and floor, mapped by world x (u = x / 8) so both bores line up on the lamp grid
+    const W = 2.8, quad = (mat, pts, uv) => { const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const m = new THREE.Mesh(g, mat); scene.add(m); return add(m); };
+    const u0 = a / U.lamp, u1 = b / U.lamp;
+    for (const s of [-1, 1]) quad(lin.wall, [[a, yB, Z + s * W], [b, yB, Z + s * W], [b, yT, Z + s * W], [a, yT, Z + s * W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    quad(lin.ceil, [[a, yT, Z - W], [b, yT, Z - W], [b, yT, Z + W], [a, yT, Z + W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    quad(lin.floor, [[a, yB, Z - W], [b, yB, Z - W], [b, yB, Z + W], [a, yB, Z + W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    { const x = openEast ? a : b; quad(inner, [[x, yB, Z - W], [x, yB, Z + W], [x, yT, Z + W], [x, yT, Z - W]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // the far end, lost in the dark
+    // lamps every 8 m (a dark housing, the lit tube), a refuge niche each side every 48 m, an emergency phone every 48 m on the south wall
+    const g48 = x0 => { const r = []; for (let x = Math.ceil((a - x0) / 48) * 48 + x0; x < b - 1; x += 48) r.push(x); return r; };
+    for (let x = Math.ceil(a / U.lamp) * U.lamp; x < b; x += U.lamp) for (const s of [-1, 1]) {
+      add(box(1.15, .3, .08, housingM, x, 12.4 + dy, Z + s * 2.76, scene, false)); add(box(.9, .14, .1, lampM, x, 12.4 + dy, Z + s * 2.72, scene, false)); }
+    for (const x of g48(28)) for (const s of [-1, 1]) { const p = add(mesh(new THREE.PlaneGeometry(2, 2.2), lin.nicheM, x, yB + .42 + 1.1, Z + s * (W - .01), scene, false)); if (s > 0) p.rotation.y = Math.PI; }
+    for (const x of g48(4)) add(mesh(new THREE.PlaneGeometry(1, 1.5), lin.phoneM, x, yB + .5 + .75, Z - W + .015, scene, false));
+    const p = add(mesh(new THREE.PlaneGeometry(12, 9), portalM, openEast ? b + .05 : a - .05, 12 + dy, Z, scene, false)); p.rotation.y = openEast ? Math.PI / 2 : -Math.PI / 2;
+  };
+  bore(U.westEnd, U.west, CTRY.low, true);
+  bore(eastPortal, U.eastEnd, 0, false);
+  TITLE.inTun = x => (x > U.westEnd && x < U.west) || (x > eastPortal && x < U.eastEnd);
 }
 function titleSelect(i) { if (TITLE.sel === i) return; TITLE.sel = i; titlePaint(); }
 function titleAct(i) {
@@ -276,7 +331,6 @@ function titleTick(dt, t) {
   if (!TITLE.go) {
     T.x += T.v * dt;
     if (T.x > TITLE.x1) T.x -= TITLE.x1 - TITLE.x0;
-    fade = Math.max(0, 1 - (TITLE.x1 - T.x) / 8, 1 - (T.x - TITLE.x0) / 18);   // dark under the road bridge, then out of the tunnel
   } else {
     TITLE.goT += dt;
     // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
@@ -299,7 +353,7 @@ function titleTick(dt, t) {
   const sway = Math.min(1, T.v / TITLE.v), inStation = T.x > STA.px0 + 10;
   TITLE.sun.forEach((p, i) => {
     const pass = Math.sin(T.x * .9 + i * 1.7) * Math.sin(T.x * .37 + i), cut = pass > .55 ? .25 : 1;
-    p.material.opacity = (inStation ? .02 : .07) * cut;
+    p.material.opacity = TITLE.inTun(T.x + TITLE.seat.x - T.stop) ? 0 : (inStation ? .02 : .07) * cut;
   });
   // the dust drifts up and sideways, wrapping around inside the car
   const dp = TITLE.dust.geometry.attributes.position;
@@ -333,6 +387,8 @@ function titleEnd() {
   TITLE.on = false; titleFade.style.opacity = 0; train.position.y = 0; train.rotation.z = 0; [scene.fog.near, scene.fog.far] = TITLE.fog;
   camera.far = TITLE.far; camera.updateProjectionMatrix();
   for (const m of TITLE.meshes) m.parent.remove(m);
+  for (const m of CTRY.portal) m.visible = true;   // the painted 岬トンネル portal back in place, and the hill whole again
+  CTRY.hillMat.clippingPlanes = null; CTRY.hillMat.needsUpdate = true; renderer.localClippingEnabled = false;
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
