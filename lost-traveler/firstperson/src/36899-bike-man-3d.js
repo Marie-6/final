@@ -80,7 +80,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   bikeG.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
 
   // ---------------- where he goes
-  const RIDE_X = 3.2, PASS_X = 1.8, PUSH_X = 2.95;      // road edge (inside the curb at 3.6), passing a parked car, walking the bike
+  const RIDE_X = 2.5, PASS_X = 1.4, PUSH_X = 2.3;       // out from the curb (3.6) so you notice him, passing a parked car, walking the bike
   const Z_HI = 50, Z_LO = -224;                          // U-turn points (a parked car sits at z = 58)
   const PARKED = [[2.95, 58], [-2.95, -60], [2.95, -106], [-2.95, -162]];   // parked cars at the road edge (260)
   const XING = -132;                                     // the 踏切: he stops before it, whichever way he goes

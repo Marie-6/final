@@ -2,7 +2,8 @@
 // A grey-haired man riding his ママチャリ up and down the street (36899-bike-man-3d.js). Walk up to him and press E: he
 // stops and chats. An optional talk, outside the goal steps: こんにちは, どこへ いきますか, えきへ いきます, 気をつけて.
 VERBS.hanasu = VERBS.hanasu || { r: [['話', 'はな'], ['す', '']], ro: 'hanasu', en: 'Talk', zh: '说话' };
-BUILTIN_VOICE.bikeman = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .85 };   // no Fish Audio voice yet: the browser's voice, a little lower
+VOICES.bikeman = 'fish-d738c70d206149e69f8e3b6fc8af9d96';   // a Fish Audio voice: his lines are saved as mp3s by tools/fetch-voices.mjs
+BUILTIN_VOICE.bikeman = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .85 };   // fallback if a line has no mp3
 TALK_ROLE.bikeman = { en: 'man on a bike · みなと町', zh: '骑车的大叔 · 港町' };
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="bikeman"]{--who:#5E6E4A;--hair:#9A958F;--face-bg:#DCE3CF}' }));
 const BIKE_PLACE = 'みち';

@@ -10154,7 +10154,8 @@ GUEST3D.root.visible = false;   // until the café is built
 // A grey-haired man riding his ママチャリ up and down the street (36899-bike-man-3d.js). Walk up to him and press E: he
 // stops and chats. An optional talk, outside the goal steps: こんにちは, どこへ いきますか, えきへ いきます, 気をつけて.
 VERBS.hanasu = VERBS.hanasu || { r: [['話', 'はな'], ['す', '']], ro: 'hanasu', en: 'Talk', zh: '说话' };
-BUILTIN_VOICE.bikeman = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .85 };   // no Fish Audio voice yet: the browser's voice, a little lower
+VOICES.bikeman = 'fish-d738c70d206149e69f8e3b6fc8af9d96';   // a Fish Audio voice: his lines are saved as mp3s by tools/fetch-voices.mjs
+BUILTIN_VOICE.bikeman = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .85 };   // fallback if a line has no mp3
 TALK_ROLE.bikeman = { en: 'man on a bike · みなと町', zh: '骑车的大叔 · 港町' };
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="bikeman"]{--who:#5E6E4A;--hair:#9A958F;--face-bg:#DCE3CF}' }));
 const BIKE_PLACE = 'みち';
@@ -10277,7 +10278,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   bikeG.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
 
   // ---------------- where he goes
-  const RIDE_X = 3.2, PASS_X = 1.8, PUSH_X = 2.95;      // road edge (inside the curb at 3.6), passing a parked car, walking the bike
+  const RIDE_X = 2.5, PASS_X = 1.4, PUSH_X = 2.3;       // out from the curb (3.6) so you notice him, passing a parked car, walking the bike
   const Z_HI = 50, Z_LO = -224;                          // U-turn points (a parked car sits at z = 58)
   const PARKED = [[2.95, 58], [-2.95, -60], [2.95, -106], [-2.95, -162]];   // parked cars at the road edge (260)
   const XING = -132;                                     // the 踏切: he stops before it, whichever way he goes
@@ -11682,7 +11683,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, BIKE_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
