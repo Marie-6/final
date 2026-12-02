@@ -87,6 +87,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   const RIDE_ROOT = [0, .06, -.22], PUSH_ROOT = [.36, 0, -.12];   // where the man stands in the rig: on the saddle / beside the bike
   const S = {
     mode: 'ride', x: -RIDE_X, z: 30, dir: -1, v: 3.5, yaw: Math.PI, w: 1, t: 0, dist: 45,
+    blockT: 0, freeT: 0, plan: null, asked: false, around: null, nextAsk: 0, faceT: 0,
     spin: 0, crankA: 0, walkPh: 0, foot: 0, bellCd: 0, stopped: null, phi: 0, zc: 0, r: RIDE_X, tilt: 0,
   };
   if (params.has('debug')) window.BIKER = S;
@@ -121,10 +122,11 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   actions.push(talkSpot);
   let talkOn = false, lineSeen = null, actIn = 0, actName = null, viewMove = null;
 
+  const _head = new THREE.Vector3();
   const step = dt0 => {
     const dt = Math.min(dt0, .05);
     const px = S.x, pz = S.z;
-    let wantV = 0, lane = S.x, latK = .35;
+    let wantV = 0, lane = S.x, latK = .35, blocked = false;
     S.bellCd -= dt;
     const ahead = (player.pos.z - S.z) * S.dir, lat = Math.abs(player.pos.x - S.x);
 
@@ -135,11 +137,10 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
         // you're close ahead (on the road or the sidewalk edge): he slows down, so you can say hello
         if (lat < 3.2 && ahead > -1 && ahead < 8) wantV = Math.min(wantV, 1.6);
         // someone in the way: ring the bell and go round on the road side, or stop if there's no room
+        // someone in the way: ring the bell, roll up and wait (after a while he asks, or goes round: see below)
         if (lat < 1.1 && ahead > 0 && ahead < 9) {
           if (S.bellCd <= 0) { chirin(); S.bellCd = 5; }
-          const round = player.pos.x - S.dir * 1.4;
-          if (Math.abs(round) > .9 && Math.sign(round) === S.dir) { lane = round; wantV = 2; }
-          if (ahead < 2.4 && lat < .8) wantV = 0;
+          if (ahead < 2.4 && lat < .8) { wantV = 0; blocked = true; }
         }
         // stop before the 踏切 (once)
         const stopZ = XING - S.dir * 6.5, toStop = (stopZ - S.z) * S.dir;
@@ -161,7 +162,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
       case 'push': {
         // walking the bike along the road edge (he stays on his side of the bike, toward the curb)
         wantV = 1.1; lane = S.dir * (carBeside(S.z, 6, 3.2) ? PASS_X - .3 : PUSH_X); latK = .55; S.dist -= S.v * dt;
-        if (lat < .9 && ahead > 0 && ahead < 2.6) wantV = 0;
+        if (lat < .9 && ahead > 0 && ahead < 2.6) { wantV = 0; blocked = true; }
         if ((S.dist <= 0 || remaining() < 14) && !carBeside(S.z, 8, 4) && Math.abs(S.z - XING) > 12) { S.mode = 'on'; S.t = -1; }
         break;
       }
@@ -180,6 +181,30 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     }
     // talking with you: he stops where he is (and doesn't ring at you)
     const T = talking && talking.script.who === 'bikeman' ? talking : null;
+    // ---- blocked for more than ~5 s: half the time he asks you to move (politely, then less so, then goes round);
+    // the other half he says 失礼 and goes round you on the side with more room
+    const moving = S.mode === 'ride' || S.mode === 'push';
+    if (blocked && !T && moving) { S.blockT += dt; S.freeT = 0; } else if ((S.freeT += dt) > 1.5 && !S.around) { S.blockT = 0; S.plan = null; }
+    if (S.blockT > 5 && !S.plan) {
+      S.plan = Math.random() < .5 ? 'ask' : 'around'; S.nextAsk = S.blockT + 5;
+      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else bikeBark('shitsurei');
+    }
+    if (S.plan === 'ask' && S.blockT >= S.nextAsk) {
+      if (!S.asked) { bikeBark('abunai'); P.face = 'surprised'; S.faceT = 2.5; S.asked = true; S.nextAsk += 5; }
+      else S.plan = 'around';
+    }
+    if (S.plan === 'around' && !S.around && moving) {
+      const a = player.pos.x - S.dir * 1.3, b = player.pos.x + S.dir * 1.3;   // toward the middle of the road, or toward the curb
+      S.around = { x: Math.abs(a) < 3.3 ? a : b };
+    }
+    if (S.around) {
+      if (!moving || T || ahead < -1.2 || ahead > 6) { S.around = null; S.plan = null; S.asked = false; S.blockT = 0; }
+      else {
+        lane = S.around.x; latK = 1.2; wantV = S.mode === 'ride' ? 1.4 : .9;
+        if (Math.abs(player.pos.x - S.x) < .6 && ahead > 0 && ahead < 1.2) wantV = 0;   // not straight into you
+      }
+    }
+    if (S.faceT > 0 && (S.faceT -= dt) <= 0 && !T) P.face = '';
     if (T) { wantV = 0; lane = S.x; S.bellCd = 3; }
     S.v += (wantV - S.v) * Math.min(1, dt * (wantV > S.v ? 1.2 : 2.6));
     if (S.v < .01 && wantV === 0) S.v = 0;
@@ -209,6 +234,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
 
     // ---------------- the man
     talkSpot.x = S.x; talkSpot.z = S.z;
+    _head.set(S.x, gy + 2.05, S.z); bikeBarkUpdate(_head, dt);   // his one-liners (368986)
     // talk: your view turns to him once; his face and gestures follow the lines (like the café guest, 36898)
     if (T && !talkOn) {
       talkOn = true;

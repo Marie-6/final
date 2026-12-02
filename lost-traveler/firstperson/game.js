@@ -10195,6 +10195,49 @@ const BIKE_TALK = {
     { id: 'again', jp: 'やあ、また {会|あ}いましたね。{気|き}を つけて！', ro: 'Yā, mata aimashita ne. Ki o tsukete!', en: 'Hey, we meet again. Take care!', zh: '嘿，又见面了。路上小心！', face: 'smile', act: 'nod', end: true },
   ],
 };
+//@src 368986-bike-man-barks.js
+// ---------------------------------------------------------------- the bike man's one-liners when you block his way (36899)
+// Stand in front of やまださん for more than ~5 s and he either asks you to move (politely, then less politely) or goes
+// round you with a quick "excuse me". Each line is spoken in his voice and shown in a small navy-glass bubble over his head
+// (it follows him on screen and fades out). bikeBark(key, worldPos) shows one; bikeBarkUpdate(worldPos, dt) moves it.
+const BIKE_BARKS = {
+  toori: { jp: 'すみません、{通|とお}ります！', ro: 'Sumimasen, tōrimasu!', en: 'Excuse me, coming through!', zh: '不好意思，借过！' },
+  doite: { jp: 'あのう… ちょっと どいて ください。', ro: 'Anō… chotto doite kudasai.', en: 'Um… could you move a little, please?', zh: '那个……请让一下。' },
+  abunai: { jp: 'もう！ あぶないですよ！', ro: 'Mō! Abunai desu yo!', en: 'Come on! That’s dangerous!', zh: '真是的！很危险哦！' },
+  shitsurei: { jp: 'おっと、{失礼|しつれい}。', ro: 'Otto, shitsurei.', en: 'Oops, excuse me.', zh: '哎呀，失礼了。' },
+};
+const BIKE_BARK_TALK = { who: 'bikeman', lines: Object.values(BIKE_BARKS) };   // so the voice harvest (3699) saves them too
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: `
+#bikeBark{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:rgba(16,24,42,.78);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(10,16,30,.35);color:#fff;border-radius:14px;
+  padding:7px 14px 8px;font:700 16px var(--font);white-space:nowrap;text-align:center;border-left:3px solid #8FB06A}
+#bikeBark.on{opacity:1}
+#bikeBark small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:1px}
+#bikeBark rt{font-size:9px;opacity:.8}
+#bikeBark::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(16,24,42,.78)}
+` }));
+const bikeBarkEl = Object.assign(document.createElement('div'), { id: 'bikeBark' });
+document.body.appendChild(bikeBarkEl);
+let bikeBarkT = 0;
+const _bikeBarkV = new THREE.Vector3();
+function bikeBark(key) {
+  const b = BIKE_BARKS[key]; if (!b) return;
+  const jp = b.jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  bikeBarkEl.innerHTML = `${jp}<small>${lang === 'en' ? `${b.ro} · ${b.en}` : b.zh}</small>`;
+  bikeBarkT = 3.6;
+  speak(b.jp, 'bikeman');
+}
+function bikeBarkUpdate(headPos, dt) {
+  bikeBarkT -= dt;
+  let show = bikeBarkT > 0 && !SHOT && !talking;
+  if (show) {
+    _bikeBarkV.copy(headPos).project(camera);
+    if (_bikeBarkV.z > 1 || camera.position.distanceTo(headPos) > 30) show = false;
+    else bikeBarkEl.style.transform = `translate(${(_bikeBarkV.x * .5 + .5) * innerWidth}px, ${(-_bikeBarkV.y * .5 + .5) * innerHeight}px) translate(-50%, calc(-100% - 10px))`;
+  }
+  bikeBarkEl.classList.toggle('on', show);
+}
 //@src 36899-bike-man-3d.js
 // ---------------------------------------------------------------- the bike man (自転車のおじさん): rides along the street, or pushes his bike
 // A grey-haired man on a ママチャリ (a city bike with a wire basket in front: a shopping bag with a leek sticking out).
@@ -10285,6 +10328,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   const RIDE_ROOT = [0, .06, -.22], PUSH_ROOT = [.36, 0, -.12];   // where the man stands in the rig: on the saddle / beside the bike
   const S = {
     mode: 'ride', x: -RIDE_X, z: 30, dir: -1, v: 3.5, yaw: Math.PI, w: 1, t: 0, dist: 45,
+    blockT: 0, freeT: 0, plan: null, asked: false, around: null, nextAsk: 0, faceT: 0,
     spin: 0, crankA: 0, walkPh: 0, foot: 0, bellCd: 0, stopped: null, phi: 0, zc: 0, r: RIDE_X, tilt: 0,
   };
   if (params.has('debug')) window.BIKER = S;
@@ -10319,10 +10363,11 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   actions.push(talkSpot);
   let talkOn = false, lineSeen = null, actIn = 0, actName = null, viewMove = null;
 
+  const _head = new THREE.Vector3();
   const step = dt0 => {
     const dt = Math.min(dt0, .05);
     const px = S.x, pz = S.z;
-    let wantV = 0, lane = S.x, latK = .35;
+    let wantV = 0, lane = S.x, latK = .35, blocked = false;
     S.bellCd -= dt;
     const ahead = (player.pos.z - S.z) * S.dir, lat = Math.abs(player.pos.x - S.x);
 
@@ -10333,11 +10378,10 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
         // you're close ahead (on the road or the sidewalk edge): he slows down, so you can say hello
         if (lat < 3.2 && ahead > -1 && ahead < 8) wantV = Math.min(wantV, 1.6);
         // someone in the way: ring the bell and go round on the road side, or stop if there's no room
+        // someone in the way: ring the bell, roll up and wait (after a while he asks, or goes round: see below)
         if (lat < 1.1 && ahead > 0 && ahead < 9) {
           if (S.bellCd <= 0) { chirin(); S.bellCd = 5; }
-          const round = player.pos.x - S.dir * 1.4;
-          if (Math.abs(round) > .9 && Math.sign(round) === S.dir) { lane = round; wantV = 2; }
-          if (ahead < 2.4 && lat < .8) wantV = 0;
+          if (ahead < 2.4 && lat < .8) { wantV = 0; blocked = true; }
         }
         // stop before the 踏切 (once)
         const stopZ = XING - S.dir * 6.5, toStop = (stopZ - S.z) * S.dir;
@@ -10359,7 +10403,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
       case 'push': {
         // walking the bike along the road edge (he stays on his side of the bike, toward the curb)
         wantV = 1.1; lane = S.dir * (carBeside(S.z, 6, 3.2) ? PASS_X - .3 : PUSH_X); latK = .55; S.dist -= S.v * dt;
-        if (lat < .9 && ahead > 0 && ahead < 2.6) wantV = 0;
+        if (lat < .9 && ahead > 0 && ahead < 2.6) { wantV = 0; blocked = true; }
         if ((S.dist <= 0 || remaining() < 14) && !carBeside(S.z, 8, 4) && Math.abs(S.z - XING) > 12) { S.mode = 'on'; S.t = -1; }
         break;
       }
@@ -10378,6 +10422,30 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     }
     // talking with you: he stops where he is (and doesn't ring at you)
     const T = talking && talking.script.who === 'bikeman' ? talking : null;
+    // ---- blocked for more than ~5 s: half the time he asks you to move (politely, then less so, then goes round);
+    // the other half he says 失礼 and goes round you on the side with more room
+    const moving = S.mode === 'ride' || S.mode === 'push';
+    if (blocked && !T && moving) { S.blockT += dt; S.freeT = 0; } else if ((S.freeT += dt) > 1.5 && !S.around) { S.blockT = 0; S.plan = null; }
+    if (S.blockT > 5 && !S.plan) {
+      S.plan = Math.random() < .5 ? 'ask' : 'around'; S.nextAsk = S.blockT + 5;
+      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else bikeBark('shitsurei');
+    }
+    if (S.plan === 'ask' && S.blockT >= S.nextAsk) {
+      if (!S.asked) { bikeBark('abunai'); P.face = 'surprised'; S.faceT = 2.5; S.asked = true; S.nextAsk += 5; }
+      else S.plan = 'around';
+    }
+    if (S.plan === 'around' && !S.around && moving) {
+      const a = player.pos.x - S.dir * 1.3, b = player.pos.x + S.dir * 1.3;   // toward the middle of the road, or toward the curb
+      S.around = { x: Math.abs(a) < 3.3 ? a : b };
+    }
+    if (S.around) {
+      if (!moving || T || ahead < -1.2 || ahead > 6) { S.around = null; S.plan = null; S.asked = false; S.blockT = 0; }
+      else {
+        lane = S.around.x; latK = 1.2; wantV = S.mode === 'ride' ? 1.4 : .9;
+        if (Math.abs(player.pos.x - S.x) < .6 && ahead > 0 && ahead < 1.2) wantV = 0;   // not straight into you
+      }
+    }
+    if (S.faceT > 0 && (S.faceT -= dt) <= 0 && !T) P.face = '';
     if (T) { wantV = 0; lane = S.x; S.bellCd = 3; }
     S.v += (wantV - S.v) * Math.min(1, dt * (wantV > S.v ? 1.2 : 2.6));
     if (S.v < .01 && wantV === 0) S.v = 0;
@@ -10407,6 +10475,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
 
     // ---------------- the man
     talkSpot.x = S.x; talkSpot.z = S.z;
+    _head.set(S.x, gy + 2.05, S.z); bikeBarkUpdate(_head, dt);   // his one-liners (368986)
     // talk: your view turns to him once; his face and gestures follow the lines (like the café guest, 36898)
     if (T && !talkOn) {
       talkOn = true;
@@ -11683,7 +11752,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, BIKE_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, BIKE_TALK, BIKE_BARK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
