@@ -4,7 +4,7 @@
 // 踏切; rings his bell (チリンチリン) and goes round you if you stand in his way; U-turns at each end of the street.
 // Now and then he brakes, gets off and walks the bike along the road edge for a while, then gets on and rides again.
 // He never goes up on the sidewalk. Walk up to him and press E to talk (368985-talk-bike-man.js): he stops, puts a foot
-// down (or stands by his bike) and turns to you. All of it is one stage function (people3dStage, 315); joints from P.rig.
+// down (or stands by his bike) and turns to you, walking the bike round if you came up from behind. All of it is one stage function (people3dStage, 315); joints from P.rig.
 const BIKER3D = makePerson3d({ skin: '#E6BE98', hair: '#9A958F', shirt: '#7D8C6A', pants: '#4A4A52', shoes: '#3A322C', glasses: true });
 people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a portrait
 {
@@ -211,6 +211,21 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     if (!T && S.blockT > 3.5 && S.plan !== 'around' && !S.around) { P.face = 'annoyed'; S.faceT = Math.max(S.faceT, 1.5); }
     if (S.faceT > 0 && (S.faceT -= dt) <= 0 && !T) P.face = '';
     if (T) { wantV = 0; lane = S.x; S.bellCd = 3; }
+    // talking: once he has stopped he walks the bike round (a slow pivot, foot down) until you are within an easy turn
+    // of his head, so he faces you even if you came up from behind; after the talk he turns back before setting off
+    const road = S.dir > 0 ? 0 : Math.PI, pivot = want => {
+      const d = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw));
+      S.yaw += Math.max(-dt * 1.3, Math.min(dt * 1.3, d * Math.min(1, dt * 3)));   // eases in and out, never faster than ~75°/s
+      return Math.abs(d);
+    };
+    if (T && S.v < .2) {
+      const to = Math.atan2(player.pos.x - S.x, player.pos.z - S.z), off = Math.atan2(Math.sin(to - S.yaw), Math.cos(to - S.yaw));
+      if (Math.abs(off) > .5 || S.facing) S.facing = pivot(to - Math.sign(off) * .4) > .02;
+      S.faced = true;
+    } else if (!T && S.faced) {
+      wantV = 0;
+      if (pivot(road) < .02) { S.yaw = road; S.faced = S.facing = false; }
+    }
     S.v += (wantV - S.v) * Math.min(1, dt * (wantV > S.v ? 1.2 : 2.6));
     if (S.v < .01 && wantV === 0) S.v = 0;
     if (S.mode !== 'turn') {
