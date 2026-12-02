@@ -187,10 +187,10 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     if (blocked && !T && moving) { S.blockT += dt; S.freeT = 0; } else if ((S.freeT += dt) > 1.5 && !S.around) { S.blockT = 0; S.plan = null; }
     if (S.blockT > 5 && !S.plan) {
       S.plan = Math.random() < .5 ? 'ask' : 'around'; S.nextAsk = S.blockT + 5;
-      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else bikeBark('shitsurei');
+      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else { bikeBark('shitsurei'); P.face = 'smile'; S.faceT = 2; }
     }
     if (S.plan === 'ask' && S.blockT >= S.nextAsk) {
-      if (!S.asked) { bikeBark('abunai'); P.face = 'surprised'; S.faceT = 2.5; S.asked = true; S.nextAsk += 5; }
+      if (!S.asked) { bikeBark('abunai'); P.face = 'annoyed'; S.faceT = 3; S.asked = true; S.nextAsk += 5; }
       else S.plan = 'around';
     }
     if (S.plan === 'around' && !S.around && moving) {
@@ -204,6 +204,8 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
         if (Math.abs(player.pos.x - S.x) < .6 && ahead > 0 && ahead < 1.2) wantV = 0;   // not straight into you
       }
     }
+    // kept waiting: the brows come down after a few seconds (not when he's decided to go round with a 失礼)
+    if (!T && S.blockT > 3.5 && S.plan !== 'around' && !S.around) { P.face = 'annoyed'; S.faceT = Math.max(S.faceT, 1.5); }
     if (S.faceT > 0 && (S.faceT -= dt) <= 0 && !T) P.face = '';
     if (T) { wantV = 0; lane = S.x; S.bellCd = 3; }
     S.v += (wantV - S.v) * Math.min(1, dt * (wantV > S.v ? 1.2 : 2.6));
@@ -252,7 +254,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
       player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
       if (M.t >= 1) viewMove = null;
     }
-    P.speaking = talkMouth(T);   // 365
+    P.speaking = talkMouth(T) || bikeBarkSpeaking();   // 365 / his one-liners (368986)
     const near = Math.hypot(camera.position.x - S.x, camera.position.z - S.z) < 7;
     P.update(dt, T || near ? camera.position : null);
     const w = S.w, hop = Math.sin(Math.PI * w) * .08;

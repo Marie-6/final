@@ -6818,7 +6818,7 @@ function updateLife(dt) {
 //
 // makePerson3d({ skin, hair, hairStyle: 'short' | 'bob', bun, lashes, lips, shirt, vest, tie, apron, pants, shoes, glasses, lanyard, scale }) → person
 //   person.root            the group to place in the world (faces +z)
-//   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
+//   person.face = 'smile' | 'surprised' | 'annoyed' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
 //   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
 //   person.hands[0|1]      right / left hand groups, to put something in a hand (a cup: its axis along the hand's local z)
@@ -7103,11 +7103,15 @@ function makePerson3d(o) {
     // face: blink, smile, surprise
     if ((P.blinkIn -= dt) <= 0) { P.blink = .14; P.blinkIn = 2 + Math.random() * 3.5; }
     P.blink = Math.max(0, P.blink - dt);
-    const happy = P.face === 'smile', wow = P.face === 'surprised';
-    const lid = P.blink > 0 ? .12 : 1, big = wow ? 1.3 : 1;
+    const happy = P.face === 'smile', wow = P.face === 'surprised', cross = P.face === 'annoyed';
+    const lid = P.blink > 0 ? .12 : cross ? .6 : 1, big = wow ? 1.3 : 1;
     F.eyes.forEach(e => { e.visible = !happy; e.scale.set(big, big * lid, 1); });
     F.smiles.forEach(e => (e.visible = happy));
-    F.brows.forEach(b => (b.position.y += ((b.userData.y + (wow ? .018 : happy ? .006 : 0)) - b.position.y) * kk));
+    F.brows.forEach((b, i) => {
+      b.position.y += ((b.userData.y + (wow ? .018 : happy ? .006 : cross ? -.013 : 0)) - b.position.y) * kk;
+      b.rotation.z += ((cross ? (i ? .55 : -.55) : 0) - b.rotation.z) * kk;   // annoyed: inner ends pulled down
+    });
+    F.closed.rotation.z += ((cross ? 0 : Math.PI) - F.closed.rotation.z) * kk;   // ‿ a smile, or ⌒ a frown
     // mouth: chatters while speaking; a small "o" when surprised; otherwise a gentle smile
     const chatter = P.speaking ? .25 + .75 * Math.abs(Math.sin(P.t * 17) * Math.sin(P.t * 6.1 + 1.3)) : 0;
     const want = Math.max(chatter, wow ? .55 : 0);
@@ -10199,7 +10203,8 @@ const BIKE_TALK = {
 // ---------------------------------------------------------------- the bike man's one-liners when you block his way (36899)
 // Stand in front of やまださん for more than ~5 s and he either asks you to move (politely, then less politely) or goes
 // round you with a quick "excuse me". Each line is spoken in his voice and shown in a small navy-glass bubble over his head
-// (it follows him on screen and fades out). bikeBark(key, worldPos) shows one; bikeBarkUpdate(worldPos, dt) moves it.
+// (it follows him on screen and fades out). bikeBark(key) says one; bikeBarkUpdate(headPos, dt) moves the bubble;
+// bikeBarkSpeaking() is true while the line is being said, so his mouth moves with it.
 const BIKE_BARKS = {
   toori: { jp: 'すみません、{通|とお}ります！', ro: 'Sumimasen, tōrimasu!', en: 'Excuse me, coming through!', zh: '不好意思，借过！' },
   doite: { jp: 'あのう… ちょっと どいて ください。', ro: 'Anō… chotto doite kudasai.', en: 'Um… could you move a little, please?', zh: '那个……请让一下。' },
@@ -10219,17 +10224,19 @@ document.head.appendChild(Object.assign(document.createElement('style'), { textC
 ` }));
 const bikeBarkEl = Object.assign(document.createElement('div'), { id: 'bikeBark' });
 document.body.appendChild(bikeBarkEl);
-let bikeBarkT = 0;
+let bikeBarkT = 0, bikeBarkSayT = 0;
 const _bikeBarkV = new THREE.Vector3();
 function bikeBark(key) {
   const b = BIKE_BARKS[key]; if (!b) return;
   const jp = b.jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
   bikeBarkEl.innerHTML = `${jp}<small>${lang === 'en' ? `${b.ro} · ${b.en}` : b.zh}</small>`;
   bikeBarkT = 3.6;
-  speak(b.jp, 'bikeman');
+  bikeBarkSayT = 0;
+  speak(b.jp, 'bikeman', undefined, ms => { bikeBarkSayT = ms ? ms / 1000 : voiceClean(b.jp).length * .13; });   // mouth moves while the voice plays
 }
+const bikeBarkSpeaking = () => bikeBarkSayT > 0;
 function bikeBarkUpdate(headPos, dt) {
-  bikeBarkT -= dt;
+  bikeBarkT -= dt; bikeBarkSayT -= dt;
   let show = bikeBarkT > 0 && !SHOT && !talking;
   if (show) {
     _bikeBarkV.copy(headPos).project(camera);
@@ -10428,10 +10435,10 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     if (blocked && !T && moving) { S.blockT += dt; S.freeT = 0; } else if ((S.freeT += dt) > 1.5 && !S.around) { S.blockT = 0; S.plan = null; }
     if (S.blockT > 5 && !S.plan) {
       S.plan = Math.random() < .5 ? 'ask' : 'around'; S.nextAsk = S.blockT + 5;
-      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else bikeBark('shitsurei');
+      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else { bikeBark('shitsurei'); P.face = 'smile'; S.faceT = 2; }
     }
     if (S.plan === 'ask' && S.blockT >= S.nextAsk) {
-      if (!S.asked) { bikeBark('abunai'); P.face = 'surprised'; S.faceT = 2.5; S.asked = true; S.nextAsk += 5; }
+      if (!S.asked) { bikeBark('abunai'); P.face = 'annoyed'; S.faceT = 3; S.asked = true; S.nextAsk += 5; }
       else S.plan = 'around';
     }
     if (S.plan === 'around' && !S.around && moving) {
@@ -10445,6 +10452,8 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
         if (Math.abs(player.pos.x - S.x) < .6 && ahead > 0 && ahead < 1.2) wantV = 0;   // not straight into you
       }
     }
+    // kept waiting: the brows come down after a few seconds (not when he's decided to go round with a 失礼)
+    if (!T && S.blockT > 3.5 && S.plan !== 'around' && !S.around) { P.face = 'annoyed'; S.faceT = Math.max(S.faceT, 1.5); }
     if (S.faceT > 0 && (S.faceT -= dt) <= 0 && !T) P.face = '';
     if (T) { wantV = 0; lane = S.x; S.bellCd = 3; }
     S.v += (wantV - S.v) * Math.min(1, dt * (wantV > S.v ? 1.2 : 2.6));
@@ -10493,7 +10502,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
       player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
       if (M.t >= 1) viewMove = null;
     }
-    P.speaking = talkMouth(T);   // 365
+    P.speaking = talkMouth(T) || bikeBarkSpeaking();   // 365 / his one-liners (368986)
     const near = Math.hypot(camera.position.x - S.x, camera.position.z - S.z) < 7;
     P.update(dt, T || near ? camera.position : null);
     const w = S.w, hop = Math.sin(Math.PI * w) * .08;

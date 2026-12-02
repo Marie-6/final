@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------- the bike man's one-liners when you block his way (36899)
 // Stand in front of やまださん for more than ~5 s and he either asks you to move (politely, then less politely) or goes
 // round you with a quick "excuse me". Each line is spoken in his voice and shown in a small navy-glass bubble over his head
-// (it follows him on screen and fades out). bikeBark(key, worldPos) shows one; bikeBarkUpdate(worldPos, dt) moves it.
+// (it follows him on screen and fades out). bikeBark(key) says one; bikeBarkUpdate(headPos, dt) moves the bubble;
+// bikeBarkSpeaking() is true while the line is being said, so his mouth moves with it.
 const BIKE_BARKS = {
   toori: { jp: 'すみません、{通|とお}ります！', ro: 'Sumimasen, tōrimasu!', en: 'Excuse me, coming through!', zh: '不好意思，借过！' },
   doite: { jp: 'あのう… ちょっと どいて ください。', ro: 'Anō… chotto doite kudasai.', en: 'Um… could you move a little, please?', zh: '那个……请让一下。' },
@@ -21,17 +22,19 @@ document.head.appendChild(Object.assign(document.createElement('style'), { textC
 ` }));
 const bikeBarkEl = Object.assign(document.createElement('div'), { id: 'bikeBark' });
 document.body.appendChild(bikeBarkEl);
-let bikeBarkT = 0;
+let bikeBarkT = 0, bikeBarkSayT = 0;
 const _bikeBarkV = new THREE.Vector3();
 function bikeBark(key) {
   const b = BIKE_BARKS[key]; if (!b) return;
   const jp = b.jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
   bikeBarkEl.innerHTML = `${jp}<small>${lang === 'en' ? `${b.ro} · ${b.en}` : b.zh}</small>`;
   bikeBarkT = 3.6;
-  speak(b.jp, 'bikeman');
+  bikeBarkSayT = 0;
+  speak(b.jp, 'bikeman', undefined, ms => { bikeBarkSayT = ms ? ms / 1000 : voiceClean(b.jp).length * .13; });   // mouth moves while the voice plays
 }
+const bikeBarkSpeaking = () => bikeBarkSayT > 0;
 function bikeBarkUpdate(headPos, dt) {
-  bikeBarkT -= dt;
+  bikeBarkT -= dt; bikeBarkSayT -= dt;
   let show = bikeBarkT > 0 && !SHOT && !talking;
   if (show) {
     _bikeBarkV.copy(headPos).project(camera);
