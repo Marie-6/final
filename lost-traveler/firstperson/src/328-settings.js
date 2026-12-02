@@ -213,7 +213,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
-  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
+  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && !TM.open && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
 }, true);
 addEventListener('keyup', e => { if (e.key === 'Tab' && !setEl.classList.contains('on')) document.body.classList.remove('peek'); });
 addEventListener('blur', () => document.body.classList.remove('peek'));
