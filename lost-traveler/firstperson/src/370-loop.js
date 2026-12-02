@@ -82,6 +82,7 @@ function frame() {
   placeSun(player.pos.z - 15);
   sky.material.uniforms.time.value = t;
   updateLife(dt);
+  updateTraffic(dt);                             // cars on the road (312)
   updatePeople3d(dt);
   updateSea(t);                                  // waves, glints, bobbing boats (258)
   if (train && !TITLE.on) updateTrain(dt);
@@ -108,6 +109,7 @@ Promise.race([
   buildStreet();
   buildColliders();
   mergeStatic();
+  buildTraffic();                                // built after merging: the cars move (312)
   setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'asa');   // the day begins in the morning
   const c = params.get('cam');
   if (c) { const [x, z, yaw, pitch, y = 0] = c.split(',').map(Number); player.pos.set(x, 0, z); player.yaw = yaw; player.pitch = pitch; player.fy = floorAt(x, z, y) ?? groundY(x, z); }
