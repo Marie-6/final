@@ -4,7 +4,7 @@
 // sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {

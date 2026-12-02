@@ -6969,7 +6969,7 @@ function carHonk(dist = 4) {
 //
 // makePerson3d({ skin, hair, hairStyle: 'short' | 'bob', bun, lashes, lips, shirt, vest, tie, apron, pants, shoes, glasses, lanyard, scale }) → person
 //   person.root            the group to place in the world (faces +z)
-//   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
+//   person.face = 'smile' | 'surprised' | 'annoyed' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
 //   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
 //   person.hands[0|1]      right / left hand groups, to put something in a hand (a cup: its axis along the hand's local z)
@@ -7254,11 +7254,15 @@ function makePerson3d(o) {
     // face: blink, smile, surprise
     if ((P.blinkIn -= dt) <= 0) { P.blink = .14; P.blinkIn = 2 + Math.random() * 3.5; }
     P.blink = Math.max(0, P.blink - dt);
-    const happy = P.face === 'smile', wow = P.face === 'surprised';
-    const lid = P.blink > 0 ? .12 : 1, big = wow ? 1.3 : 1;
+    const happy = P.face === 'smile', wow = P.face === 'surprised', cross = P.face === 'annoyed';
+    const lid = P.blink > 0 ? .12 : cross ? .6 : 1, big = wow ? 1.3 : 1;
     F.eyes.forEach(e => { e.visible = !happy; e.scale.set(big, big * lid, 1); });
     F.smiles.forEach(e => (e.visible = happy));
-    F.brows.forEach(b => (b.position.y += ((b.userData.y + (wow ? .018 : happy ? .006 : 0)) - b.position.y) * kk));
+    F.brows.forEach((b, i) => {
+      b.position.y += ((b.userData.y + (wow ? .018 : happy ? .006 : cross ? -.013 : 0)) - b.position.y) * kk;
+      b.rotation.z += ((cross ? (i ? .55 : -.55) : 0) - b.rotation.z) * kk;   // annoyed: inner ends pulled down
+    });
+    F.closed.rotation.z += ((cross ? 0 : Math.PI) - F.closed.rotation.z) * kk;   // ‿ a smile, or ⌒ a frown
     // mouth: chatters while speaking; a small "o" when surprised; otherwise a gentle smile
     const chatter = P.speaking ? .25 + .75 * Math.abs(Math.sin(P.t * 17) * Math.sin(P.t * 6.1 + 1.3)) : 0;
     const want = Math.max(chatter, wow ? .55 : 0);
@@ -7267,6 +7271,7 @@ function makePerson3d(o) {
     F.open.scale.set(wow && !P.speaking ? .7 : 1, Math.max(.05, P.mouth), 1);
   };
   P.hands = arms.map(A => A.hand);
+  P.rig = { legs, arms, upper, neck };   // joints, for poses set after P.update (the bike man pedals, 36899)
   return P;
 }
 // per-frame staging (who walks where and when), one function per character; the main loop calls updatePeople3d
@@ -10428,6 +10433,391 @@ GUEST3D.root.visible = false;   // until the café is built
     }
   });
 }
+//@src 368985-talk-bike-man.js
+// ---------------------------------------------------------------- talk: やまださん, the man on the bike in the street
+// A grey-haired man riding his ママチャリ up and down the street (36899-bike-man-3d.js). Walk up to him and press E: he
+// stops and chats. An optional talk, outside the goal steps: こんにちは, どこへ いきますか, えきへ いきます, 気をつけて.
+VERBS.hanasu = VERBS.hanasu || { r: [['話', 'はな'], ['す', '']], ro: 'hanasu', en: 'Talk', zh: '说话' };
+VOICES.bikeman = 'fish-d738c70d206149e69f8e3b6fc8af9d96';   // a Fish Audio voice: his lines are saved as mp3s by tools/fetch-voices.mjs
+BUILTIN_VOICE.bikeman = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .85 };   // fallback if a line has no mp3
+TALK_ROLE.bikeman = { en: 'man on a bike · みなと町', zh: '骑车的大叔 · 港町' };
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="bikeman"]{--who:#5E6E4A;--hair:#9A958F;--face-bg:#DCE3CF}' }));
+const BIKE_PLACE = 'みち';
+const BIKE_TALK = {
+  who: 'bikeman', name: 'やまださん', again: 'again',
+  lines: [
+    { id: 'hi', jp: 'おっと！ こんにちは。', ro: 'Otto! Konnichiwa.', en: 'Whoa! Hello.', zh: '哎呀！你好。', face: 'surprised', act: 'nod',
+      choices: [
+        { jp: 'こんにちは。', ro: 'Konnichiwa.', en: 'Hello.', zh: '你好。', next: 'where',
+          reward: { place: BIKE_PLACE, jp: 'こんにちは', ro: 'Konnichiwa', en: 'Hello', zh: '你好' } },
+        { jp: 'いただきます。', ro: 'Itadakimasu.', en: '(Said before eating.)', zh: '我开动了。', next: 'nohi', miss: true },
+      ] },
+    { id: 'nohi', jp: 'ははは、ここは レストランじゃ ありませんよ。', ro: 'Hahaha, koko wa resutoran ja arimasen yo.', en: "Ha, this isn't a restaurant!", zh: '哈哈，这里可不是餐厅哦。', face: 'smile', next: 'hi' },
+    { id: 'where', jp: 'どこへ {行|い}きますか？', ro: 'Doko e ikimasu ka?', en: 'Where are you going?', zh: '你要去哪里？', face: 'smile',
+      choices: [
+        { jp: '{駅|えき}へ {行|い}きます。', ro: 'Eki e ikimasu.', en: "I'm going to the station.", zh: '我去车站。', next: 'eki',
+          reward: { place: BIKE_PLACE, jp: 'えきへ いきます', ro: 'Eki e ikimasu', en: "I'm going to the station", zh: '我去车站' } },
+        { jp: '{自転車|じてんしゃ}です。', ro: 'Jitensha desu.', en: "It's a bicycle.", zh: '是自行车。', next: 'huh', miss: true },
+      ] },
+    { id: 'huh', jp: 'ええ、わたしの {自転車|じてんしゃ}ですよ。ははは。で、どこへ？', ro: 'Ee, watashi no jitensha desu yo. Hahaha. De, doko e?', en: "Yes, it's my bike. Ha! So, where to?", zh: '是啊，是我的自行车。哈哈。那你去哪儿？', face: 'smile', next: 'where' },
+    { id: 'eki', jp: '{駅|えき}は あっちです。まっすぐですよ。', ro: 'Eki wa atchi desu. Massugu desu yo.', en: "The station is that way. Straight ahead.", zh: '车站在那边，一直走就到了。', act: 'point',
+      choices: [
+        { jp: 'ありがとうございます。', ro: 'Arigatō gozaimasu.', en: 'Thank you very much.', zh: '非常感谢。', next: 'who',
+          reward: { place: BIKE_PLACE, jp: 'ありがとうございます', ro: 'Arigatō gozaimasu', en: 'Thank you very much', zh: '非常感谢' } },
+        { jp: 'おやすみなさい。', ro: 'Oyasumi nasai.', en: 'Good night.', zh: '晚安。', next: 'night', miss: true },
+      ] },
+    { id: 'night', jp: 'ははは、まだ ねませんよ！', ro: 'Hahaha, mada nemasen yo!', en: "Ha, I'm not going to bed yet!", zh: '哈哈，我还不睡呢！', face: 'smile', next: 'eki' },
+    { id: 'who', jp: 'わたしは やまだです。この {近|ちか}くに {住|す}んで います。', ro: 'Watashi wa Yamada desu. Kono chikaku ni sunde imasu.', en: "I'm Yamada. I live near here.", zh: '我叫山田，住在这附近。', face: 'smile', introduce: true },
+    { id: 'mata', jp: 'じゃあ、{気|き}を つけて！', ro: 'Jā, ki o tsukete!', en: 'Well, take care!', zh: '那么，路上小心！', act: 'wave',
+      choices: [
+        { jp: 'はい、{気|き}を つけます。', ro: 'Hai, ki o tsukemasu.', en: 'Yes, I will.', zh: '好的，我会小心的。', next: 'end',
+          reward: { place: BIKE_PLACE, jp: 'きを つけて', ro: 'Ki o tsukete', en: 'Take care', zh: '小心' } },
+        { jp: 'おめでとうございます。', ro: 'Omedetō gozaimasu.', en: 'Congratulations.', zh: '恭喜。', next: 'oops', miss: true },
+      ] },
+    { id: 'oops', jp: 'えっ？ なにが おめでとう？ ははは。', ro: 'E? Nani ga omedetō? Hahaha.', en: 'Huh? Congratulations on what? Ha!', zh: '诶？恭喜什么？哈哈。', face: 'surprised', next: 'mata' },
+    { id: 'end', jp: 'じゃあ、また！', ro: 'Jā, mata!', en: 'See you!', zh: '再见！', face: 'smile', end: true },
+    { id: 'again', jp: 'やあ、また {会|あ}いましたね。{気|き}を つけて！', ro: 'Yā, mata aimashita ne. Ki o tsukete!', en: 'Hey, we meet again. Take care!', zh: '嘿，又见面了。路上小心！', face: 'smile', act: 'nod', end: true },
+  ],
+};
+//@src 368986-bike-man-barks.js
+// ---------------------------------------------------------------- the bike man's one-liners when you block his way (36899)
+// Stand in front of やまださん for more than ~5 s and he either asks you to move (politely, then less politely) or goes
+// round you with a quick "excuse me". Each line is spoken in his voice and shown in a small navy-glass bubble over his head
+// (it follows him on screen and fades out). bikeBark(key) says one; bikeBarkUpdate(headPos, dt) moves the bubble;
+// bikeBarkSpeaking() is true while the line is being said, so his mouth moves with it.
+const BIKE_BARKS = {
+  toori: { jp: 'すみません、{通|とお}ります！', ro: 'Sumimasen, tōrimasu!', en: 'Excuse me, coming through!', zh: '不好意思，借过！' },
+  doite: { jp: 'あのう… ちょっと どいて ください。', ro: 'Anō… chotto doite kudasai.', en: 'Um… could you move a little, please?', zh: '那个……请让一下。' },
+  abunai: { jp: 'もう！ あぶないですよ！', ro: 'Mō! Abunai desu yo!', en: 'Come on! That’s dangerous!', zh: '真是的！很危险哦！' },
+  shitsurei: { jp: 'おっと、{失礼|しつれい}。', ro: 'Otto, shitsurei.', en: 'Oops, excuse me.', zh: '哎呀，失礼了。' },
+};
+const BIKE_BARK_TALK = { who: 'bikeman', lines: Object.values(BIKE_BARKS) };   // so the voice harvest (3699) saves them too
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: `
+#bikeBark{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:rgba(16,24,42,.78);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(10,16,30,.35);color:#fff;border-radius:14px;
+  padding:7px 14px 8px;font:700 16px var(--font);white-space:nowrap;text-align:center;border-left:3px solid #8FB06A}
+#bikeBark.on{opacity:1}
+#bikeBark small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:1px}
+#bikeBark rt{font-size:9px;opacity:.8}
+#bikeBark::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(16,24,42,.78)}
+` }));
+const bikeBarkEl = Object.assign(document.createElement('div'), { id: 'bikeBark' });
+document.body.appendChild(bikeBarkEl);
+let bikeBarkT = 0, bikeBarkSayT = 0;
+const _bikeBarkV = new THREE.Vector3();
+function bikeBark(key) {
+  const b = BIKE_BARKS[key]; if (!b) return;
+  const jp = b.jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  bikeBarkEl.innerHTML = `${jp}<small>${lang === 'en' ? `${b.ro} · ${b.en}` : b.zh}</small>`;
+  bikeBarkT = 3.6;
+  bikeBarkSayT = 0;
+  speak(b.jp, 'bikeman', undefined, ms => { bikeBarkSayT = ms ? ms / 1000 : voiceClean(b.jp).length * .13; });   // mouth moves while the voice plays
+}
+const bikeBarkSpeaking = () => bikeBarkSayT > 0;
+function bikeBarkUpdate(headPos, dt) {
+  bikeBarkT -= dt; bikeBarkSayT -= dt;
+  let show = bikeBarkT > 0 && !SHOT && !talking;
+  if (show) {
+    _bikeBarkV.copy(headPos).project(camera);
+    if (_bikeBarkV.z > 1 || camera.position.distanceTo(headPos) > 30) show = false;
+    else bikeBarkEl.style.transform = `translate(${(_bikeBarkV.x * .5 + .5) * innerWidth}px, ${(-_bikeBarkV.y * .5 + .5) * innerHeight}px) translate(-50%, calc(-100% - 10px))`;
+  }
+  bikeBarkEl.classList.toggle('on', show);
+}
+//@src 36899-bike-man-3d.js
+// ---------------------------------------------------------------- the bike man (自転車のおじさん): rides along the street, or pushes his bike
+// A grey-haired man on a ママチャリ (a city bike with a wire basket in front: a shopping bag with a leek sticking out).
+// He rides along the left edge of the road (Japan keeps left), pedalling; swerves round the parked cars; stops before the
+// 踏切; rings his bell (チリンチリン) and goes round you if you stand in his way; U-turns at each end of the street.
+// Now and then he brakes, gets off and walks the bike along the road edge for a while, then gets on and rides again.
+// He never goes up on the sidewalk. Walk up to him and press E to talk (368985-talk-bike-man.js): he stops, puts a foot
+// down (or stands by his bike) and turns to you. All of it is one stage function (people3dStage, 315); joints from P.rig.
+const BIKER3D = makePerson3d({ skin: '#E6BE98', hair: '#9A958F', shirt: '#7D8C6A', pants: '#4A4A52', shoes: '#3A322C', glasses: true });
+people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a portrait
+{
+  const P = BIKER3D, J = P.rig;
+  const rig = new THREE.Group(); scene.add(rig);          // bike + man; faces +z, ground at y = 0
+  const bikeG = new THREE.Group(); rig.add(bikeG); rig.add(P.root);
+
+  // ---------------- the bike
+  const WR = .33, BB = [0, .28, .02], CR = .15;          // wheel radius, bottom bracket (crank centre), crank length
+  const GRIP = s => [s * .275, .985, .23];               // handlebar grips (s = -1: his right hand, on the -x side)
+  const frame = metal('#D9D2C3'), chrome = metal('#C3C7CE'), tire = std('#26262C'), dark = std('#34343A');
+  const _up = new THREE.Vector3(0, 1, 0);
+  const rod = (a, b, r, mat = frame, cast = true) => {
+    const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), len = d.length();
+    const m = mesh(new THREE.CylinderGeometry(r, r, len, 8), mat, A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2, bikeG, cast);
+    m.quaternion.setFromUnitVectors(_up, d.normalize()); return m;
+  };
+  const wheels = [-.5, .5].map(z => {
+    const w = new THREE.Group(); w.position.set(0, WR, z); bikeG.add(w);
+    mesh(new THREE.TorusGeometry(WR - .025, .028, 8, 28), tire, 0, 0, 0, w).rotation.y = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(WR - .055, .008, 4, 28), chrome, 0, 0, 0, w, false).rotation.y = Math.PI / 2;
+    for (let i = 0; i < 8; i++) cyl(.004, .004, (WR - .055) * 2, chrome, 0, 0, 0, 3, w, false).rotation.x = i * Math.PI / 8;
+    cyl(.025, .025, .1, chrome, 0, 0, 0, 8, w, false).rotation.z = Math.PI / 2;
+    // the mudguard over the top half
+    const fg = new THREE.Group(); fg.position.set(0, WR, z); fg.rotation.y = Math.PI / 2; bikeG.add(fg);
+    mesh(new THREE.TorusGeometry(WR + .025, .02, 4, 18, Math.PI * .95), chrome, 0, 0, 0, fg, false).rotation.z = .08;
+    return w;
+  });
+  // step-through frame, fork, stays
+  const headTop = [0, .9, .36], headBot = [0, .66, .42], seatTop = [0, .74, -.19];
+  rod(headTop, headBot, .026); rod(headBot, [0, .42, .22], .026); rod([0, .42, .22], BB, .026); rod(BB, seatTop, .024);
+  for (const s of [-1, 1]) {
+    rod([s * .05, BB[1], BB[2]], [s * .055, WR, -.5], .014);
+    rod([s * .04, .7, -.18], [s * .055, WR, -.5], .013);
+    rod([s * .035, .66, .42], [s * .05, WR, .5], .016);
+  }
+  rod(seatTop, [0, .78, -.22], .014, chrome);
+  box(.15, .05, .25, std('#3A2A22', { roughness: .6 }), 0, .8, -.23, bikeG);       // saddle (top at .825)
+  // swept-back handlebar, black grips, a little bell
+  rod(headTop, [0, .98, .33], .018, chrome);
+  for (const s of [-1, 1]) {
+    rod([0, .98, .33], [s * .22, .99, .3], .013, chrome, false);
+    rod([s * .22, .99, .3], [s * .24, .99, .27], .013, chrome, false);
+    rod([s * .24, .99, .27], [s * .31, .98, .19], .02, dark, false);
+  }
+  mesh(new THREE.SphereGeometry(.025, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), chrome, .14, 1.0, .31, bikeG, false);
+  // wire basket in front, with the day's shopping
+  const wire = std('#ffffff', { map: canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#DADDE2'; g.lineWidth = 3;
+    for (let i = 2; i < w; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+  }), transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .5, metalness: .3 });
+  const bk = new THREE.Group(); bk.position.set(0, .9, .6); bikeG.add(bk);
+  box(.38, .012, .3, wire, 0, 0, 0, bk, false);
+  for (const s of [-1, 1]) { box(.38, .22, .01, wire, 0, .11, s * .15, bk, false); box(.01, .22, .3, wire, s * .19, .11, 0, bk, false); }
+  rod([0, .66, .44], [0, .9, .5], .01, chrome, false);
+  box(.22, .2, .16, std('#F4F2EC'), -.04, .11, -.02, bk);                            // shopping bag
+  const negi = new THREE.Group(); negi.position.set(.06, .1, .02); negi.rotation.set(-.3, 0, -.15); bk.add(negi);
+  cyl(.02, .02, .18, std('#F2F0E6'), 0, .09, 0, 8, negi); cyl(.02, .016, .26, std('#6FA544'), 0, .31, 0, 8, negi);
+  // rear rack, chain guard, chainring, lamp and reflector
+  box(.14, .015, .3, chrome, 0, .72, -.46, bikeG, false);
+  for (const s of [-1, 1]) rod([s * .06, .72, -.58], [s * .055, WR, -.5], .008, chrome, false);
+  box(.015, .1, .6, frame, -.075, .3, -.22, bikeG, false).rotation.x = -.04;
+  cyl(.09, .09, .012, dark, -.06, BB[1], BB[2], 16, bikeG, false).rotation.z = Math.PI / 2;
+  const lampMat = new THREE.MeshStandardMaterial({ color: '#FFF6D8', emissive: '#FFE9A8', emissiveIntensity: .3, roughness: .3 });
+  box(.07, .07, .07, std('#E8E4D8'), 0, .62, .47, bikeG, false);
+  mesh(new THREE.CircleGeometry(.028, 16), lampMat, 0, .62, .506, bikeG, false);
+  box(.06, .03, .012, std('#C62828', { emissive: '#7A1010' }), 0, .4, -.85, bikeG, false);
+  // the crank turns; the pedals stay level
+  const crank = new THREE.Group(); crank.position.set(...BB); bikeG.add(crank);
+  cyl(.015, .015, .2, dark, 0, 0, 0, 6, crank, false).rotation.z = Math.PI / 2;
+  box(.018, CR, .024, dark, -.085, CR / 2, 0, crank, false); box(.018, CR, .024, dark, .085, -CR / 2, 0, crank, false);
+  const pedals = [[-.12, CR], [.12, -CR]].map(([x, y]) => { const p = new THREE.Group(); p.position.set(x, y, 0); crank.add(p); box(.09, .02, .06, dark, 0, 0, 0, p, false); return p; });
+  bikeG.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
+
+  // ---------------- where he goes
+  const RIDE_X = 2.5, PASS_X = 1.4, PUSH_X = 2.3;       // out from the curb (3.6) so you notice him, passing a parked car, walking the bike
+  const Z_HI = 50, Z_LO = -224;                          // U-turn points (a parked car sits at z = 58)
+  const PARKED = [[2.95, 58], [-2.95, -60], [2.95, -106], [-2.95, -162]];   // parked cars at the road edge (260)
+  const XING = -132;                                     // the 踏切: he stops before it, whichever way he goes
+  const RIDE_ROOT = [0, .06, -.22], PUSH_ROOT = [.36, 0, -.12];   // where the man stands in the rig: on the saddle / beside the bike
+  const S = {
+    mode: 'ride', x: -RIDE_X, z: 30, dir: -1, v: 3.5, yaw: Math.PI, w: 1, t: 0, dist: 45,
+    blockT: 0, freeT: 0, plan: null, asked: false, around: null, nextAsk: 0, faceT: 0,
+    spin: 0, crankA: 0, walkPh: 0, foot: 0, bellCd: 0, stopped: null, phi: 0, zc: 0, r: RIDE_X, tilt: 0,
+  };
+  if (params.has('debug')) window.BIKER = S;
+  const clamp1 = v => Math.max(-1, Math.min(1, v));
+  const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
+  const carBeside = (z, ahead, behind) => PARKED.some(([cx, cz]) => Math.sign(cx) === S.dir && (cz - z) * S.dir < ahead && (cz - z) * S.dir > -behind);
+  const remaining = () => S.dir > 0 ? Z_HI - S.z : S.z - Z_LO;
+  const chirin = () => {
+    const d = Math.hypot(camera.position.x - S.x, camera.position.z - S.z), vol = .09 * Math.max(0, 1 - d / 25);
+    if (vol > .005) { sfxBell(2350, 0, vol, .7); sfxBell(2350, .17, vol, .9); }
+  };
+
+  // two-bone IK in the y–z plane: angle that points the limb at (vy, vz), how far the first bone swings off it, and the bend
+  const ik = (vy, vz, L1, L2) => {
+    const d = Math.min(L1 + L2 - .002, Math.max(.05, Math.hypot(vy, vz)));
+    return [Math.atan2(-vz, -vy), Math.acos(clamp1((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))), Math.PI - Math.acos(clamp1((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)))];
+  };
+  // an arm (in the leaning upper body) reaching for a point given in the man's root frame
+  const reach = (A, T, lean, upY) => {
+    const sy = upY + .43 * Math.cos(lean), sz = .43 * Math.sin(lean);
+    const vx = T[0] - A.s * .19, vy0 = T[1] - sy, vz0 = T[2] - sz, len = Math.hypot(vx, vy0, vz0);
+    const vy = vy0 * Math.cos(lean) + vz0 * Math.sin(lean), vz = -vy0 * Math.sin(lean) + vz0 * Math.cos(lean);
+    const [a, b, bend] = ik(vy, vz, .25, .24);
+    return [a + b, Math.asin(clamp1(vx / len)), -bend];   // shoulder x, shoulder z, elbow x
+  };
+  const mix = (a, b, k) => a + (b - a) * k;
+
+  // talk: a spot that follows him (110 actions read x, z live); only while he's riding or walking, not mid-turn or mid-mount
+  const talkSpot = { x: 0, z: 0, reach: 3.2, word: () => 'hanasu', act: () => startTalk(BIKE_TALK), y: 0,
+    when: () => !talking && ['ride', 'wait', 'brake', 'push'].includes(S.mode) };
+  actions.push(talkSpot);
+  let talkOn = false, lineSeen = null, actIn = 0, actName = null, viewMove = null;
+
+  const _head = new THREE.Vector3();
+  const step = dt0 => {
+    const dt = Math.min(dt0, .05);
+    const px = S.x, pz = S.z;
+    let wantV = 0, lane = S.x, latK = .35, blocked = false;
+    S.bellCd -= dt;
+    const ahead = (player.pos.z - S.z) * S.dir, lat = Math.abs(player.pos.x - S.x);
+
+    switch (S.mode) {
+      case 'ride': {
+        wantV = 4.2; S.dist -= S.v * dt;
+        lane = carBeside(S.z, 8, 3.2) ? S.dir * PASS_X : S.dir * RIDE_X;
+        // you're close ahead (on the road or the sidewalk edge): he slows down, so you can say hello
+        if (lat < 3.2 && ahead > -1 && ahead < 8) wantV = Math.min(wantV, 1.6);
+        // someone in the way: ring the bell and go round on the road side, or stop if there's no room
+        // someone in the way: ring the bell, roll up and wait (after a while he asks, or goes round: see below)
+        if (lat < 1.1 && ahead > 0 && ahead < 9) {
+          if (S.bellCd <= 0) { chirin(); S.bellCd = 5; }
+          if (ahead < 2.4 && lat < .8) { wantV = 0; blocked = true; }
+        }
+        // stop before the 踏切 (once)
+        const stopZ = XING - S.dir * 6.5, toStop = (stopZ - S.z) * S.dir;
+        if (S.stopped !== stopZ && toStop > -1 && toStop < 9) {
+          const vMax = Math.sqrt(2 * 2.2 * Math.max(0, toStop - .1));   // brake evenly to the line
+          S.v = Math.min(S.v, vMax); wantV = Math.min(wantV, vMax);
+          if (toStop < .3 && S.v < .3) { S.mode = 'wait'; S.t = 1.6; S.stopped = stopZ; }
+        }
+        if (Math.abs(S.z - XING) > 20) S.stopped = null;
+        if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0) { S.mode = 'turn'; S.phi = 0; S.zc = S.z; S.r = Math.abs(S.x); }
+        else if (S.dist <= 0 && remaining() > 60 && !carBeside(S.z, 12, 8) && Math.abs(S.z - XING) > 15 && Math.abs(S.x - S.dir * RIDE_X) < .1) S.mode = 'brake';
+        break;
+      }
+      case 'wait': wantV = 0; lane = S.x; if ((S.t -= dt) <= 0) S.mode = 'ride'; break;
+      case 'brake': wantV = 0; lane = S.x; if (S.v < .05) { S.mode = 'off'; S.t = 0; } break;
+      case 'off': S.v = 0; S.t += dt; S.w = 1 - ease(S.t / .9);
+        if (S.t >= .9) { S.mode = 'push'; S.dist = 18 + Math.random() * 18; }
+        break;
+      case 'push': {
+        // walking the bike along the road edge (he stays on his side of the bike, toward the curb)
+        wantV = 1.1; lane = S.dir * (carBeside(S.z, 6, 3.2) ? PASS_X - .3 : PUSH_X); latK = .55; S.dist -= S.v * dt;
+        if (lat < .9 && ahead > 0 && ahead < 2.6) { wantV = 0; blocked = true; }
+        if ((S.dist <= 0 || remaining() < 14) && !carBeside(S.z, 8, 4) && Math.abs(S.z - XING) > 12) { S.mode = 'on'; S.t = -1; }
+        break;
+      }
+      case 'on':                                         // stop, then swing onto the saddle
+        wantV = 0; lane = S.x;
+        if (S.t < 0 && S.v < .05) S.t = 0;
+        if (S.t >= 0) { S.v = 0; S.t += dt; S.w = ease(S.t / .9); if (S.t >= .9) { S.mode = 'ride'; S.dist = 70 + Math.random() * 80; } }
+        break;
+      case 'turn': {                                     // a half circle across the road, then back the other way
+        wantV = 3;
+        S.phi = Math.min(Math.PI, S.phi + S.v * dt / S.r);
+        S.x = S.dir * S.r * Math.cos(S.phi); S.z = S.zc + S.dir * S.r * Math.sin(S.phi);
+        if (S.phi >= Math.PI) { S.dir = -S.dir; S.mode = 'ride'; S.dist = Math.max(S.dist, 30 + Math.random() * 60); }
+        break;
+      }
+    }
+    // talking with you: he stops where he is (and doesn't ring at you)
+    const T = talking && talking.script.who === 'bikeman' ? talking : null;
+    // ---- blocked for more than ~5 s: half the time he asks you to move (politely, then less so, then goes round);
+    // the other half he says 失礼 and goes round you on the side with more room
+    const moving = S.mode === 'ride' || S.mode === 'push';
+    if (blocked && !T && moving) { S.blockT += dt; S.freeT = 0; } else if ((S.freeT += dt) > 1.5 && !S.around) { S.blockT = 0; S.plan = null; }
+    if (S.blockT > 5 && !S.plan) {
+      S.plan = Math.random() < .5 ? 'ask' : 'around'; S.nextAsk = S.blockT + 5;
+      if (S.plan === 'ask') bikeBark(Math.random() < .5 ? 'toori' : 'doite'); else { bikeBark('shitsurei'); P.face = 'smile'; S.faceT = 2; }
+    }
+    if (S.plan === 'ask' && S.blockT >= S.nextAsk) {
+      if (!S.asked) { bikeBark('abunai'); P.face = 'annoyed'; S.faceT = 3; S.asked = true; S.nextAsk += 5; }
+      else S.plan = 'around';
+    }
+    if (S.plan === 'around' && !S.around && moving) {
+      const a = player.pos.x - S.dir * 1.3, b = player.pos.x + S.dir * 1.3;   // toward the middle of the road, or toward the curb
+      S.around = { x: Math.abs(a) < 3.3 ? a : b };
+    }
+    if (S.around) {
+      if (!moving || T || ahead < -1.2 || ahead > 6) { S.around = null; S.plan = null; S.asked = false; S.blockT = 0; }
+      else {
+        lane = S.around.x; latK = 1.2; wantV = S.mode === 'ride' ? 1.4 : .9;
+        if (Math.abs(player.pos.x - S.x) < .6 && ahead > 0 && ahead < 1.2) wantV = 0;   // not straight into you
+      }
+    }
+    // kept waiting: the brows come down after a few seconds (not when he's decided to go round with a 失礼)
+    if (!T && S.blockT > 3.5 && S.plan !== 'around' && !S.around) { P.face = 'annoyed'; S.faceT = Math.max(S.faceT, 1.5); }
+    if (S.faceT > 0 && (S.faceT -= dt) <= 0 && !T) P.face = '';
+    if (T) { wantV = 0; lane = S.x; S.bellCd = 3; }
+    S.v += (wantV - S.v) * Math.min(1, dt * (wantV > S.v ? 1.2 : 2.6));
+    if (S.v < .01 && wantV === 0) S.v = 0;
+    if (S.mode !== 'turn') {
+      const maxDx = S.v * latK * dt;
+      S.x += Math.max(-maxDx, Math.min(maxDx, lane - S.x));
+      S.z += S.dir * S.v * dt;
+    }
+    // heading follows the way he actually moves
+    const vx = (S.x - px) / dt, vz = (S.z - pz) / dt;
+    if (Math.hypot(vx, vz) > .05) S.yaw = turnTo(S.yaw, Math.atan2(vx, vz), Math.min(1, dt * 8));
+    // up the curb onto the sidewalk (.15 m) and back down
+    const gy = .15 * ease((Math.abs(S.x) - 3.52) / .16);
+    // one foot down when he stands still on the bike
+    const footWant = S.w > .95 && S.v < .25 && (T || S.mode === 'wait' || S.mode === 'ride' || S.mode === 'brake') ? 1 : 0;
+    S.foot += (footWant - S.foot) * Math.min(1, dt * 5);
+    const lean = S.mode === 'turn' ? .2 * Math.sin(S.phi) : 0;
+    S.tilt += (lean - .06 * S.foot - S.tilt) * Math.min(1, dt * 6);
+    rig.position.set(S.x, gy, S.z); rig.rotation.set(0, S.yaw, S.tilt);
+
+    // wheels roll; the crank turns while he pedals
+    S.spin += S.v * dt / WR;
+    for (const w of wheels) w.rotation.x = S.spin;
+    if ((S.mode === 'ride' || S.mode === 'turn') && wantV >= S.v - .1) S.crankA += S.v * dt / WR * .5;
+    crank.rotation.x = S.crankA; for (const p of pedals) p.rotation.x = -S.crankA;
+    lampMat.emissiveIntensity = TIMES[current].night ? 2.2 : .3;
+
+    // ---------------- the man
+    talkSpot.x = S.x; talkSpot.z = S.z;
+    _head.set(S.x, gy + 2.05, S.z); bikeBarkUpdate(_head, dt);   // his one-liners (368986)
+    // talk: your view turns to him once; his face and gestures follow the lines (like the café guest, 36898)
+    if (T && !talkOn) {
+      talkOn = true;
+      const dx = S.x - player.pos.x, dz = S.z - player.pos.z, yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(1.3 - camera.position.y, Math.hypot(dx, dz));
+      viewMove = { t: 0, y0: player.yaw, dy: Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)), p0: player.pitch, dp: pitch - player.pitch };
+    }
+    if (!T && talkOn) { talkOn = false; lineSeen = null; actName = null; P.face = ''; viewMove = null; }
+    if (T && T.line !== lineSeen) {
+      lineSeen = T.line; actIn = .35;
+      if ((T.line.by || 'npc') === 'npc') { P.face = T.line.face || ''; actName = T.line.act || null; } else P.face = '';
+    }
+    if (actName && (actIn -= dt) <= 0 && S.v < .1) { P.act(actName); actName = null; }
+    if (T && viewMove) {
+      const M = viewMove; M.t = Math.min(1, M.t + dt); const e = M.t * M.t * (3 - 2 * M.t);
+      player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
+      if (M.t >= 1) viewMove = null;
+    }
+    P.speaking = talkMouth(T) || bikeBarkSpeaking();   // 365 / his one-liners (368986)
+    const near = Math.hypot(camera.position.x - S.x, camera.position.z - S.z) < 7;
+    P.update(dt, T || near ? camera.position : null);
+    const w = S.w, hop = Math.sin(Math.PI * w) * .08;
+    const R = [mix(PUSH_ROOT[0], RIDE_ROOT[0], w), mix(PUSH_ROOT[1], RIDE_ROOT[1], w) + hop, mix(PUSH_ROOT[2], RIDE_ROOT[2], w)];
+    P.root.position.set(...R); P.root.rotation.set(0, 0, 0);
+    const walking = S.mode === 'push' || (S.mode === 'on' && S.t < 0);
+    if (walking) S.walkPh += dt * S.v * 7.4;
+    const amp = walking ? Math.min(1, S.v / .9) : 0, sw = Math.sin(S.walkPh) * amp;
+    const upY = .82 + Math.abs(Math.cos(S.walkPh)) * .018 * amp * (1 - w), L = mix(.06, T && S.v < .3 ? .16 : .42, w);
+    J.upper.position.y = upY; J.upper.rotation.x = L;
+    J.neck.rotation.x -= L * .8;                           // keep looking ahead while leaning over the handlebar
+    // legs: pedalling (ride) or walking (push)
+    J.legs.forEach((Lg, i) => {
+      const a = S.crankA + (i ? Math.PI : 0);
+      const ty = BB[1] + CR * Math.cos(a) + .04 - R[1] - .82, tz = BB[2] + CR * Math.sin(a) - R[2];
+      const [al, b, bend] = ik(ty, tz, .4, .38);
+      let hx = al - b, kx = bend, hz = 0;
+      if (i === 1 && S.foot > 0) { hx = mix(hx, -.08, S.foot); kx = mix(kx, .06, S.foot); hz = .24 * S.foot; }
+      const wx = (i ? sw : -sw) * .42, wk = Math.max(0, -Math.cos(S.walkPh + i * Math.PI)) * .55 * amp;
+      Lg.hip.rotation.set(mix(wx, hx, w), 0, hz * w);
+      Lg.knee.rotation.x = mix(wk, kx, w);
+    });
+    // arms: his right hand (-x) holds the grip on his side of the bike; the left swings, or holds the other grip when riding
+    J.arms.forEach((A, i) => {
+      const g = GRIP(A.s);
+      const [shx, shz, elx] = reach(A, [g[0] - R[0], g[1] - R[1], g[2] - R[2]], L, upY);
+      A.hand.rotation.set(-.3, 0, 0);
+      if (i === 0) { if (P.gesture && P.gesture.name === 'wave') return; A.sh.rotation.set(shx, 0, shz); A.el.rotation.set(elx, 0, 0); return; }
+      A.sh.rotation.set(mix(-sw * A.s * .35, shx, w), 0, mix(A.s * .09, shz, w));
+      A.el.rotation.set(mix(-.25, elx, w), 0, 0);
+    });
+  };
+  people3dStage.push(step);
+  if (params.has('debug')) window.BIKER_STEP = step;   // to fast-forward him from the console
+}
 //@src 369-barista-3d.js
 // ---------------------------------------------------------------- the barista in 3D, behind カフェ みなと's register
 // She stands behind the レジ and looks up at you when you come near. Press E there to order (368-talk-barista.js):
@@ -11816,7 +12206,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
