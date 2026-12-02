@@ -107,7 +107,10 @@ function buildStreet() {
   plantCluster(1, 8);
   B = building(1, 6, -12, { h: 16, wall: '#E3D3C3', style: 'cladding', floors: 5, cols: 4, balcony: '#F7EDE8', lit: .5, ground: 'entrance' });
   vending(1, 1.4, '#3E7CD6'); vending(1, .2, '#F4F4F2');
-  B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false });
+  // ラーメン 一番 (walk-in): as with the school, the old closed building is built and thrown away first, only so the
+  // street's random numbers stay as they were; its front (wafuFront, signs, banners) is still built for real
+  ghostBuild(() => { B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false }); });
+  isolated(() => buildRamenShop(building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false, interior: true })));   // 176
   wafuFront(B, '麺', hint.ramen);
   sign({ text: 'ラーメン 一番', w: 3.4, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, -Math.PI / 2, hint.ramen); blade(B, 'ラーメン', ['#D8433F', '#FFFFFF', '#F2C230'], hint.ramen);
   nobori(1, -13.2, 'ラーメン', '#D8433F', '#FFFFFF'); nobori(1, -14.1, '餃子', '#F2C230', '#B8322B');
