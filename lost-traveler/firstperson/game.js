@@ -11126,7 +11126,7 @@ const TT = {
     g.clearRect(0, 0, w, h);
     // the line badge, like a sticker on the glass
     // the line badge, like a sticker on the glass, beside the English name (the top of the window is behind the rack)
-    const bx = 860, by = 444;
+    const bx = 940, by = 444;     // starts just right of the grab pole in front of the window, so the pole doesn't hide the M
     g.fillStyle = 'rgba(29,43,74,.88)'; g.beginPath(); g.roundRect(bx, by, 560, 64, 32); g.fill();
     g.fillStyle = '#7DB83A'; g.beginPath(); g.arc(bx + 34, by + 32, 24, 0, 7); g.fill();
     titleText(g, 'M', bx + 34, by + 46, 34, '#fff', 900, 'center');
