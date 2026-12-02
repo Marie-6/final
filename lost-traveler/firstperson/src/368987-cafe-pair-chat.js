@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------- さき and りょう's chat over coffee (the people: 368988)
 // Two friends in the armchair nook of カフェ みなと, only at noon (昼). They talk with each other, not with you: walk
-// near and you overhear them. Each line is spoken in the speaker's voice and shown in a small glass bubble over their head,
-// with furigana and the translation under it. cafePairSay(line, headPos) shows one; cafePairBubble(headPos, dt) moves it.
+// near and you overhear them. Each line is spoken in the speaker's voice and shown
+// with furigana and the translation under it, as a caption low on the screen. cafePairSay(line) shows one; cafePairBubble(dt)
+// counts it down.
 VOICES.saki = 'Hina'; BUILTIN_VOICE.saki = { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.1 };   // 364-voice.js
 VOICES.ryo = 'Satoshi'; BUILTIN_VOICE.ryo = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .95 };
 // who: the speaker · face: theirs while saying it · act: theirs · re: the listener's reaction (face + act)
@@ -20,22 +21,23 @@ const CAFE_PAIR_LINES = [
 const CAFE_PAIR_NAME = { saki: { jp: 'さき', en: 'Saki', zh: '早纪' }, ryo: { jp: 'りょう', en: 'Ryō', zh: '亮' } };
 // so the voice harvest (3699) saves their lines too, one script per speaker
 const CAFE_PAIR_TALKS = ['saki', 'ryo'].map(who => ({ who, lines: CAFE_PAIR_LINES.filter(l => l.who === who) }));
+// shown as a caption low on the screen (above the action prompt), like overheard subtitles, not over their heads
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: `
-#cafePair{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;max-width:340px;
-  background:rgba(16,24,42,.78);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(10,16,30,.35);color:#fff;border-radius:14px;
-  padding:6px 14px 8px;font:700 16px var(--font);text-align:center;border-left:3px solid #E0A458}
-#cafePair.ryo{border-left-color:#7FA7C9}
-#cafePair.on{opacity:1}
-#cafePair b{display:block;font-size:10px;font-weight:700;opacity:.7;letter-spacing:.06em;margin-bottom:1px}
+#cafePair{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);z-index:3;pointer-events:none;opacity:0;
+  transform:translate(-50%,6px);transition:opacity .3s,transform .3s;max-width:min(560px,calc(100% - 32px));
+  background:rgba(16,24,42,.62);-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:5px 16px 7px;font:700 16px var(--font);text-align:center}
+#cafePair.on{opacity:1;transform:translate(-50%,0)}
+#cafePair b{display:block;font-size:10px;font-weight:700;opacity:.75;letter-spacing:.06em;margin-bottom:1px}
+#cafePair b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#E0A458;margin-right:6px;vertical-align:1px}
+#cafePair.ryo b::before{background:#7FA7C9}
 #cafePair small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:1px}
 #cafePair rt{font-size:9px;opacity:.8}
-#cafePair::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(16,24,42,.78)}
+body.shot #cafePair{display:none}
 ` }));
 const cafePairEl = Object.assign(document.createElement('div'), { id: 'cafePair' });
 document.body.appendChild(cafePairEl);
 let cafePairT = 0, cafePairSayT = 0;
-const _cafePairV = new THREE.Vector3();
 // shows and speaks one line; returns how long to leave it up (seconds) through onLen once the voice's length is known
 function cafePairSay(l, onLen) {
   const jp = l.jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>'), N = CAFE_PAIR_NAME[l.who];
@@ -49,13 +51,7 @@ function cafePairSay(l, onLen) {
 const cafePairSpeaking = () => cafePairSayT > 0;
 const cafePairShowing = () => cafePairT > 0;
 function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
-function cafePairBubble(headPos, dt) {
+function cafePairBubble(dt) {
   cafePairT -= dt; cafePairSayT -= dt;
-  let show = cafePairT > 0 && !SHOT && !talking;
-  if (show) {
-    _cafePairV.copy(headPos).project(camera);
-    if (_cafePairV.z > 1) show = false;
-    else cafePairEl.style.transform = `translate(${(_cafePairV.x * .5 + .5) * innerWidth}px, ${(-_cafePairV.y * .5 + .5) * innerHeight}px) translate(-50%, calc(-100% - 10px))`;
-  }
-  cafePairEl.classList.toggle('on', show);
+  cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking);
 }

@@ -1,13 +1,12 @@
 // ---------------------------------------------------------------- さき and りょう in 3D, chatting over coffee (their lines: 368987)
 // Only at noon (昼): the two friends sit in the armchairs of the café's window nook (160-cafe.js), a cup of coffee in hand,
-// turned a little toward each other. When you are in the café and near, they talk: one line at a time, the speaker's mouth
+// turned a little toward each other. When you are in the café and within about 3 m, they talk: one line at a time, the speaker's mouth
 // moves and the other one listens, nods, smiles. If you walk away they pause; come back after a while and they start over.
 // Their armchairs are taken while they are there (you can't sit on them); at other times of day the nook is free again.
 const CAFE_PAIR = {
   saki: makePerson3d({ skin: '#F1CFB2', hair: '#3A2A22', hairStyle: 'bob', lashes: true, lips: '#C9776E', shirt: '#E9D6B8', pants: '#5A6B4E', shoes: '#4A3A30', scale: .96 }),
   ryo: makePerson3d({ skin: '#E4BC98', hair: '#1F1A17', shirt: '#8A9A74', pants: '#3E4656', shoes: '#2E2A26', glasses: true, scale: 1.02 }),
 };
-const _cafePairHead = new THREE.Vector3();
 for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
 {
   const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 } };
@@ -39,9 +38,14 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       if (!here) { cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
     }
     if (!here) return;
-    // you overhear them when you are inside the café and within a few metres
+    // you overhear them only when you are close: inside the café and within about 3 m of their little table
     const inCafe = player.pos.x > cafeDoor.x && player.pos.z > cafeDoor.za && player.pos.z < cafeDoor.zb;
-    const near = inCafe && Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz) < 6.5;
+    const near = inCafe && Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz) < 3.2;
+    // step away mid-line and it stops (their voice and the caption); they pick that line up again when you come back
+    if (!near && S.line && cafePairShowing()) {
+      if (cafePairSpeaking()) stopVoice();
+      cafePairHide(); S.i = (S.i + CAFE_PAIR_LINES.length - 1) % CAFE_PAIR_LINES.length; S.wait = 1;
+    }
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }
     else S.away = 0;
     // the next line when the last one is done (they hold the chat while you talk to someone or walk off)
@@ -65,6 +69,6 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
       cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
     }
-    if (who) { const h = S.heads[who]; cafePairBubble(_cafePairHead.set(h.x, h.y + .25, h.z), dt); } else cafePairBubble(S.heads.saki, dt);
+    cafePairBubble(dt);
   });
 }
