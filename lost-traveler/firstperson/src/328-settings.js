@@ -192,7 +192,7 @@ setEl.addEventListener('click', e => {
   const tb = e.target.closest('.tab'); if (tb) return settingsTab(tb.dataset.tab);
   if (e.target.closest('#setName')) { settingsClose(); return passportOpen(); }
   const s = e.target.closest('.sw');
-  if (s) { if (s.dataset.k === 'mic') { talkMicToggle(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
+  if (s) { if (s.dataset.k === 'mic') { talkMicSetting(); settingsPaint(); } else { UI_SET[s.dataset.k] = !UI_SET[s.dataset.k]; uiSetSave(); } return; }
   const b = e.target.closest('.seg[data-k] button');
   if (b) { UI_SET[b.parentNode.dataset.k] = b.dataset.v; uiSetSave(); if (b.parentNode.dataset.k === 'narr') speak('みなとえき', 'narr'); return; }   // let you hear the narrator you picked
   const p = e.target.closest('.ps button');

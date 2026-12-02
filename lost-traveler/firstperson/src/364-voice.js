@@ -99,7 +99,7 @@ function voicePrefetch(text, who, rate = voiceRate(who) * uiVoiceMul()) {
 // when the mic was just closed (3655-talk-mic.js), Bluetooth headphones (AirPods) need about a second to leave
 // headset mode; a line started during that switch stalls, starts late or sounds muffled, so it waits until the switch is done
 let voiceMicClosedAt = -1e9;
-const VOICE_AFTER_MIC = 1200;
+const VOICE_AFTER_MIC = 1200;   // only when the headphones' own mic was used (3655-talk-mic.js listens to another mic when it can)
 async function sayInworld(text, voiceId, req, rate, onStart) {
   const url = await voiceFetch(text, voiceId, rate);
   if (req !== voiceReq) return;   // something else started or stopped speech meanwhile
