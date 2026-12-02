@@ -195,8 +195,11 @@ function titleBuild() {
 // relative to the rails (the line runs CTRY.low lower out west), with lamps on the same 8 m grid, so the jump between them can't be seen.
 function titleTunnels() {
   const U = TITLE.tun, Z = VIA.z, eastPortal = U.west + U.D - 2 * U.depth, add = m => (TITLE.meshes.push(m), m);
-  const inner = new THREE.MeshBasicMaterial({ color: '#1C1D20', side: THREE.BackSide, fog: false }), none = new THREE.MeshBasicMaterial({ visible: false });
+  const inner = new THREE.MeshBasicMaterial({ color: '#1C1D20', side: THREE.DoubleSide, fog: false }), none = new THREE.MeshBasicMaterial({ visible: false });
   const lampM = new THREE.MeshBasicMaterial({ color: '#FFE3A8', fog: false, toneMapped: false }), conc = concMat('#BFC0BA', 4, 1);
+  const housingM = new THREE.MeshBasicMaterial({ color: '#4a4b4e', fog: false }), TT_ = titleTunnelTex(), lm = t => new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false });
+  const lin = { wall: lm(TT_.wall), ceil: lm(TT_.ceil), floor: lm(TT_.floor), nicheM: lm(TT_.niche), phoneM: lm(TT_.phone) };
+  lin.phoneM.alphaTest = .5;   // a cut-out, so it sorts behind the title's words on the glass
   // the portal face with its arch cut open (the painted one, 2586, is hidden while the title is up)
   const src = CTRY.portal[0].material.map.image, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
   { const g = cv.getContext('2d'), w = cv.width, h = cv.height; g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-out';
@@ -213,9 +216,22 @@ function titleTunnels() {
   const bore = (a, b, dy, openEast) => {   // a..b in x; dy: rail height relative to the viaduct. Floor over the rails, walls inside the viaduct's parapets (230)
     const yB = 8.56 + dy, yT = 15.4 + dy, L = b - a, cx = (a + b) / 2, cy = (yB + yT) / 2;
     const ends = (m, closed) => openEast ? [none, closed] : [closed, none];   // BoxGeometry faces: +x, -x, +y, -y, +z, -z
-    add(mesh(new THREE.BoxGeometry(L, yT - yB, 5.6), [...ends(none, inner), inner, inner, inner, inner], cx, cy, Z, scene, false));
     add(mesh(new THREE.BoxGeometry(L, yT - yB + .8, 6.4), [...ends(none, conc), conc, conc, conc, conc], cx, cy + .4, Z, scene, false));
-    for (let x = Math.ceil(a / U.lamp) * U.lamp; x < b; x += U.lamp) for (const s of [-1, 1]) add(box(.9, .16, .1, lampM, x, 12.4 + dy, Z + s * 2.75, scene, false));
+    // the lining (36955): walls, vault and floor, mapped by world x (u = x / 8) so both bores line up on the lamp grid
+    const W = 2.8, quad = (mat, pts, uv) => { const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const m = new THREE.Mesh(g, mat); scene.add(m); return add(m); };
+    const u0 = a / U.lamp, u1 = b / U.lamp;
+    for (const s of [-1, 1]) quad(lin.wall, [[a, yB, Z + s * W], [b, yB, Z + s * W], [b, yT, Z + s * W], [a, yT, Z + s * W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    quad(lin.ceil, [[a, yT, Z - W], [b, yT, Z - W], [b, yT, Z + W], [a, yT, Z + W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    quad(lin.floor, [[a, yB, Z - W], [b, yB, Z - W], [b, yB, Z + W], [a, yB, Z + W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    { const x = openEast ? a : b; quad(inner, [[x, yB, Z - W], [x, yB, Z + W], [x, yT, Z + W], [x, yT, Z - W]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // the far end, lost in the dark
+    // lamps every 8 m (a dark housing, the lit tube), a refuge niche each side every 48 m, an emergency phone every 48 m on the south wall
+    const g48 = x0 => { const r = []; for (let x = Math.ceil((a - x0) / 48) * 48 + x0; x < b - 1; x += 48) r.push(x); return r; };
+    for (let x = Math.ceil(a / U.lamp) * U.lamp; x < b; x += U.lamp) for (const s of [-1, 1]) {
+      add(box(1.15, .3, .08, housingM, x, 12.4 + dy, Z + s * 2.76, scene, false)); add(box(.9, .14, .1, lampM, x, 12.4 + dy, Z + s * 2.72, scene, false)); }
+    for (const x of g48(28)) for (const s of [-1, 1]) { const p = add(mesh(new THREE.PlaneGeometry(2, 2.2), lin.nicheM, x, yB + .42 + 1.1, Z + s * (W - .01), scene, false)); if (s > 0) p.rotation.y = Math.PI; }
+    for (const x of g48(4)) add(mesh(new THREE.PlaneGeometry(1, 1.5), lin.phoneM, x, yB + .5 + .75, Z - W + .015, scene, false));
     const p = add(mesh(new THREE.PlaneGeometry(12, 9), portalM, openEast ? b + .05 : a - .05, 12 + dy, Z, scene, false)); p.rotation.y = openEast ? Math.PI / 2 : -Math.PI / 2;
   };
   bore(U.westEnd, U.west, CTRY.low, true);
