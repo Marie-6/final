@@ -56,7 +56,7 @@ function talkMicToggle() {
 }
 function talkMicStop() {
   clearTimeout(talkMicWait);
-  if (talkRec) { const r = talkRec; talkRec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} }
+  if (talkRec) { const r = talkRec; talkRec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} voiceMicClosedAt = performance.now(); }
   talkMicPaint();
 }
 const talkChoicesUp = () => { const T = talking; return !!(T && T.done && T.line.choices && !T.after); };
@@ -75,7 +75,8 @@ function talkMicListen(retry) {
     if (k < 0) return talkMicSay('again', alts[0]);
     // you've already said it out loud: the reply turns green and the other person answers (your line is never typed out again)
     // its ticket is stamped きこえた (green, or pink for a gentle miss); speaking earns 自信 +1 (327-hud.js)
-    rec.onend = null; talkRec = null; talkMicSay('heard');
+    // close the mic now, so the headphones (AirPods) are back in normal audio mode before the other person speaks
+    talkMicStop(); talkMicSay('heard');
     const c = talking.line.choices[k], T = talking;
     T.picked = true; talkMark(k, c.miss ? 'miss' : 'ok');
     const btn = talkQ(`.ch .rp[data-k="${k}"]`); if (btn) btn.classList.add('heard');
@@ -91,7 +92,7 @@ function talkMicListen(retry) {
   // nothing usable heard: listen again while the replies are still waiting (a few tries, then you can press M or click)
   rec.onend = () => {
     if (talkRec !== rec) return;
-    talkRec = null; talkMicPaint();
+    talkRec = null; voiceMicClosedAt = performance.now(); talkMicPaint();
     if (talkMicOn && talkChoicesUp() && ++talkMicRetry < 6) talkMicWait = setTimeout(() => talkMicListen(true), 400);
     else if (talkMicState === 'listening') talkMicSay('');
   };

@@ -177,9 +177,9 @@ function talkShow(line, after) {
     }, 30);
   };
   T.typing = null;
-  if (by === 'npc') {                                       // 364-voice.js (your own replies stay silent)
+  if (by === 'npc' || by === 'me') {                       // 364-voice.js (a clicked reply is said in your own voice)
     T.waitVoice = setTimeout(() => startTyping(null), 4000);  // the voice never came: type anyway
-    speak(line.jp, S.who, undefined, startTyping);
+    speak(line.jp, by === 'me' ? 'me' : S.who, undefined, startTyping);
   } else startTyping(null);
   talkPrefetch(line, after);
 }
