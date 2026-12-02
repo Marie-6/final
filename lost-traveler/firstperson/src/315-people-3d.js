@@ -303,6 +303,7 @@ function makePerson3d(o) {
     F.open.scale.set(wow && !P.speaking ? .7 : 1, Math.max(.05, P.mouth), 1);
   };
   P.hands = arms.map(A => A.hand);
+  P.rig = { legs, arms, upper, neck };   // joints, for poses set after P.update (the bike man pedals, 36899)
   return P;
 }
 // per-frame staging (who walks where and when), one function per character; the main loop calls updatePeople3d
