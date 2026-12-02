@@ -327,14 +327,15 @@ function buildCountryside() {
   }
 
   // ---- the hill and tunnel the line comes out of, and a road bridge over the line (the title loop's seam, 3696)
-  { const hill = mesh(ball, std('#55804A', { roughness: 1 }), -1400, -6, Z, scene, false); hill.scale.set(85, 34, 70);
+  { const hill = mesh(ball, std('#55804A', { roughness: 1 }), -1400, -6, Z, scene, false); hill.scale.set(85, 34, 70); CTRY.hillMat = hill.material;   // the title cuts the track's way through its toe (3696)
     { const pts = []; for (let x = -1484; x < -1318; x += 3.4) for (let z = Z - 68; z < Z + 68; z += 3.4) {
       const px = x + range(-1.4, 1.4), pz = z + range(-1.4, 1.4), q = 1 - ((px + 1400) / 85) ** 2 - ((pz - Z) / 70) ** 2;
       if (q < .02 || (px > -1345 && Math.abs(pz - Z) < 9)) continue;
       const sz = range(2.6, 4.4); pts.push([px, -6 + 34 * Math.sqrt(q) + sz * .3, pz, sz]); }
       forest(pts); }
     const portal = mesh(new THREE.PlaneGeometry(12, 9), std('#ffffff', { map: T.portal, roughness: .9 }), -1322, 12 + CTRY.low, Z, scene, false); portal.rotation.y = Math.PI / 2;
-    box(1, 9.5, 13, concMat('#BFC0BA', 1, 1), -1322.6, 11.8 + CTRY.low, Z, scene, false);
+    CTRY.portal = [portal, box(1, 9.5, 13, concMat('#BFC0BA', 1, 1), -1322.6, 11.8 + CTRY.low, Z, scene, false)];   // kept unmerged: the title opens the bore (3696)
+    for (const m of CTRY.portal) dynamic.add(m);
   }
   { const x = -352, conc = concMat('#C8C9C4', 2, 4);
     box(9, 1, 70, conc, x, 15.2, Z, scene, false);                                    // the deck
