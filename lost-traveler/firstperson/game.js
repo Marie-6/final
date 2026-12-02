@@ -10443,8 +10443,8 @@ const GUEST_TALK = {
 };
 //@src 36898-cafe-guest-3d.js
 // ---------------------------------------------------------------- けんた in 3D, having a coffee at カフェ みなと
-// He sits at the table for two in the middle of the café (160-cafe.js), a mug of coffee in his right hand, taking a sip
-// now and then. When you come near he looks up at you; press E to talk (36897-talk-cafe-guest.js): you stay where you are,
+// He sits at the table for two in the middle of the café (160-cafe.js), his coffee on its saucer in front of him, taking a
+// careful sip now and then (3689875-cafe-pair-sip.js). When you come near he looks up at you; press E to talk (36897-talk-cafe-guest.js): you stay where you are,
 // your view turns gently to him, and he turns sideways in his chair to face you. Afterwards he goes back to his coffee.
 const GUEST3D = makePerson3d({
   skin: '#EBC7A6', hair: '#2B211C', shirt: '#5F7D9C', pants: '#C9B79C', shoes: '#3A322C', scale: 1.0,
@@ -10453,19 +10453,9 @@ people3d.guest = GUEST3D;
 scene.add(GUEST3D.root);
 GUEST3D.root.visible = false;   // until the café is built
 {
-  const P = GUEST3D, S = { placed: false, x: 0, z: 0, line: null, act: null, still: 0, on: false, sipIn: 3, move: null };
+  const P = GUEST3D, S = { placed: false, x: 0, z: 0, line: null, act: null, still: 0, on: false, sipIn: 3, move: null, rig: null };
   const face0 = Math.PI / 2;   // facing the table (+x)
   P.sit = true;
-  // his mug, in his right hand (a cup's axis runs along the hand's local z, see 315)
-  {
-    const white = std('#F6F3EE', { roughness: .35 }), cup = new THREE.Group();
-    cup.position.set(.01, -.035, .03); cup.rotation.x = Math.PI / 2; P.hands[0].add(cup);
-    mesh(new THREE.CylinderGeometry(.036, .033, .085, 16), white, 0, 0, 0, cup, false);
-    mesh(new THREE.CylinderGeometry(.031, .031, .004, 16), std('#3A2116'), 0, .036, 0, cup, false);   // the coffee
-    const h = mesh(new THREE.TorusGeometry(.02, .006, 8, 12, Math.PI), white, .036, 0, 0, cup, false); h.rotation.z = -Math.PI / 2;
-    cup.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });   // it moves with his hand: never merged as static (300)
-    S.cup = cup;
-  }
   // your view turns gently to him (you don't move): one eased turn
   const turnView = (yaw, pitch, dur) => {
     S.move = { t: 0, dur, y0: player.yaw, dy: Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)), p0: player.pitch, dp: pitch - player.pitch };
@@ -10479,8 +10469,14 @@ GUEST3D.root.visible = false;   // until the café is built
       // his chair is taken, and so is the one across from him (you wouldn't sit down at a stranger's little table),
       // so E near his table always means talking to him
       for (const cx of [S.x, S.x + 1.4]) { const i = seats.findIndex(s => Math.hypot(s.x - cx, s.z - S.z) < .2); if (i >= 0) seats.splice(i, 1); }
-      // the same mug standing on the table in front of him: he puts it down while you talk (his right hand waves and nods)
-      const down = S.cup.clone(); down.rotation.set(0, Math.PI, 0); down.position.set(S.x + .42, .945 + .043, S.z + .14); down.visible = false; scene.add(down);
+      // his cup and saucer, resting on the table in front of him; he lifts the cup for a careful sip (3689875).
+      // In his upper body's space: a little to his right, over the table (its top is at .945, its near edge .25 m ahead)
+      S.rig = cafeSipRig(P, { rest: [-.06, .945 + .05 - (P.root.position.y + .82), .38], onTable: true });
+      if (window.cafePairSip) cafePairSip.rigs.kenta = S.rig;   // ?debug (368988)
+      // a set-down copy, still on the table while you talk (he turns toward you then, and his hands wave and nod)
+      const down = new THREE.Group(), c = S.rig.cup.clone(), sc = S.rig.saucer.clone();
+      c.rotation.set(0, Math.PI, 0); c.position.set(0, .045, 0); sc.position.set(0, 0, 0); down.add(c, sc);
+      down.position.set(S.x + .03 + .38, .945 + .005, S.z + .06); down.visible = false; scene.add(down);
       down.traverse(m => { if (m.isMesh) dynamic.add(m); });
       S.down = down;
       addTalkSpot(S.x + .4, S.z, 1.9, 'hanasu', GUEST_TALK);   // a little toward the table, so you can talk from around it
@@ -10501,16 +10497,17 @@ GUEST3D.root.visible = false;   // until the café is built
     S.still += dt;
     if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
     // a sip of coffee every few seconds, when he isn't talking with you
-    if (!T && !P.gesture && (S.sipIn -= dt) <= 0) { P.act('sip'); S.sipIn = 5 + Math.random() * 4; }
+    if (!T && !cafeSipping(S.rig) && (S.sipIn -= dt) <= 0) { cafeSip(S.rig); S.sipIn = 6 + Math.random() * 5; }
+    if (T && cafeSipping(S.rig)) S.rig.t = -1;   // you spoke to him: the cup is back down on the table
     // while you talk he turns sideways in his chair toward you (at most a quarter turn), then back to the table
     const want = T ? face0 + THREE.MathUtils.clamp(Math.atan2(Math.sin(Math.atan2(player.pos.x - S.x, player.pos.z - S.z) - face0), Math.cos(Math.atan2(player.pos.x - S.x, player.pos.z - S.z) - face0)), -1.6, 1.6) : face0;
     P.root.rotation.y += (want - P.root.rotation.y) * Math.min(1, dt * 3);
     P.speaking = talkMouth(T);   // 365
     const near = player.pos.x > cafeDoor.x && Math.hypot(player.pos.x - S.x, player.pos.z - S.z) < 3.5;
-    P.update(dt, T || near ? camera.position : null);
-    // the café table is high: between sips he holds his mug up above it (right forearm raised, mug kept upright)
-    S.cup.visible = !T; S.down.visible = !!T;   // mug in his hand, or down on the table while you talk
-    if (!T && (!P.gesture || P.gesture.name !== 'sip')) { const hand = P.hands[0], el = hand.parent, sh = el.parent; sh.rotation.x = -.7; el.rotation.x = -1.2; hand.rotation.x = .35; }
+    P.update(dt, cafeSipping(S.rig) ? null : T || near ? camera.position : null);
+    // cup and saucer with him (resting, or the sip), or the set-down copy on the table while you talk
+    S.rig.cup.visible = S.rig.saucer.visible = !T; S.down.visible = !!T;
+    if (!T) cafeSipPose(S.rig, dt);
     if (T && S.move) {
       const M = S.move; M.t = Math.min(1, M.t + dt / M.dur); const e = M.t * M.t * (3 - 2 * M.t);
       player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
@@ -10609,6 +10606,240 @@ function bikeBarkUpdate(headPos, dt) {
     else bikeBarkEl.style.transform = `translate(${(_bikeBarkV.x * .5 + .5) * innerWidth}px, ${(-_bikeBarkV.y * .5 + .5) * innerHeight}px) translate(-50%, calc(-100% - 10px))`;
   }
   bikeBarkEl.classList.toggle('on', show);
+}
+//@src 368987-cafe-pair-chat.js
+// ---------------------------------------------------------------- さき and りょう's chat over coffee (the people: 368988)
+// Two friends in the armchair nook of カフェ みなと, only at noon (昼). They talk with each other, not with you: walk
+// near and you overhear them. Each line is spoken in the speaker's voice and shown in a small glass bubble over their head,
+// with furigana and the translation under it. cafePairSay(line, headPos) shows one; cafePairBubble(headPos, dt) moves it.
+VOICES.saki = 'Hina'; BUILTIN_VOICE.saki = { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: 1.1 };   // 364-voice.js
+VOICES.ryo = 'Satoshi'; BUILTIN_VOICE.ryo = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .95 };
+// who: the speaker · face: theirs while saying it · act: theirs · re: the listener's reaction (face + act)
+const CAFE_PAIR_LINES = [
+  { who: 'saki', face: 'smile', jp: 'ここの コーヒー、おいしいね。', ro: 'Koko no kōhī, oishii ne.', en: 'The coffee here is good, isn’t it?', zh: '这里的咖啡真好喝呢。', re: { act: 'nod' } },
+  { who: 'ryo', jp: 'うん。ぼくは {毎日|まいにち} {来|き}てるよ。', ro: 'Un. Boku wa mainichi kiteru yo.', en: 'Yeah. I come here every day.', zh: '嗯。我每天都来。' },
+  { who: 'saki', face: 'surprised', jp: '{毎日|まいにち}？ すごいね！', ro: 'Mainichi? Sugoi ne!', en: 'Every day? Wow!', zh: '每天？好厉害！', re: { face: 'smile' } },
+  { who: 'ryo', jp: '{今日|きょう}の {昼|ひる}ごはんは {何|なに}を {食|た}べた？', ro: 'Kyō no hirugohan wa nani o tabeta?', en: 'What did you have for lunch today?', zh: '今天午饭吃了什么？' },
+  { who: 'saki', face: 'smile', jp: 'サンドイッチ。りょうくんは？', ro: 'Sandoitchi. Ryō-kun wa?', en: 'A sandwich. How about you, Ryō?', zh: '三明治。阿亮呢？' },
+  { who: 'ryo', jp: 'まだ。コーヒーだけ。', ro: 'Mada. Kōhī dake.', en: 'Nothing yet. Just coffee.', zh: '还没。只喝了咖啡。', re: { face: 'surprised' } },
+  { who: 'saki', face: 'annoyed', jp: 'えー！ ちゃんと {食|た}べて！', ro: 'Ē! Chanto tabete!', en: 'What! Eat properly!', zh: '欸！要好好吃饭啊！' },
+  { who: 'ryo', face: 'smile', act: 'nod', jp: 'はい、はい。あとで ラーメンを {食|た}べるよ。', ro: 'Hai, hai. Ato de rāmen o taberu yo.', en: 'Okay, okay. I’ll have ramen later.', zh: '好啦好啦。待会儿去吃拉面。' },
+  { who: 'saki', face: 'smile', jp: 'いいね！ わたしも {行|い}きたい！', ro: 'Ii ne! Watashi mo ikitai!', en: 'Nice! I want to go too!', zh: '好啊！我也想去！' },
+  { who: 'ryo', face: 'smile', act: 'nod', jp: 'じゃあ、いっしょに {行|い}こう。', ro: 'Jā, issho ni ikō.', en: 'Then let’s go together.', zh: '那就一起去吧。', re: { face: 'smile', act: 'nod' } },
+];
+const CAFE_PAIR_NAME = { saki: { jp: 'さき', en: 'Saki', zh: '早纪' }, ryo: { jp: 'りょう', en: 'Ryō', zh: '亮' } };
+// so the voice harvest (3699) saves their lines too, one script per speaker
+const CAFE_PAIR_TALKS = ['saki', 'ryo'].map(who => ({ who, lines: CAFE_PAIR_LINES.filter(l => l.who === who) }));
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: `
+#cafePair{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;max-width:340px;
+  background:rgba(16,24,42,.78);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(10,16,30,.35);color:#fff;border-radius:14px;
+  padding:6px 14px 8px;font:700 16px var(--font);text-align:center;border-left:3px solid #E0A458}
+#cafePair.ryo{border-left-color:#7FA7C9}
+#cafePair.on{opacity:1}
+#cafePair b{display:block;font-size:10px;font-weight:700;opacity:.7;letter-spacing:.06em;margin-bottom:1px}
+#cafePair small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:1px}
+#cafePair rt{font-size:9px;opacity:.8}
+#cafePair::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(16,24,42,.78)}
+` }));
+const cafePairEl = Object.assign(document.createElement('div'), { id: 'cafePair' });
+document.body.appendChild(cafePairEl);
+let cafePairT = 0, cafePairSayT = 0;
+const _cafePairV = new THREE.Vector3();
+// shows and speaks one line; returns how long to leave it up (seconds) through onLen once the voice's length is known
+function cafePairSay(l, onLen) {
+  const jp = l.jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>'), N = CAFE_PAIR_NAME[l.who];
+  cafePairEl.className = l.who;
+  cafePairEl.innerHTML = `<b>${N.jp} · ${lang === 'en' ? N.en : N.zh}</b>${jp}<small>${lang === 'en' ? `${l.ro} · ${l.en}` : l.zh}</small>`;
+  const est = voiceClean(l.jp).length * .13;
+  cafePairT = est + 2.2; cafePairSayT = est;
+  speak(l.jp, l.who, undefined, ms => { if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
+  return cafePairT;
+}
+const cafePairSpeaking = () => cafePairSayT > 0;
+const cafePairShowing = () => cafePairT > 0;
+function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
+function cafePairBubble(headPos, dt) {
+  cafePairT -= dt; cafePairSayT -= dt;
+  let show = cafePairT > 0 && !SHOT && !talking;
+  if (show) {
+    _cafePairV.copy(headPos).project(camera);
+    if (_cafePairV.z > 1) show = false;
+    else cafePairEl.style.transform = `translate(${(_cafePairV.x * .5 + .5) * innerWidth}px, ${(-_cafePairV.y * .5 + .5) * innerHeight}px) translate(-50%, calc(-100% - 10px))`;
+  }
+  cafePairEl.classList.toggle('on', show);
+}
+//@src 3689875-cafe-pair-sip.js
+// ---------------------------------------------------------------- さき and りょう drinking their coffee (used by 368988)
+// A cup and saucer for a seated person, and a careful sip instead of the stock 'sip' gesture (315): the left hand holds the
+// saucer in the lap, the right hand holds the cup by its handle, resting on the saucer. To drink, the cup is lifted to just
+// in front of the lips (never into the face), tipped, held while the eyes close, tipped back and set down on the saucer.
+// Both arms are placed with a small two-bone IK, so the hands go exactly where the cup and saucer need them.
+//   const rig = cafeSipRig(person, { rest, onTable })   cafeSip(rig)   cafeSipping(rig)   cafeSipPose(rig, dt)  ← after person.update
+//   rest: where the cup rests, in the upper body's space (default: on the saucer in the lap) · onTable: the saucer stays on a
+//   table under it (held still by the upper body; the left arm is left alone) instead of in the left hand.
+//   rig.cup, rig.saucer: the two groups (hide them to put a set-down copy on the table instead)
+const CAFE_SIP = (() => {
+  const L1 = .25, L2 = .24;                      // upper arm, forearm (shoulder → elbow → hand, 315)
+  const v = new THREE.Vector3(), h = new THREE.Vector3(), e = new THREE.Vector3(), d = new THREE.Vector3(), t = new THREE.Vector3();
+  const q = new THREE.Quaternion(), qt = new THREE.Quaternion(), qp = new THREE.Quaternion(), qe = new THREE.Quaternion(), m = new THREE.Matrix4();
+  const X = new THREE.Vector3(1, 0, 0);
+  // put arm A's hand at T (in the upper body's space), its elbow out to the side and a little down, the hand turned to Qh
+  function reach(A, T, Qh) {
+    v.copy(T).sub(A.sh.position); const dist = THREE.MathUtils.clamp(v.length(), .03, L1 + L2 - .002); v.normalize();
+    const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((L1 * L1 + L2 * L2 - dist * dist) / (2 * L1 * L2), -1, 1));
+    A.el.rotation.set(-bend, 0, 0);
+    h.set(0, -L1 - L2 * Math.cos(-bend), -L2 * Math.sin(-bend)).normalize();
+    q.setFromUnitVectors(h, v);
+    e.set(0, -1, 0).applyQuaternion(q); e.addScaledVector(v, -e.dot(v));                       // where the elbow is now…
+    d.set(A.s * .75, -1, -.1).normalize(); d.addScaledVector(v, -d.dot(v));                    // …and where it should be
+    if (e.lengthSq() > 1e-8 && d.lengthSq() > 1e-8) { e.normalize(); d.normalize(); qt.setFromAxisAngle(v, Math.atan2(t.crossVectors(e, d).dot(v), e.dot(d))); q.premultiply(qt); }
+    A.sh.quaternion.copy(q);
+    qp.copy(q).multiply(A.el.quaternion).invert();                                            // the hand: its parents' turn undone
+    A.hand.quaternion.copy(qp).multiply(Qh);
+  }
+  // a hand's turn from its axes in upper-body space (x, y, z → columns)
+  const turn = (out, x, y, z) => out.setFromRotationMatrix(m.makeBasis(x, y, z));
+  return { reach, turn, X };
+})();
+function cafeSipRig(P, o = {}) {
+  const white = std('#F6F3EE', { roughness: .35 }), coffee = std('#3A2116');
+  const right = P.hands[0], left = P.hands[1], upper = right.parent.parent.parent;
+  const arms = [right, left].map((hand, i) => ({ hand, el: hand.parent, sh: hand.parent.parent, s: i ? 1 : -1 }));
+  const neck = upper.children.find(c => c.isGroup && Math.abs(c.position.y - .58) < 1e-4);
+  // the cup, held by its handle: in the right hand's space its axis is z and the handle points at the hand (+y)
+  const cup = new THREE.Group(); cup.position.set(0, -.075, 0); cup.rotation.x = Math.PI / 2; right.add(cup);
+  mesh(new THREE.CylinderGeometry(.036, .03, .08, 20), white, 0, 0, 0, cup, false);
+  mesh(new THREE.TorusGeometry(.036, .004, 6, 20), white, 0, .04, 0, cup, false).rotation.x = Math.PI / 2;   // rounded rim
+  mesh(new THREE.CylinderGeometry(.032, .032, .003, 20), coffee, 0, .028, 0, cup, false);                 // the coffee
+  const hd = mesh(new THREE.TorusGeometry(.017, .005, 6, 12, Math.PI), white, 0, .002, -.036, cup, false); hd.rotation.set(0, Math.PI / 2, -Math.PI / 2);
+  // the saucer, on the palm of the left hand
+  const rest = o.rest || [.02, .29, .28], saucer = new THREE.Group();
+  if (o.onTable) { saucer.position.set(rest[0], rest[1] - .045, rest[2]); upper.add(saucer); } else { saucer.position.set(0, .058, 0); left.add(saucer); }
+  mesh(new THREE.CylinderGeometry(.068, .045, .01, 24), white, 0, 0, 0, saucer, false);
+  mesh(new THREE.TorusGeometry(.066, .003, 5, 24), white, 0, .005, 0, saucer, false).rotation.x = Math.PI / 2;
+  for (const g of [cup, saucer]) g.traverse(o => { if (o.isMesh) { o.userData.noCollide = true; dynamic.add(o); } });   // they move: never merged (300)
+  return { P, arms, neck, cup, saucer, rest, onTable: !!o.onTable, t: -1, k: 0, Qr: new THREE.Quaternion(), Ql: new THREE.Quaternion(), T: new THREE.Vector3(), up: new THREE.Vector3(), out: new THREE.Vector3(), y: new THREE.Vector3(), x: new THREE.Vector3() };
+}
+// the sip, as key poses: time (s) · cup centre in the upper body's space · how far it is tipped toward the mouth · head tilt
+const CAFE_SIP_KEYS = [
+  { t: 0, c: 'rest', tip: 0, head: 0 },                 // resting on the saucer
+  { t: .35, c: 'lift', tip: 0, head: 0 },               // lifted off the saucer
+  { t: 1.15, c: [.0, .56, .25], tip: .15, head: .06 },  // up in front of the chin (a glance down at it)
+  { t: 1.65, c: [.0, .6, .215], tip: .65, head: -.04 }, // at the lips, tipped
+  { t: 2.45, c: [.0, .61, .215], tip: .85, head: -.1 }, // drinking: tipped a little more, head back a touch
+  { t: 2.95, c: [.0, .57, .245], tip: .2, head: .02 },  // tipped back, away from the mouth
+  { t: 3.85, c: 'lift', tip: 0, head: 0 },             // down over the saucer
+  { t: 4.15, c: 'rest', tip: 0, head: 0 },             // set down
+];
+const CAFE_SIP_LEN = CAFE_SIP_KEYS[CAFE_SIP_KEYS.length - 1].t;
+const cafeSip = R => { if (R.t < 0) R.t = 0; };
+const cafeSipping = R => R.t >= 0;
+function cafeSipPose(R, dt) {
+  let a = CAFE_SIP_KEYS[0], b = a, f = 0;
+  if (R.t >= 0) {
+    R.t += dt;
+    if (R.t >= CAFE_SIP_LEN) { R.t = -1; R.after = 1.4; }
+    else {
+      let i = 0; while (CAFE_SIP_KEYS[i + 1].t < R.t) i++;
+      a = CAFE_SIP_KEYS[i]; b = CAFE_SIP_KEYS[i + 1]; f = (R.t - a.t) / (b.t - a.t); f = f * f * (3 - 2 * f);
+    }
+  }
+  const lerp = (u, w) => u + (w - u) * f, rs = R.rest;
+  const at = c => c === 'rest' ? rs : c === 'lift' ? [rs[0] - .01, rs[1] + .04, rs[2]] : c, ca = at(a.c), cb = at(b.c);
+  const tip = lerp(a.tip, b.tip), cx = lerp(ca[0], cb[0]), cy = lerp(ca[1], cb[1]), cz = lerp(ca[2], cb[2]);
+  // the cup: upright, or its top tipped back toward the mouth; the hand is beside it on the outside, holding the handle
+  R.up.set(0, Math.cos(tip), -Math.sin(tip));
+  R.y.set(-1, 0, .25).normalize(); R.y.addScaledVector(R.up, -R.y.dot(R.up)).normalize();
+  R.x.crossVectors(R.y, R.up);
+  CAFE_SIP.turn(R.Qr, R.x, R.y, R.up);
+  R.T.set(cx, cy, cz).addScaledVector(R.y, .075);
+  CAFE_SIP.reach(R.arms[0], R.T, R.Qr);
+  // the saucer: level in the left hand, under where the cup rests (it rises a little while the cup is away)
+  if (!R.onTable) {
+    const away = R.t >= 0 ? Math.min(1, Math.min(R.t, CAFE_SIP_LEN - R.t) / .6) : 0;
+    R.Ql.identity();
+    R.T.set(rs[0], rs[1] - .04 - .005 - .058 + away * .03, rs[2] - away * .02);
+    CAFE_SIP.reach(R.arms[1], R.T, R.Ql);
+  }
+  // the head tips with the cup, and the eyes close while drinking
+  if (R.neck) R.neck.rotation.x += lerp(a.head, b.head);
+  if (R.t > 1.6 && R.t < 2.8) R.P.blink = .2;
+  if (R.after > 0) {   // a small contented smile after (unless their face is already showing something)
+    if (!R.P.face) { R.P.face = 'smile'; R.smiled = true; }
+    if ((R.after -= dt) <= 0 && R.smiled) { R.smiled = false; if (R.P.face === 'smile') R.P.face = ''; }
+  }
+}
+//@src 368988-cafe-pair-3d.js
+// ---------------------------------------------------------------- さき and りょう in 3D, chatting over coffee (their lines: 368987)
+// Only at noon (昼): the two friends sit in the armchairs of the café's window nook (160-cafe.js), a cup of coffee in hand,
+// turned a little toward each other. When you are in the café and near, they talk: one line at a time, the speaker's mouth
+// moves and the other one listens, nods, smiles. If you walk away they pause; come back after a while and they start over.
+// Their armchairs are taken while they are there (you can't sit on them); at other times of day the nook is free again.
+const CAFE_PAIR = {
+  saki: makePerson3d({ skin: '#F1CFB2', hair: '#3A2A22', hairStyle: 'bob', lashes: true, lips: '#C9776E', shirt: '#E9D6B8', pants: '#5A6B4E', shoes: '#4A3A30', scale: .96 }),
+  ryo: makePerson3d({ skin: '#E4BC98', hair: '#1F1A17', shirt: '#8A9A74', pants: '#3E4656', shoes: '#2E2A26', glasses: true, scale: 1.02 }),
+};
+const _cafePairHead = new THREE.Vector3();
+for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
+{
+  const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 } };
+  const rigs = { saki: cafeSipRig(CAFE_PAIR.saki), ryo: cafeSipRig(CAFE_PAIR.ryo) };   // cup and saucer, and the sip (3689875)
+  if (params.has('debug')) window.cafePairSip = { rigs, sip: cafeSip, keys: CAFE_SIP_KEYS };   // ?debug: cafePairSip.sip(cafePairSip.rigs.saki)
+  const other = who => who === 'saki' ? 'ryo' : 'saki';
+  people3dStage.push(dt => {
+    if (!S.placed) {
+      if (!cafeDoor.reg) return;
+      // the nook: low table at (lx, lz - .25), armchairs .7 m either side, .25 m back (160-cafe.js)
+      const lx = cafeDoor.x + 2.5, lz = cafeDoor.zb - 1.5;
+      S.lx = lx; S.lz = lz;
+      for (const [who, sx] of [['saki', -1], ['ryo', 1]]) {
+        const P = CAFE_PAIR[who], ax = lx + sx * .7, az = lz + .25;
+        const face = Math.atan2(lx - ax, lz - .05 - az);   // toward the table, turned a little more toward the friend
+        P.root.position.set(ax + Math.sin(face) * .04, .70 + .02 - .82, az + Math.cos(face) * .04); P.root.rotation.y = face;   // hips on the cushion (.70)
+        S[who] = { face, x: ax, z: az };
+        const k = seats.findIndex(s => Math.hypot(s.x - ax, s.z - az) < .2); if (k >= 0) S.seats.push(seats[k]);
+        S.heads[who] = new THREE.Vector3(ax, 1.2, az);
+      }
+      S.placed = true;
+    }
+    // here only at noon (and not while you are sitting in one of their armchairs)
+    const here = current === 'hiru' && !(seated && S.seats.includes(seated.seat));
+    if (here !== S.on) {
+      S.on = here;
+      for (const P of Object.values(CAFE_PAIR)) P.root.visible = here;
+      for (const s of S.seats) { const k = seats.indexOf(s); if (here && k >= 0) seats.splice(k, 1); else if (!here && k < 0) seats.push(s); }
+      if (!here) { cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
+    }
+    if (!here) return;
+    // you overhear them when you are inside the café and within a few metres
+    const inCafe = player.pos.x > cafeDoor.x && player.pos.z > cafeDoor.za && player.pos.z < cafeDoor.zb;
+    const near = inCafe && Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz) < 6.5;
+    if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }
+    else S.away = 0;
+    // the next line when the last one is done (they hold the chat while you talk to someone or walk off)
+    if (near && !talking && !cafePairShowing() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
+      const l = CAFE_PAIR_LINES[S.i];
+      S.line = l; cafePairSay(l);
+      const P = CAFE_PAIR[l.who], L = CAFE_PAIR[other(l.who)];
+      P.face = l.face || ''; if (l.act) setTimeout(() => P.act(l.act), 400);
+      L.face = (l.re && l.re.face) || '';
+      if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
+      S.i = (S.i + 1) % CAFE_PAIR_LINES.length;
+      S.wait = S.i === 0 ? 9 : .5 + Math.random() * .6;   // after the last line, a quiet pause over their coffee before it starts again
+    }
+    if (S.line && !cafePairShowing()) { S.line = null; for (const P of Object.values(CAFE_PAIR)) P.face = ''; }
+    const who = S.line && S.line.who;
+    for (const w of ['saki', 'ryo']) {
+      const P = CAFE_PAIR[w], o = other(w);
+      P.speaking = who === w && cafePairSpeaking();
+      // a sip of coffee now and then: never in the middle of their own line, and not both at once
+      if (who !== w && !cafeSipping(rigs[w]) && !cafeSipping(rigs[o]) && (S.sipIn[w] -= dt) <= 0) { cafeSip(rigs[w]); S.sipIn[w] = 7 + Math.random() * 6; }
+      P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
+      cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
+    }
+    if (who) { const h = S.heads[who]; cafePairBubble(_cafePairHead.set(h.x, h.y + .25, h.z), dt); } else cafePairBubble(S.heads.saki, dt);
+  });
 }
 //@src 36899-bike-man-3d.js
 // ---------------------------------------------------------------- the bike man (自転車のおじさん): rides along the street, or pushes his bike
@@ -12310,7 +12541,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
 // (the 駅員さん's first replies are put into EKIIN when the talk starts (3686), so they're listed here on their own)
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
