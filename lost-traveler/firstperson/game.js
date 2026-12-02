@@ -6807,7 +6807,8 @@ function updateLife(dt) {
 // Japan drives on the left: cars heading -z (away from the start view) keep to x < 0, cars heading +z to x > 0.
 // A small pool of cars (car(), 170) is built once and reused. Each lane sends a car now and then, never many at once.
 // Cars stop for you if you stand in their lane, keep their distance from the car ahead, and make the
-// required full stop (一時停止) before the 踏切 at z = -132. A car you keep waiting honks once (プップー),
+// required full stop (一時停止) before the 踏切 at z = -132. Cars pass the bike man (36899) wide, or
+// follow him until the road is clear. A car you keep waiting honks once (プップー),
 // and after 5 s steers smoothly out around you (if the road beside you is clear), passes and pulls back into its lane.
 // Active cars live in `movers`, so 320 blocks you from walking through them.
 const TRAFFIC = {
@@ -6839,11 +6840,16 @@ function spawnCar(lane) {
   if (Math.abs(player.pos.z - z0) < 70) return false;                                   // don't pop in where you can see it
   if (movers.some(m => m.dir === lane.dir && Math.abs(m.g.position.z - z0) < 20)) return false;
   const c = free[Math.floor(Math.random() * free.length)], sp = trafficRange(TRAFFIC.speed);
-  Object.assign(c, { dir: lane.dir, speed: sp, v: sp, crossed: false, wait: 0, blocked: 0, honked: false, laneX: lane.x, toX: lane.x, ang: 0, phase: null });
+  Object.assign(c, { dir: lane.dir, speed: sp, v: sp, crossed: false, wait: 0, blocked: 0, honked: false, laneX: lane.x, toX: lane.x, ang: 0, phase: null, obst: null });
   c.g.position.set(lane.x, 0, z0); c.g.rotation.y = carBase(c); c.g.visible = true;
   movers.push(c);
   return true;
 }
+
+// others on the road that cars must not hit: { x, z, r } read live (the bike man registers himself, 36899)
+const roadUsers = [];
+// is a moving car within dz along and dx across of (x, z)? (the bike man asks before a U-turn or a swerve)
+function trafficNear(x, z, dz, dx) { return movers.some(m => Math.abs(m.g.position.z - z) < dz && Math.abs(m.g.position.x - x) < dx); }
 
 // ---- steering. Each car has a heading `ang` (radians off straight ahead, + toward +x) that turns smoothly toward a
 // lane position `toX`; it only moves sideways by rolling forward along that heading, so it never slides.
@@ -6906,15 +6912,26 @@ function updateTraffic(dt) {
       if (m.blocked > 1 && !m.honked) { m.honked = true; carHonk(Math.hypot(player.pos.x - p.x, ahead)); }
       if (m.blocked > TRAFFIC.bypassAfter && !oncoming(m, 70)) {
         const x = bypassSide(m);
-        if (x !== null) { m.toX = x; m.phase = 'out'; }
+        if (x !== null) { m.toX = x; m.phase = 'out'; m.obst = player.pos; }
       }
     } else m.blocked = 0;
-    // going around: creep out, pass at a brisk pace, then pull back into the lane
-    if (m.phase === 'out') { target = 1.5; if (Math.abs(p.x - m.toX) < .35) m.phase = 'pass'; }
-    if (m.phase === 'pass') { target = Math.max(m.speed, 6.5); if (ahead < -(m.half + 2.5)) { m.phase = 'back'; m.toX = m.laneX; } }
+    // someone on the road ahead in (or close to) this lane, like the bike man: pass wide, toward the middle, when the
+    // road is clear; otherwise follow behind at a distance
+    if (!m.phase) for (const u of roadUsers) {
+      const ua = (u.z - p.z) * m.dir;
+      if (ua <= 0 || ua > 25 || Math.abs(u.x - p.x) > m.W / 2 + u.r + 1) continue;
+      const x = u.x - Math.sign(u.x || m.laneX) * (m.W / 2 + u.r + .7);
+      if (!oncoming(m, 60) && laneClear(m, x, ua + m.half + 8)) { m.toX = x; m.phase = 'out'; m.obst = u; break; }
+      target = Math.min(target, Math.max(0, (ua - m.half - u.r - 3) * .8));
+    }
+    // going around: ease out (just creeping, round you), pass (briskly, round you), then pull back into the lane
+    const oAhead = m.phase ? (m.obst.z - p.z) * m.dir : 0, forYou = m.obst === player.pos;
+    if (m.phase === 'out') { target = forYou ? 1.5 : Math.min(m.speed, 4); if (Math.abs(p.x - m.toX) < .35) m.phase = 'pass'; }
+    if (m.phase === 'pass') { target = forYou ? Math.max(m.speed, 6.5) : m.speed; if (oAhead < -(m.half + 2.5)) { m.phase = 'back'; m.toX = m.laneX; } }
     if (m.phase === 'back' && Math.abs(p.x - m.laneX) < .03 && Math.abs(m.ang) < .01) m.phase = null;
     // never drive into you: if you are in the path it is about to cover, brake hard (whatever it was doing)
     if (carHits(m, player.pos.x, player.pos.z, .7, .8 + m.v * .6)) { target = 0; hard = true; }
+    for (const u of roadUsers) if (carHits(m, u.x, u.z, u.r + .3, .8 + m.v * .6)) { target = 0; hard = true; }   // nor into him
     // nor into another car: the car ahead in the lane keeps its distance; anything else in the path (an oncoming car
     // that meets one going around you) makes it stop. A car that is going around has the right of way.
     for (const o of movers) if (o !== m) {
@@ -10619,6 +10636,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     spin: 0, crankA: 0, walkPh: 0, foot: 0, bellCd: 0, stopped: null, phi: 0, zc: 0, r: RIDE_X, tilt: 0,
   };
   if (params.has('debug')) window.BIKER = S;
+  roadUsers.push({ get x() { return S.x; }, get z() { return S.z; }, r: .6 });   // so the cars (312) go round him
   const clamp1 = v => Math.max(-1, Math.min(1, v));
   const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
@@ -10662,6 +10680,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
       case 'ride': {
         wantV = 4.2; S.dist -= S.v * dt;
         lane = carBeside(S.z, 8, 3.2) ? S.dir * PASS_X : S.dir * RIDE_X;
+        if (lane === S.dir * PASS_X && Math.abs(S.x) > PASS_X + .3 && trafficNear(S.x, S.z, 14, 3)) { lane = S.x; wantV = 0; }   // a car (312) close by: wait before swerving out round the parked car
         // you're close ahead (on the road or the sidewalk edge): he slows down, so you can say hello
         if (lat < 3.2 && ahead > -1 && ahead < 8) wantV = Math.min(wantV, 1.6);
         // someone in the way: ring the bell and go round on the road side, or stop if there's no room
@@ -10678,7 +10697,8 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
           if (toStop < .3 && S.v < .3) { S.mode = 'wait'; S.t = 1.6; S.stopped = stopZ; }
         }
         if (Math.abs(S.z - XING) > 20) S.stopped = null;
-        if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0) { S.mode = 'turn'; S.phi = 0; S.zc = S.z; S.r = Math.abs(S.x); }
+        if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0 && trafficNear(0, S.z, 30, 9)) wantV = 0;   // no U-turn across the road with a car (312) near
+        else if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0) { S.mode = 'turn'; S.phi = 0; S.zc = S.z; S.r = Math.abs(S.x); }
         else if (S.dist <= 0 && remaining() > 60 && !carBeside(S.z, 12, 8) && Math.abs(S.z - XING) > 15 && Math.abs(S.x - S.dir * RIDE_X) < .1) S.mode = 'brake';
         break;
       }

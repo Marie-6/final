@@ -91,6 +91,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
     spin: 0, crankA: 0, walkPh: 0, foot: 0, bellCd: 0, stopped: null, phi: 0, zc: 0, r: RIDE_X, tilt: 0,
   };
   if (params.has('debug')) window.BIKER = S;
+  roadUsers.push({ get x() { return S.x; }, get z() { return S.z; }, r: .6 });   // so the cars (312) go round him
   const clamp1 = v => Math.max(-1, Math.min(1, v));
   const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
@@ -134,6 +135,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
       case 'ride': {
         wantV = 4.2; S.dist -= S.v * dt;
         lane = carBeside(S.z, 8, 3.2) ? S.dir * PASS_X : S.dir * RIDE_X;
+        if (lane === S.dir * PASS_X && Math.abs(S.x) > PASS_X + .3 && trafficNear(S.x, S.z, 14, 3)) { lane = S.x; wantV = 0; }   // a car (312) close by: wait before swerving out round the parked car
         // you're close ahead (on the road or the sidewalk edge): he slows down, so you can say hello
         if (lat < 3.2 && ahead > -1 && ahead < 8) wantV = Math.min(wantV, 1.6);
         // someone in the way: ring the bell and go round on the road side, or stop if there's no room
@@ -150,7 +152,8 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
           if (toStop < .3 && S.v < .3) { S.mode = 'wait'; S.t = 1.6; S.stopped = stopZ; }
         }
         if (Math.abs(S.z - XING) > 20) S.stopped = null;
-        if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0) { S.mode = 'turn'; S.phi = 0; S.zc = S.z; S.r = Math.abs(S.x); }
+        if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0 && trafficNear(0, S.z, 30, 9)) wantV = 0;   // no U-turn across the road with a car (312) near
+        else if ((S.z - (S.dir > 0 ? Z_HI : Z_LO)) * S.dir > 0) { S.mode = 'turn'; S.phi = 0; S.zc = S.z; S.r = Math.abs(S.x); }
         else if (S.dist <= 0 && remaining() > 60 && !carBeside(S.z, 12, 8) && Math.abs(S.z - XING) > 15 && Math.abs(S.x - S.dir * RIDE_X) < .1) S.mode = 'brake';
         break;
       }
