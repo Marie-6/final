@@ -5,7 +5,7 @@
 //
 // makePerson3d({ skin, hair, hairStyle: 'short' | 'bob', bun, lashes, lips, shirt, vest, tie, apron, pants, shoes, glasses, lanyard, scale }) → person
 //   person.root            the group to place in the world (faces +z)
-//   person.face = 'smile' | 'surprised' | ''     person.speaking = true/false
+//   person.face = 'smile' | 'surprised' | 'annoyed' | ''     person.speaking = true/false
 //   person.act('bow' | 'wave' | 'point' | 'nod')  person.goTo(x, z, faceAngle)   person.update(dt, lookAt?)
 //   person.sit = true      seated pose; place root about .32 × scale lower so the hips rest on the seat
 //   person.hands[0|1]      right / left hand groups, to put something in a hand (a cup: its axis along the hand's local z)
@@ -290,11 +290,15 @@ function makePerson3d(o) {
     // face: blink, smile, surprise
     if ((P.blinkIn -= dt) <= 0) { P.blink = .14; P.blinkIn = 2 + Math.random() * 3.5; }
     P.blink = Math.max(0, P.blink - dt);
-    const happy = P.face === 'smile', wow = P.face === 'surprised';
-    const lid = P.blink > 0 ? .12 : 1, big = wow ? 1.3 : 1;
+    const happy = P.face === 'smile', wow = P.face === 'surprised', cross = P.face === 'annoyed';
+    const lid = P.blink > 0 ? .12 : cross ? .6 : 1, big = wow ? 1.3 : 1;
     F.eyes.forEach(e => { e.visible = !happy; e.scale.set(big, big * lid, 1); });
     F.smiles.forEach(e => (e.visible = happy));
-    F.brows.forEach(b => (b.position.y += ((b.userData.y + (wow ? .018 : happy ? .006 : 0)) - b.position.y) * kk));
+    F.brows.forEach((b, i) => {
+      b.position.y += ((b.userData.y + (wow ? .018 : happy ? .006 : cross ? -.013 : 0)) - b.position.y) * kk;
+      b.rotation.z += ((cross ? (i ? .55 : -.55) : 0) - b.rotation.z) * kk;   // annoyed: inner ends pulled down
+    });
+    F.closed.rotation.z += ((cross ? 0 : Math.PI) - F.closed.rotation.z) * kk;   // ‿ a smile, or ⌒ a frown
     // mouth: chatters while speaking; a small "o" when surprised; otherwise a gentle smile
     const chatter = P.speaking ? .25 + .75 * Math.abs(Math.sin(P.t * 17) * Math.sin(P.t * 6.1 + 1.3)) : 0;
     const want = Math.max(chatter, wow ? .55 : 0);
@@ -303,6 +307,7 @@ function makePerson3d(o) {
     F.open.scale.set(wow && !P.speaking ? .7 : 1, Math.max(.05, P.mouth), 1);
   };
   P.hands = arms.map(A => A.hand);
+  P.rig = { legs, arms, upper, neck };   // joints, for poses set after P.update (the bike man pedals, 36899)
   return P;
 }
 // per-frame staging (who walks where and when), one function per character; the main loop calls updatePeople3d

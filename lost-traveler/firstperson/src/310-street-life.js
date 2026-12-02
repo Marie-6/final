@@ -1,5 +1,5 @@
 // ================================================================ street life
-const walkers = [], movers = [];
+const walkers = [], movers = [];   // movers: the cars driving on the road, run by 312-street-traffic.js
 const LIFE_MIN = -124, LIFE_MAX = 108;
 function walker(side, z, dir) {
   const g = new THREE.Group(); scene.add(g);
@@ -26,8 +26,6 @@ function walker(side, z, dir) {
 }
 function buildLife() {
   for (let i = 0; i < 18; i++) walker(rand() < .5 ? -1 : 1, range(LIFE_MIN, LIFE_MAX), rand() < .5 ? -1 : 1);
-  const drive = (lane, z, color) => { const c = car(lane * 1.4, z, color, lane > 0 ? -Math.PI / 2 : Math.PI / 2); movers.push({ g: c, dir: lane > 0 ? 1 : -1, speed: range(6, 8), v: 6 }); };
-  drive(1, 20, '#F2F2EE'); drive(-1, -40, '#3A6EA5'); drive(1, -150, '#E9C46A');
 }
 function updateLife(dt) {
   for (const w of walkers) {
@@ -37,13 +35,6 @@ function updateLife(dt) {
     w.legs[0].rotation.x = sw * .45; w.legs[1].rotation.x = -sw * .45;
     w.arms[0].rotation.x = -sw * .35; w.arms[1].rotation.x = sw * .35;
     w.g.position.y = .15 + Math.abs(Math.cos(w.phase)) * .025;
-  }
-  for (const m of movers) {
-    const ahead = (player.pos.z - m.g.position.z) * m.dir;
-    const target = (Math.abs(player.pos.x - m.g.position.x) < 1.6 && ahead > 0 && ahead < 8) ? 0 : m.speed;
-    m.v += (target - m.v) * Math.min(1, dt * 2.5);
-    m.g.position.z += m.dir * m.v * dt;
-    if (m.g.position.z < WALK_MIN) m.g.position.z = WALK_MAX + 40; else if (m.g.position.z > WALK_MAX + 40) m.g.position.z = WALK_MIN;
   }
 }
 
