@@ -3,7 +3,10 @@
 // saucer in the lap, the right hand holds the cup by its handle, resting on the saucer. To drink, the cup is lifted to just
 // in front of the lips (never into the face), tipped, held while the eyes close, tipped back and set down on the saucer.
 // Both arms are placed with a small two-bone IK, so the hands go exactly where the cup and saucer need them.
-//   const rig = cafeSipRig(person)   cafeSip(rig)   cafeSipping(rig)   cafeSipPose(rig, dt)  ← after person.update each frame
+//   const rig = cafeSipRig(person, { rest, onTable })   cafeSip(rig)   cafeSipping(rig)   cafeSipPose(rig, dt)  ← after person.update
+//   rest: where the cup rests, in the upper body's space (default: on the saucer in the lap) · onTable: the saucer stays on a
+//   table under it (held still by the upper body; the left arm is left alone) instead of in the left hand.
+//   rig.cup, rig.saucer: the two groups (hide them to put a set-down copy on the table instead)
 const CAFE_SIP = (() => {
   const L1 = .25, L2 = .24;                      // upper arm, forearm (shoulder → elbow → hand, 315)
   const v = new THREE.Vector3(), h = new THREE.Vector3(), e = new THREE.Vector3(), d = new THREE.Vector3(), t = new THREE.Vector3();
@@ -27,7 +30,7 @@ const CAFE_SIP = (() => {
   const turn = (out, x, y, z) => out.setFromRotationMatrix(m.makeBasis(x, y, z));
   return { reach, turn, X };
 })();
-function cafeSipRig(P) {
+function cafeSipRig(P, o = {}) {
   const white = std('#F6F3EE', { roughness: .35 }), coffee = std('#3A2116');
   const right = P.hands[0], left = P.hands[1], upper = right.parent.parent.parent;
   const arms = [right, left].map((hand, i) => ({ hand, el: hand.parent, sh: hand.parent.parent, s: i ? 1 : -1 }));
@@ -39,22 +42,23 @@ function cafeSipRig(P) {
   mesh(new THREE.CylinderGeometry(.032, .032, .003, 20), coffee, 0, .028, 0, cup, false);                 // the coffee
   const hd = mesh(new THREE.TorusGeometry(.017, .005, 6, 12, Math.PI), white, 0, .002, -.036, cup, false); hd.rotation.set(0, Math.PI / 2, -Math.PI / 2);
   // the saucer, on the palm of the left hand
-  const saucer = new THREE.Group(); saucer.position.set(0, .058, 0); left.add(saucer);
+  const rest = o.rest || [.02, .29, .28], saucer = new THREE.Group();
+  if (o.onTable) { saucer.position.set(rest[0], rest[1] - .045, rest[2]); upper.add(saucer); } else { saucer.position.set(0, .058, 0); left.add(saucer); }
   mesh(new THREE.CylinderGeometry(.068, .045, .01, 24), white, 0, 0, 0, saucer, false);
   mesh(new THREE.TorusGeometry(.066, .003, 5, 24), white, 0, .005, 0, saucer, false).rotation.x = Math.PI / 2;
   for (const g of [cup, saucer]) g.traverse(o => { if (o.isMesh) { o.userData.noCollide = true; dynamic.add(o); } });   // they move: never merged (300)
-  return { P, arms, neck, t: -1, k: 0, Qr: new THREE.Quaternion(), Ql: new THREE.Quaternion(), T: new THREE.Vector3(), up: new THREE.Vector3(), out: new THREE.Vector3(), y: new THREE.Vector3(), x: new THREE.Vector3() };
+  return { P, arms, neck, cup, saucer, rest, onTable: !!o.onTable, t: -1, k: 0, Qr: new THREE.Quaternion(), Ql: new THREE.Quaternion(), T: new THREE.Vector3(), up: new THREE.Vector3(), out: new THREE.Vector3(), y: new THREE.Vector3(), x: new THREE.Vector3() };
 }
 // the sip, as key poses: time (s) · cup centre in the upper body's space · how far it is tipped toward the mouth · head tilt
 const CAFE_SIP_KEYS = [
-  { t: 0, c: [.02, .29, .28], tip: 0, head: 0 },        // resting on the saucer
-  { t: .35, c: [.01, .33, .28], tip: 0, head: 0 },      // lifted off the saucer
+  { t: 0, c: 'rest', tip: 0, head: 0 },                 // resting on the saucer
+  { t: .35, c: 'lift', tip: 0, head: 0 },               // lifted off the saucer
   { t: 1.15, c: [.0, .56, .25], tip: .15, head: .06 },  // up in front of the chin (a glance down at it)
   { t: 1.65, c: [.0, .6, .215], tip: .65, head: -.04 }, // at the lips, tipped
   { t: 2.45, c: [.0, .61, .215], tip: .85, head: -.1 }, // drinking: tipped a little more, head back a touch
   { t: 2.95, c: [.0, .57, .245], tip: .2, head: .02 },  // tipped back, away from the mouth
-  { t: 3.85, c: [.01, .33, .28], tip: 0, head: 0 },     // down over the saucer
-  { t: 4.15, c: [.02, .29, .28], tip: 0, head: 0 },     // set down
+  { t: 3.85, c: 'lift', tip: 0, head: 0 },             // down over the saucer
+  { t: 4.15, c: 'rest', tip: 0, head: 0 },             // set down
 ];
 const CAFE_SIP_LEN = CAFE_SIP_KEYS[CAFE_SIP_KEYS.length - 1].t;
 const cafeSip = R => { if (R.t < 0) R.t = 0; };
@@ -69,8 +73,9 @@ function cafeSipPose(R, dt) {
       a = CAFE_SIP_KEYS[i]; b = CAFE_SIP_KEYS[i + 1]; f = (R.t - a.t) / (b.t - a.t); f = f * f * (3 - 2 * f);
     }
   }
-  const lerp = (u, w) => u + (w - u) * f;
-  const tip = lerp(a.tip, b.tip), cx = lerp(a.c[0], b.c[0]), cy = lerp(a.c[1], b.c[1]), cz = lerp(a.c[2], b.c[2]);
+  const lerp = (u, w) => u + (w - u) * f, rs = R.rest;
+  const at = c => c === 'rest' ? rs : c === 'lift' ? [rs[0] - .01, rs[1] + .04, rs[2]] : c, ca = at(a.c), cb = at(b.c);
+  const tip = lerp(a.tip, b.tip), cx = lerp(ca[0], cb[0]), cy = lerp(ca[1], cb[1]), cz = lerp(ca[2], cb[2]);
   // the cup: upright, or its top tipped back toward the mouth; the hand is beside it on the outside, holding the handle
   R.up.set(0, Math.cos(tip), -Math.sin(tip));
   R.y.set(-1, 0, .25).normalize(); R.y.addScaledVector(R.up, -R.y.dot(R.up)).normalize();
@@ -79,10 +84,12 @@ function cafeSipPose(R, dt) {
   R.T.set(cx, cy, cz).addScaledVector(R.y, .075);
   CAFE_SIP.reach(R.arms[0], R.T, R.Qr);
   // the saucer: level in the left hand, under where the cup rests (it rises a little while the cup is away)
-  const away = R.t >= 0 ? Math.min(1, Math.min(R.t, CAFE_SIP_LEN - R.t) / .6) : 0;
-  R.Ql.identity();
-  R.T.set(.02, .29 - .04 - .005 - .058 + away * .03, .28 - away * .02);
-  CAFE_SIP.reach(R.arms[1], R.T, R.Ql);
+  if (!R.onTable) {
+    const away = R.t >= 0 ? Math.min(1, Math.min(R.t, CAFE_SIP_LEN - R.t) / .6) : 0;
+    R.Ql.identity();
+    R.T.set(rs[0], rs[1] - .04 - .005 - .058 + away * .03, rs[2] - away * .02);
+    CAFE_SIP.reach(R.arms[1], R.T, R.Ql);
+  }
   // the head tips with the cup, and the eyes close while drinking
   if (R.neck) R.neck.rotation.x += lerp(a.head, b.head);
   if (R.t > 1.6 && R.t < 2.8) R.P.blink = .2;
