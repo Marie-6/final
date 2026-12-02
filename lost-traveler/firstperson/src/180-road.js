@@ -22,7 +22,7 @@ function ground() {
     const m = mesh(new THREE.ShapeGeometry(d), paint, dx, .013, dz, scene, false); m.rotation.x = -Math.PI / 2;
   }
   // 止まれ painted on the road before the railroad crossing
-  const tomareTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#F2F0E8'; g.font = '900 220px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('止', w / 2, h * .24); g.fillText('まれ', w / 2, h * .7); });
+  const tomareTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#F2F0E8'; g.font = '900 220px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle'; const fit = (t, y) => { const sx = Math.min(1, w * .94 / g.measureText(t).width); g.save(); g.translate(w / 2, y); g.scale(sx, 1); g.fillText(t, 0, 0); g.restore(); }; fit('止', h * .24); fit('まれ', h * .7); });
   const tm = mesh(new THREE.PlaneGeometry(1.4, 2.8), std('#fff', { map: tomareTex, transparent: true, alphaTest: .3 }), 1.6, .014, -124, scene, false); tm.rotation.set(-Math.PI / 2, 0, Math.PI);
   flat(3.2, .4, 1.6, -126.3);
   // manholes
