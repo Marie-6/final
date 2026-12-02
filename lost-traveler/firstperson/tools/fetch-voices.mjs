@@ -11,6 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { normalizeVoice } from './normalize-voices.mjs';   // every saved line is set to the same loudness
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(dir, '..', 'sounds', 'voice');
@@ -47,6 +48,7 @@ async function one(l) {
         if (!r.ok) throw new Error('Inworld ' + r.status + ' ' + (await r.text()).slice(0, 200));
         fs.writeFileSync(path.join(outDir, file), Buffer.from((await r.json()).audioContent, 'base64'));
       }
+      normalizeVoice(path.join(outDir, file));
       manifest[k] = file;
       process.stdout.write(`\r${++done}/${todo.length}`);
       return;

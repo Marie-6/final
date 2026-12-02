@@ -206,7 +206,7 @@ function talkFinish() {
     talkQ('.ch').innerHTML = line.choices.map((c, k) => `<button type="button" class="rp ticket" data-k="${k}"><span class="tk"></span><span class="num">${k + 1}</span><span class="tx"><span class="j" lang="ja">${talkRuby(talkTokens(c.jp))}</span>${talkSub(c, 'small')}</span></button>`).join('');
     talkQ('.ch').prepend(talkMicEl); talkMicSay('');
     talkEl.style.setProperty('--dlg-h', talkQ('.dlg').offsetHeight + 'px');
-    talkMicListen();   // say your reply out loud (3655-talk-mic.js)
+    // the mic waits for Space / M before it listens (3655-talk-mic.js)
   } else if (!T.hold) talkQ('.nx').classList.add('in');
 }
 // a `wait` line (e.g. the barista making your coffee) moves on by itself when the scene is done
@@ -249,9 +249,10 @@ addEventListener('keydown', e => {
   if (k === 'escape') endTalk();
   else if (k === ' ' || k === 'enter' || k === 'e') talkNext();
   else if (k >= '1' && k <= '9') talkChoose(+k - 1);
-  else if (k === 'm') talkMicToggle();   // 3655-talk-mic.js
+  else if (k === 'm') talkMicPress();   // hold M to say your reply out loud (3655-talk-mic.js)
   else if (k === 'r') talkReplay();
 }, true);
+addEventListener('keyup', e => { if (e.key.toLowerCase() === 'm') talkMicRelease(); }, true);   // let go: the mic closes
 // ♪ / R: hear the other person's line again
 function talkReplay() { const T = talking; if (T && T.line && (T.line.by || 'npc') === 'npc') speak(T.line.jp, T.script.who); }
 // a place in the world where pressing E starts a conversation

@@ -1,15 +1,18 @@
 // ---------------------------------------------------------------- talk mic: answer Tanaka-sensei or the barista by speaking
-// When a conversation offers replies, the mic listens (after the other person has finished talking) and picks the reply
-// that sounds most like what you said: it turns green, and the conversation goes on. The mic pill on top of the replies (or M) turns it on/off; the choice is remembered.
+// Push to talk: when a conversation offers replies, hold M (or the mic pill on top of the replies) and speak;
+// the mic is open only while it's held and closes the moment you let go (Space stays つぎへ, so the two never mix). Then the reply that sounds most like what you
+// said turns green and the conversation goes on. The mic never opens on its own: an open mic puts headphones (AirPods)
+// and the Mac's speakers in a quieter 'mic mode', so a clicked reply would then wait for them to switch back and play louder.
 // Uses the browser's speech recognition (Chrome, Edge, Safari). Hooks live in 365-talk-interaction.js.
 const TalkSR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let talkMicOn = true, talkRec = null, talkMicWait = 0, talkMicRetry = 0;
+// talkMicOn: 設定's マイクで こたえる (remembered); off, or once the mic is refused, M does nothing and you pick with 1–3
+let talkMicOn = true, talkRec = null, talkMicHeld = false;
 try { talkMicOn = localStorage.getItem('talkMic') !== '0'; } catch (e) {}
 const TALK_MIC_UI = {
-  en: { on: 'Mic on', off: 'Pick with 1–3', listening: 'Say your reply', heard: 'Heard you', again: "Didn't catch that", noMic: 'No microphone' },
-  zh: { on: '麦克风 开', off: '按 1–3 选择', listening: '请说出你的回答', heard: '听到了', again: '没听清', noMic: '无法使用麦克风' },
+  en: { on: 'Hold M and speak · or pick 1–3', off: 'Pick with 1–3', listening: 'Say your reply', heard: 'Heard you', again: "Didn't catch that", noMic: 'No microphone' },
+  zh: { on: '按住 M 键说话 · 或按 1–3 选择', off: '按 1–3 选择', listening: '请说出你的回答', heard: '听到了', again: '没听清', noMic: '无法使用麦克风' },
 };
-const TALK_MIC_JP = { on: 'マイク オン', off: 'マイク オフ', listening: '<ruby>話<rt>はな</rt></ruby>してください', heard: '<ruby>聞<rt>き</rt></ruby>こえた！', again: 'もう<ruby>一回<rt>いっかい</rt></ruby>', noMic: 'マイク なし' };
+const TALK_MIC_JP = { on: 'M を おしながら <ruby>話<rt>はな</rt></ruby>す', off: 'マイク オフ', listening: '<ruby>話<rt>はな</rt></ruby>してください', heard: '<ruby>聞<rt>き</rt></ruby>こえた！', again: 'もう<ruby>一回<rt>いっかい</rt></ruby>', noMic: 'マイク なし' };
 const talkMicT = k => (TALK_MIC_UI[lang] || TALK_MIC_UI.en)[k];
 let talkMicState = '';
 // a soft paper pill on top of the reply tickets (365 moves it there): listening (red dot + bars), heard (matcha), again (pink), off
@@ -35,48 +38,81 @@ const talkMicEl = (() => {
   document.head.appendChild(st);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'mk';
   b.innerHTML = '<i class="d"></i><span class="bars"><b></b><b></b><b></b><b></b><b></b></span><span class="lb"></span><kbd>M</kbd>';
-  b.addEventListener('click', e => { e.stopPropagation(); talkMicToggle(); });
+  b.addEventListener('click', e => e.stopPropagation());
+  b.addEventListener('pointerdown', e => { e.stopPropagation(); b.setPointerCapture(e.pointerId); talkMicPress(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => talkMicRelease());
   if (!TalkSR) b.style.display = 'none';
   return b;
 })();
 function talkMicSay(k, heard) { talkMicState = k || ''; talkMicPaint(heard); }
 function talkMicPaint(heard) {
   const k = talkMicState || (talkMicOn ? 'on' : 'off');
-  talkMicEl.classList.toggle('on', talkMicOn); talkMicEl.classList.toggle('live', !!talkRec);
+  talkMicEl.classList.toggle('on', talkMicOn); talkMicEl.classList.toggle('live', !!talkRec && talkMicHeld);
   talkMicEl.dataset.state = k;
   talkMicEl.querySelector('.lb').innerHTML = TALK_MIC_JP[k] + '<small>' + talkMicT(k) + (heard ? ' 「' + talkEsc(heard) + '」' : '') + '</small>';
 }
 talkMicPaint();
-function talkMicToggle() {
+// the 設定 switch (328-settings.js)
+function talkMicSetting() {
   if (!TalkSR) return;
   talkMicOn = !talkMicOn;
   try { localStorage.setItem('talkMic', talkMicOn ? '1' : '0'); } catch (e) {}
-  if (talkMicOn) talkMicListen(); else { talkMicStop(); talkMicSay(''); }
+  talkMicStop(); talkMicSay('');
+}
+// M / the pill held down: open the mic (the other person stops talking, so the mic only hears you)
+function talkMicPress() {
+  if (!TalkSR || !talkMicOn || !talkChoicesUp() || talkMicHeld) return;
+  talkMicHeld = true; stopVoice(); talkMicSay('listening');
+  talkMicOpen().then(() => talkMicListen());
+}
+// Bluetooth headphones (AirPods) drop into a quiet, low-quality call mode while their own mic is on, and take a second or
+// two to come back (the next voice line then pauses, or starts quiet and swells). So when the browser lets speech
+// recognition listen to a chosen mic (Chrome), it listens to one that isn't the headphones', e.g. the MacBook's, and the
+// headphones never switch. No such mic, or an older browser: the default mic, and 364-voice.js waits for the switch.
+const TALK_MIC_BT = /airpods|bluetooth|beats|buds|headset|hands-free/i;
+// (only asked of Chromium: a browser that ignores the argument would start listening, so the probe stops it at once)
+const talkMicTrackOK = !!(TalkSR && navigator.userAgentData) && (() => { const r = new TalkSR(); try { r.start('x'); } catch (e) { return e instanceof TypeError; } try { r.abort(); } catch (e) {} return false; })();
+let talkMicTrack = null;
+async function talkMicOpen() {
+  if (!talkMicTrackOK || !navigator.mediaDevices || talkMicTrack) return;
+  try {
+    const mics = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.label && !/^(default|communications)$/.test(d.deviceId));
+    const pick = mics.find(d => /built-in|内蔵/i.test(d.label)) || mics.find(d => !TALK_MIC_BT.test(d.label));
+    if (!pick) return;   // no labels until the mic was allowed once: the default mic this time
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: pick.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    talkMicTrack = st.getAudioTracks()[0];
+    if (!talkMicHeld) talkMicClose();   // let go while it was opening
+  } catch (e) { talkMicTrack = null; }
+}
+function talkMicClose() { if (talkMicTrack) { talkMicTrack.stop(); talkMicTrack = null; } }
+// let go: the mic closes now; what was heard so far still comes back (onresult) and picks a reply
+function talkMicRelease() {
+  if (!talkMicHeld) return;
+  talkMicHeld = false;
+  if (talkRec) { try { talkRec.stop(); } catch (e) {} if (!talkRec.ownMic) voiceMicClosedAt = performance.now(); }
+  talkMicClose();
   talkMicPaint();
 }
+addEventListener('blur', () => talkMicRelease());   // a key let go in another window never comes back as keyup
+// close the mic at once and forget what it heard (the talk ended, or you clicked a reply)
 function talkMicStop() {
-  clearTimeout(talkMicWait);
-  if (talkRec) { const r = talkRec; talkRec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} voiceMicClosedAt = performance.now(); }
+  if (talkRec) { const r = talkRec; talkRec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} if (!r.ownMic) voiceMicClosedAt = performance.now(); }
+  if (!talkMicHeld) talkMicClose();
   talkMicPaint();
 }
 const talkChoicesUp = () => { const T = talking; return !!(T && T.done && T.line.choices && !T.after); };
-const talkVoiceBusy = () => (voiceAudio && !voiceAudio.paused) || ('speechSynthesis' in window && speechSynthesis.speaking);
-// called when replies appear: wait for the other person's voice to end (so the mic doesn't hear them), then listen
-function talkMicListen(retry) {
+function talkMicListen() {
   talkMicStop();
-  if (!TalkSR || !talkMicOn || !talkChoicesUp()) return;
-  if (!retry) talkMicRetry = 0;
-  if (talkVoiceBusy()) { talkMicWait = setTimeout(() => talkMicListen(true), 150); return; }
+  if (!TalkSR || !talkMicOn || !talkMicHeld || !talkChoicesUp()) return;
   const rec = talkRec = new TalkSR();
-  rec.lang = 'ja-JP'; rec.maxAlternatives = 5; rec.interimResults = false;
+  rec.lang = 'ja-JP'; rec.maxAlternatives = 5; rec.interimResults = false; rec.continuous = false;
   talkMicSay('listening');
   rec.onresult = e => {
     const alts = [...e.results[0]].map(a => a.transcript), k = talkMicMatch(alts, talking.line.choices);
     if (k < 0) return talkMicSay('again', alts[0]);
     // you've already said it out loud: the reply turns green and the other person answers (your line is never typed out again)
     // its ticket is stamped きこえた (green, or pink for a gentle miss); speaking earns 自信 +1 (327-hud.js)
-    // close the mic now, so the headphones (AirPods) are back in normal audio mode before the other person speaks
-    talkMicStop(); talkMicSay('heard');
+    talkMicHeld = false; talkMicStop(); talkMicSay('heard');
     const c = talking.line.choices[k], T = talking;
     T.picked = true; talkMark(k, c.miss ? 'miss' : 'ok');
     const btn = talkQ(`.ch .rp[data-k="${k}"]`); if (btn) btn.classList.add('heard');
@@ -86,17 +122,20 @@ function talkMicListen(retry) {
   };
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
-      talkMicOn = false; talkMicSay('noMic');
+      talkMicOn = false; talkMicHeld = false; talkMicSay('noMic');
     }
   };
-  // nothing usable heard: listen again while the replies are still waiting (a few tries, then you can press M or click)
+  // the browser stopped listening on its own (a pause in your speech): listen again while it's still held
   rec.onend = () => {
     if (talkRec !== rec) return;
-    talkRec = null; voiceMicClosedAt = performance.now(); talkMicPaint();
-    if (talkMicOn && talkChoicesUp() && ++talkMicRetry < 6) talkMicWait = setTimeout(() => talkMicListen(true), 400);
-    else if (talkMicState === 'listening') talkMicSay('');
+    talkRec = null; if (!rec.ownMic) voiceMicClosedAt = performance.now();
+    if (talkMicHeld && talkChoicesUp()) return talkMicListen();
+    if (talkMicState === 'listening') talkMicSay('again');
+    talkMicPaint();
   };
-  try { rec.start(); } catch (e) { talkRec = null; }
+  const track = talkMicTrack && talkMicTrack.readyState === 'live' ? talkMicTrack : null;
+  rec.ownMic = !!track;   // not the headphones' mic: no need to wait for them afterwards (364-voice.js)
+  try { track ? rec.start(track) : rec.start(); } catch (e) { talkRec = null; }
   talkMicPaint();
 }
 // which reply did you say? compare sounds (kana) with each reply, written both with kanji and in its reading
