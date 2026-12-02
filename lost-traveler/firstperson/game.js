@@ -4867,14 +4867,15 @@ function buildCountryside() {
   }
 
   // ---- the hill and tunnel the line comes out of, and a road bridge over the line (the title loop's seam, 3696)
-  { const hill = mesh(ball, std('#55804A', { roughness: 1 }), -1400, -6, Z, scene, false); hill.scale.set(85, 34, 70);
+  { const hill = mesh(ball, std('#55804A', { roughness: 1 }), -1400, -6, Z, scene, false); hill.scale.set(85, 34, 70); CTRY.hillMat = hill.material;   // the title cuts the track's way through its toe (3696)
     { const pts = []; for (let x = -1484; x < -1318; x += 3.4) for (let z = Z - 68; z < Z + 68; z += 3.4) {
       const px = x + range(-1.4, 1.4), pz = z + range(-1.4, 1.4), q = 1 - ((px + 1400) / 85) ** 2 - ((pz - Z) / 70) ** 2;
       if (q < .02 || (px > -1345 && Math.abs(pz - Z) < 9)) continue;
       const sz = range(2.6, 4.4); pts.push([px, -6 + 34 * Math.sqrt(q) + sz * .3, pz, sz]); }
       forest(pts); }
     const portal = mesh(new THREE.PlaneGeometry(12, 9), std('#ffffff', { map: T.portal, roughness: .9 }), -1322, 12 + CTRY.low, Z, scene, false); portal.rotation.y = Math.PI / 2;
-    box(1, 9.5, 13, concMat('#BFC0BA', 1, 1), -1322.6, 11.8 + CTRY.low, Z, scene, false);
+    CTRY.portal = [portal, box(1, 9.5, 13, concMat('#BFC0BA', 1, 1), -1322.6, 11.8 + CTRY.low, Z, scene, false)];   // kept unmerged: the title opens the bore (3696)
+    for (const m of CTRY.portal) dynamic.add(m);
   }
   { const x = -352, conc = concMat('#C8C9C4', 2, 4);
     box(9, 1, 70, conc, x, 15.2, Z, scene, false);                                    // the deck
@@ -10037,6 +10038,135 @@ scene.add(CLASSMATE3D.root);
     P.update(dt, T || near ? camera.position : notes);
   });
 }
+//@src 36895-talk-walker.js
+// ---------------------------------------------------------------- talk: a passer-by on the café side of the street
+// An older woman strolling on the sidewalk by カフェ みなと (36896-walker-3d.js). An optional talk, outside the goal steps:
+// you ask the way: すみません、駅はどこですか？ She points to みなと駅 (まっすぐ), and you thank her: ありがとうございます / どういたしまして.
+// point: true on a line turns her toward the station while she points, then back to you.
+VOICES.walker = 'fish-c0b2549b3ee140e588d262e2be43158d';   // a Fish Audio voice: her lines are saved as mp3s by tools/fetch-voices.mjs
+BUILTIN_VOICE.walker = { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: .9 };
+TALK_ROLE.walker = { en: 'passer-by · みなと町', zh: '路人 · みなと町' };
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="walker"]{--who:#8A5A7A;--hair:#B9B6B0;--face-bg:#E3CFDC}' }));
+const WALKER_TALK = {
+  who: 'walker', name: 'おばあさん', again: 'again',
+  lines: [
+    { id: 'ask', jp: 'はい、なんでしょう？', ro: 'Hai, nan deshō?', en: 'Yes, can I help you?', zh: '是的，有什么事吗？', face: 'smile', introduce: true,
+      choices: [
+        { jp: 'すみません、{駅|えき}は どこですか？', ro: 'Sumimasen, eki wa doko desu ka?', en: 'Excuse me, where is the station?', zh: '不好意思，车站在哪里？', next: 'eki',
+          reward: { place: 'みなと町', jp: '〜はどこですか', ro: '~ wa doko desu ka', en: 'Where is ~?', zh: '~在哪里？' } },
+        { jp: 'ありがとうございます。', ro: 'Arigatō gozaimasu.', en: 'Thank you.', zh: '谢谢。', next: 'notyet', miss: true },
+      ] },
+    { id: 'notyet', jp: 'あら？ まだ なにも して いませんよ。', ro: 'Ara? Mada nani mo shite imasen yo.', en: "Oh? I haven't done anything yet!", zh: '哎呀？我还什么都没做呢。', face: 'surprised', next: 'ask' },
+    { id: 'eki', jp: 'みなと{駅|えき}ですか？ あっちですよ。', ro: 'Minato-eki desu ka? Atchi desu yo.', en: 'Minato Station? It\'s that way.', zh: '港站吗？在那边哦。', act: 'point', point: true },
+    { id: 'go', jp: 'この {道|みち}を まっすぐ {行|い}って ください。', ro: 'Kono michi o massugu itte kudasai.', en: 'Go straight down this street.', zh: '沿着这条路一直走。', act: 'point', point: true },
+    { id: 'ok', jp: 'わかりましたか？', ro: 'Wakarimashita ka?', en: 'Did you get that?', zh: '明白了吗？', face: 'smile',
+      choices: [
+        { jp: 'はい。ありがとうございます。', ro: 'Hai. Arigatō gozaimasu.', en: 'Yes. Thank you very much.', zh: '明白了，谢谢您。', next: 'bye',
+          reward: { place: 'みなと町', jp: 'ありがとうございます', ro: 'Arigatō gozaimasu', en: 'Thank you very much', zh: '谢谢您' } },
+        { jp: 'すみません、もう いちど おねがいします。', ro: 'Sumimasen, mō ichido onegaishimasu.', en: 'Sorry, once more please.', zh: '不好意思，请再说一遍。', next: 'once' },
+      ] },
+    { id: 'once', jp: 'まっすぐ ですよ。{駅|えき}は あっちです。', ro: 'Massugu desu yo. Eki wa atchi desu.', en: "Straight ahead. The station is that way.", zh: '一直走哦。车站在那边。', act: 'point', point: true, next: 'ok' },
+    { id: 'bye', jp: 'いいえ、どういたしまして。{気|き}をつけてね。', ro: 'Iie, dō itashimashite. Ki o tsukete ne.', en: "You're welcome. Take care!", zh: '不客气。路上小心哦。', face: 'smile', act: 'bow', end: true },
+    { id: 'again', jp: 'あら、また {会|あ}いましたね。{駅|えき}は あっちですよ。', ro: 'Ara, mata aimashita ne. Eki wa atchi desu yo.', en: 'Oh, we meet again. The station is that way.', zh: '哎呀，又见面了。车站在那边哦。', face: 'smile', act: 'point', point: true, end: true },
+  ],
+};
+//@src 36896-walker-3d.js
+// ---------------------------------------------------------------- a passer-by in 3D, walking the café-side sidewalk
+// She walks the whole street with a canvas tote bag in her left hand: from みなと駅's entrance to the far end of the street,
+// stands a moment, and walks back (she starts near カフェ みなと). Press E near her to ask the way
+// (36895-talk-walker.js): she stops, turns to you, turns toward みなと駅 (south, -z) to point, then back to you.
+// When the talk ends she bows and goes on with her walk. Her talk spot follows her along the sidewalk.
+const WALKER3D = makePerson3d({
+  skin: '#F1D2BC', hair: '#B9B6B0', hairStyle: 'bob', bun: true, glasses: true, glassesColor: '#8A6A5A',
+  shirt: '#B98A9E', pants: '#5A5560', shoes: '#4A3A32', scale: .88,
+});
+people3d.walker = WALKER3D;
+scene.add(WALKER3D.root);
+WALKER3D.root.visible = false;   // until the café is built
+{
+  const P = WALKER3D, S = { placed: false, ends: null, leg: 1, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0, on: false, view: null };
+  const fl = .15, toStation = Math.PI;   // the station is down the street toward -z
+  const spot = { x: 0, z: 0, reach: 2.2, word: () => 'kiku', act: () => startTalk(WALKER_TALK), when: () => !talking && player.pos.x < cafeDoor.x - .2, y: 0 };
+  actions.push(spot);   // like addTalkSpot (365), but it moves with her, and only from the street (not through the café glass)
+  const faceYou = () => P.goTo(P.root.position.x, P.root.position.z, Math.atan2(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z));
+  // her route: the open pavement on the building side (x = 5.0), drifting gently toward the curb (down to x = 4.46) a couple
+  // of metres before anything in the way (bikes, crates, vending machines) and back after it. Worked out once from the
+  // street's colliders (320), as points every half metre from みなと駅's entrance (z -86) to the far end of the street (z 105).
+  const Z0 = -86, Z1 = 105, STEP = .5, XS = [5.0, 4.88, 4.76, 4.64, 4.55, 4.46];
+  const clear = (x, z) => !colliders.some(b => b.max.y > .3 && b.min.y < 1.6 && x > b.min.x - .24 && x < b.max.x + .24 && z > b.min.z - .3 && z < b.max.z + .3);
+  const makeRoute = () => {
+    const zs = [], xs = [];
+    for (let z = Z0; z <= Z1; z += STEP) { zs.push(z); xs.push(XS.find(x => clear(x, z)) ?? XS[XS.length - 1]); }
+    // ease the sideways moves: at most 6 cm per half metre walked, so she starts drifting out before an obstacle
+    for (let i = 1; i < xs.length; i++) xs[i] = Math.min(xs[i], xs[i - 1] + .06);
+    for (let i = xs.length - 2; i >= 0; i--) xs[i] = Math.min(xs[i], xs[i + 1] + .06);
+    // keep only the corners (where the line bends), plus both ends
+    return zs.map((z, i) => [xs[i], z]).filter((p, i, a) => i === 0 || i === a.length - 1 || Math.abs((a[i + 1][0] - p[0]) - (p[0] - a[i - 1][0])) > .001);
+  };
+  // walk on to the end she's heading for (leg 1: up the street, leg 0: back to the station), from wherever she is now
+  const walkOn = () => {
+    const z = P.root.position.z, pts = S.leg ? S.route.filter(p => p[1] > z + .2) : S.route.filter(p => p[1] < z - .2).reverse();
+    if (!pts.length) return;
+    const last = pts[pts.length - 1]; P.goTo(last[0], last[1], null, pts.slice(0, -1));
+  };
+  // her canvas tote bag, hanging from her left hand (it swings as she walks): natural canvas, two cloth handles
+  {
+    const canvas = std('#E4D7BC', { roughness: .95 }), bag = new THREE.Group(); P.hands[1].add(bag);
+    bag.position.set(0, -.2, 0);
+    mesh(new THREE.BoxGeometry(.07, .3, .3), canvas, 0, 0, 0, bag, false);
+    mesh(new THREE.BoxGeometry(.074, .07, .2), std('#8FA37A', { roughness: .95 }), 0, -.02, 0, bag, false);   // a printed green band
+    for (const z of [-.06, .06]) { const h = mesh(new THREE.TorusGeometry(.09, .012, 6, 14, Math.PI), canvas, 0, .15, 0, bag, false); h.rotation.y = Math.PI / 2; h.position.z = z * .2; h.scale.set(1, 1.25, 1); }
+    bag.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });   // moves with her hand: never merged as static (300)
+  }
+  people3dStage.push(dt => {
+    if (!S.placed) {
+      if (!cafeDoor.reg) return;
+      S.route = makeRoute();
+      const z = cafeDoor.za - 3, at = S.route.reduce((b, p) => Math.abs(p[1] - z) < Math.abs(b[1] - z) ? p : b);
+      P.root.position.set(at[0], fl, z); P.root.visible = true; P.speed = .75;   // she starts by the café, heading up the street
+      S.placed = true; walkOn();
+    }
+    const T = talking && talking.script.who === 'walker' ? talking : null;
+    const arrived = !P.path.length && P.target && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
+    // strolling: walk to one end, stand a moment, turn back
+    if (!T && !S.resume) {
+      if (arrived && !S.pause) S.pause = 1.6 + Math.random();
+      if (S.pause && (S.pause -= dt) <= 0) { S.pause = 0; S.leg = 1 - S.leg; walkOn(); }
+    }
+    if (S.resume && (S.resume -= dt) <= 0) { S.resume = 0; walkOn(); }
+    // the talk: stop and face you; on a point line, turn to the station first, then back to you
+    if (T && T.line !== S.line) {
+      const first = !S.line;
+      S.line = T.line; S.still = 0; S.pause = 0;
+      const by = T.line.by || 'npc';
+      if (by === 'npc') {
+        P.face = T.line.face || ''; S.act = T.line.act || null;
+        if (T.line.point) { P.goTo(P.root.position.x, P.root.position.z, toStation); S.turnBack = 2.6; }
+        else if (first || !S.turnBack) faceYou();
+      } else if (by === 'me') P.face = '';
+    }
+    S.still += dt;
+    if (S.act && S.still > (T && T.line.point ? .7 : .35)) { P.act(S.act); S.act = null; }
+    if (S.turnBack && (S.turnBack -= dt) <= 0) { S.turnBack = 0; if (T) faceYou(); }
+    if (!T && S.line) { S.line = null; S.act = null; S.turnBack = 0; P.face = ''; S.resume = 1.6; }   // her bow plays out, then she walks on
+    spot.x = P.root.position.x; spot.z = P.root.position.z;
+    P.speaking = talkMouth(T);   // 365
+    const near = Math.hypot(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z) < 3.5;
+    P.update(dt, T || near ? camera.position : null);
+    // you stay where you are (even behind her): she turns round to you, and your view turns gently to her in one eased move
+    if (T && !S.on) {
+      S.on = true; S.pause = 0; faceYou();   // she stops and turns round to you straight away
+      const ex = P.root.position.x - player.pos.x, ez = P.root.position.z - player.pos.z, yaw = Math.atan2(-ex, -ez);
+      S.view = { t: 0, y0: player.yaw, dy: Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)), p0: player.pitch, dp: Math.atan2(fl + 1.25 - camera.position.y, Math.hypot(ex, ez)) - player.pitch };
+    }
+    if (!T) S.on = false, S.view = null;
+    if (T && S.view) {
+      const V = S.view; V.t = Math.min(1, V.t + dt / 1.0); const e = V.t * V.t * (3 - 2 * V.t);
+      player.yaw = V.y0 + V.dy * e; player.pitch = V.p0 + V.dp * e;
+      if (V.t >= 1) S.view = null;
+    }
+  });
+}
 //@src 36897-talk-cafe-guest.js
 // ---------------------------------------------------------------- talk: けんた, a customer at カフェ みなと's window counter
 // A university student having a coffee by the window (36898-cafe-guest-3d.js). An optional talk, outside the goal steps:
@@ -11307,11 +11437,120 @@ function playStepClip(ac, running, indoor) {
   src.connect(lp).connect(g).connect(ac.destination);
   src.start(t, Math.max(0, STEP_AT[i] - .01)); src.stop(t + len + .01);
 }
+//@src 36955-title-tunnel-textures.js
+// ---------------------------------------------------------------- the title loop's tunnel lining (used by titleTunnels in 3696)
+// Painted with the light already in it (the bores use unlit materials, so both tunnels look the same whatever the sun does).
+// Every texture repeats along x on the bore's grids: the wall and ceiling every 8 m (a lamp at u 0, a ring joint at u .5),
+// so the jump between the two bores lines up. Wall: 8 m x 6.84 m, from the floor (8.56 above the viaduct's rails' datum) up.
+const TUN_PX = 128;   // canvas px per metre
+function tunnelCanvas(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+function tunnelSpeckle(g, w, h, n, cols) {
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const s = 1 + rand() * 3; g.fillRect(rand() * w, rand() * h, s, s); }
+}
+// a soft warm pool of lamplight, drawn at both ends so it wraps across the tile edge
+function tunnelGlow(g, w, x, y, r, a) {
+  for (const cx of [x, x + w, x - w]) {
+    const gr = g.createRadialGradient(cx, y, 0, cx, y, r);
+    gr.addColorStop(0, `rgba(255,214,150,${a})`); gr.addColorStop(.35, `rgba(240,180,110,${a * .45})`); gr.addColorStop(1, 'rgba(240,180,110,0)');
+    g.fillStyle = gr; g.fillRect(cx - r, y - r, 2 * r, 2 * r);
+  }
+}
+let _tunTex;
+function titleTunnelTex() {
+  if (_tunTex) return _tunTex;
+  const P = TUN_PX, my = m => m * P;
+  const wall = tunnelCanvas(8 * P, Math.round(6.84 * P), (g, w, h) => {
+    const Y = m => h - my(m);   // metres above the floor → canvas y
+    // the concrete lining: darker up into the vault, a little lighter at eye height
+    const base = g.createLinearGradient(0, 0, 0, h);
+    base.addColorStop(0, '#0e0f11'); base.addColorStop(.45, '#1f2023'); base.addColorStop(.85, '#1a1b1e'); base.addColorStop(1, '#141517');
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    tunnelSpeckle(g, w, h, 7000, ['rgba(255,255,255,.06)', 'rgba(0,0,0,.2)', 'rgba(255,240,220,.05)']);
+    // shutter-form lines every 1.2 m up the lining
+    for (let m = 1.2; m < 6.8; m += 1.2) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, Y(m), w, 3); g.fillStyle = 'rgba(255,230,200,.1)'; g.fillRect(0, Y(m) + 3, w, 2); }
+    // lamplight on the wall (the lamp sits at u 0, 3.84 m up)
+    tunnelGlow(g, w, 0, Y(3.84), 560, .85);
+    // the ring joint between two lining segments, with lime leaching out of it and running down
+    const jx = w / 2;
+    g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(jx - 4, 0, 7, h); g.fillStyle = 'rgba(255,240,220,.14)'; g.fillRect(jx + 3, 0, 3, h);
+    for (let i = 0; i < 14; i++) {
+      const x = jx + (rand() - .5) * 60, y0 = rand() * h * .5, len = 80 + rand() * 300;
+      const gr = g.createLinearGradient(0, y0, 0, y0 + len); gr.addColorStop(0, 'rgba(225,222,210,.3)'); gr.addColorStop(1, 'rgba(225,222,210,0)');
+      g.fillStyle = gr; g.fillRect(x, y0, 3 + rand() * 6, len);
+    }
+    // damp patches and dark drips
+    for (let i = 0; i < 10; i++) {
+      const x = rand() * w, y = rand() * h * .6, r = 40 + rand() * 120, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(10,12,14,.22)'); gr.addColorStop(1, 'rgba(10,12,14,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    for (let i = 0; i < 26; i++) { const x = rand() * w, y0 = rand() * h * .7; g.fillStyle = 'rgba(8,9,11,.18)'; g.fillRect(x, y0, 2, 30 + rand() * 160); }
+    // the cable rack: steel brackets every metre, three cables sagging slightly between them
+    const ry = Y(1.55);
+    for (let x = 32; x < w; x += P) {
+      g.fillStyle = '#17181a'; g.fillRect(x - 5, ry - 34, 10, 70);
+      g.fillStyle = 'rgba(255,230,200,.3)'; g.fillRect(x - 5, ry - 34, 3, 70);
+    }
+    [[ry - 22, 9, '#141516'], [ry, 12, '#1b1c1e'], [ry + 22, 8, '#262420']].forEach(([y, th, c]) => {
+      g.strokeStyle = c; g.lineWidth = th; g.beginPath();
+      for (let x = 0; x <= w; x += 8) { const t = ((x - 32) / P) % 1; g.lineTo(x, y + 6 * Math.sin(Math.PI * (t < 0 ? t + 1 : t))); }
+      g.stroke();
+      g.strokeStyle = 'rgba(255,230,190,.22)'; g.lineWidth = 2; g.stroke();
+    });
+    // the walkway edge along the foot of the wall: a lighter concrete kerb, a yellow line, grime above it
+    g.fillStyle = '#5a5955'; g.fillRect(0, Y(.42), w, my(.42));
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, Y(.42) - 3, w, 3);
+    g.fillStyle = '#B8962E'; g.fillRect(0, Y(.32), w, 7);
+    const grime = g.createLinearGradient(0, Y(1.1), 0, Y(.42)); grime.addColorStop(0, 'rgba(20,16,12,0)'); grime.addColorStop(1, 'rgba(20,16,12,.4)');
+    g.fillStyle = grime; g.fillRect(0, Y(1.1), w, my(.68));
+    tunnelGlow(g, w, 0, Y(.4), 300, .35);   // the lamp's light down on the kerb
+  });
+  // the vault over the track: soot along the middle from years of trains, joints, a little lamplight at the sides
+  const ceil = tunnelCanvas(8 * P, Math.round(5.6 * P / 2), (g, w, h) => {
+    g.fillStyle = '#232427'; g.fillRect(0, 0, w, h);
+    tunnelSpeckle(g, w, h, 2500, ['rgba(255,255,255,.03)', 'rgba(0,0,0,.1)']);
+    const soot = g.createLinearGradient(0, 0, 0, h); soot.addColorStop(0, 'rgba(0,0,0,0)'); soot.addColorStop(.5, 'rgba(0,0,0,.45)'); soot.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = soot; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(w / 2 - 3, 0, 5, h);
+    for (const y of [0, h]) tunnelGlow(g, w, 0, y, 300, .2);
+  });
+  // the floor: ballast between concrete edges, two rails catching the lamps
+  const floor = tunnelCanvas(8 * P, Math.round(5.6 * P / 2), (g, w, h) => {
+    g.fillStyle = '#2b2a28'; g.fillRect(0, 0, w, h);
+    tunnelSpeckle(g, w, h, 9000, ['#3a3835', '#1d1c1a', '#45423d', '#252422']);
+    for (let x = 0; x < w; x += .62 * P) { g.fillStyle = '#4a4946'; g.fillRect(x, h * .22, 30, h * .56); }   // sleepers
+    for (const y of [h * .31, h * .69]) { g.fillStyle = '#1a1b1d'; g.fillRect(0, y - 5, w, 10); g.fillStyle = 'rgba(220,215,205,.45)'; g.fillRect(0, y - 2, w, 3); }
+    for (const y of [0, h]) tunnelGlow(g, w, 0, y, 360, .16);
+  });
+  // a refuge niche (2 x 2.2 m): a recess in the lining with a white frame and a little lamp inside
+  const niche = tunnelCanvas(256, 282, (g, w, h) => {
+    g.fillStyle = '#9a9890'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#141517'; g.fillRect(14, 14, w - 28, h - 14);
+    const gr = g.createRadialGradient(w / 2, 40, 0, w / 2, 40, 180); gr.addColorStop(0, 'rgba(255,220,160,.35)'); gr.addColorStop(1, 'rgba(255,220,160,0)');
+    g.fillStyle = gr; g.fillRect(14, 14, w - 28, h - 14);
+    g.fillStyle = '#FFE9B8'; g.fillRect(w / 2 - 18, 22, 36, 8);
+    g.fillStyle = '#E8E6DE'; g.fillRect(w / 2 - 50, h - 90, 100, 34); g.fillStyle = '#1D2B4A'; g.font = '900 22px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('待避所', w / 2, h - 72);
+  });
+  // the emergency phone: a green box with a lit sign over it
+  const phone = tunnelCanvas(256, 384, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#2F9E55'; g.fillRect(16, 0, w - 32, 96); g.fillStyle = '#FFFFFF'; g.font = '900 46px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('非常電話', w / 2, 52);
+    g.fillStyle = '#1F6E3A'; g.fillRect(40, 130, w - 80, 230); g.fillStyle = '#2A8A4A'; g.fillRect(48, 138, w - 96, 214);
+    g.fillStyle = '#E8E6DE'; g.fillRect(76, 170, w - 152, 60); g.fillStyle = '#C0392B'; g.beginPath(); g.arc(w / 2, 290, 26, 0, 7); g.fill();
+    g.fillStyle = '#1D2B4A'; g.font = '900 30px "Zen Maru Gothic"'; g.fillText('SOS', w / 2, 200);
+  });
+  return (_tunTex = { wall, ceil, floor, niche, phone });
+}
 //@src 3696-title-screen.js
 // ---------------------------------------------------------------- title screen: you ride the train toward みなと
 // The game opens with you sitting on the long seat of the last car (car 5, which stops by the みなと 駅名標 at x 28), looking across the aisle at the opposite seat and
-// window while the train runs along the viaduct (it loops over the same stretch, with a short dark blink like passing
-// under a bridge). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
+// window while the train runs along the viaduct (it loops: out of the 岬トンネル, through みなと without stopping, into a second
+// tunnel past the station whose inside matches the 岬トンネル's, so it comes round to the first view with no cut, see `tun`). The title is printed in the scene itself, at the wall's angle: the name on the window, the menu on
 // the seat back, the controls on the panel under the seat. Sunlight patches on the floor flicker as poles go by, dust
 // floats in the air. はじめる / START fades the words out and the train brakes slowly into 1番線. When it stops
 // (TRAIN.state 'dwell'), you're left sitting on the seat with control; move to stand up, and the doors open as usual (220).
@@ -11322,7 +11561,11 @@ function titleDay() { const s = saveHas() && saveRead(); return (s && s.day) || 
 const TITLE = {
   on: !(params.get('title') === '0' || params.has('cam') || params.has('bench') || SHOT),
   go: false, goT: 0,             // START pressed: the train is braking into the station
-  v: 16, x0: -1228, x1: -273, start: -800,   // cruise speed (m/s) and the loop: your car rides x -1305 (just out of the 岬トンネル, the whole car clear of the hill) to -350 (under the road bridge), 2586
+  v: 16, x0: 0, x1: 0, start: -800,   // cruise speed (m/s); the loop's ends (train x) are set in titleBuild from `tun`
+  // the loop never goes dark: out of the 岬トンネル (x -1322, 2586), through みなと without stopping, into a second bore past the
+  // station (from x 238) whose inside matches the 岬トンネル's exactly (same walls, lamps every 8 m). `depth` m inside it you're
+  // moved back `D` m into the 岬トンネル, at the same depth, and ride out into the first view again. D is a multiple of `lamp`.
+  tun: { west: -1322, D: 1680, depth: 60, lamp: 8, westEnd: -1475, eastEnd: 400 },
   turnS: 2,                      // how long the turn to the window takes, once the train has stopped
   dark: 1.4, jumpTo: 60, vIn: 20, // after START: the words fade, black at `dark` s, out jumpTo m before the stop at vIn m/s, braking in (~6 s)
   vGo: 24, braking: false, vB: 0, // after START: speed up to vGo, then brake from vB over `brake` m
@@ -11387,7 +11630,7 @@ const TT = {
     g.clearRect(0, 0, w, h);
     // the line badge, like a sticker on the glass
     // the line badge, like a sticker on the glass, beside the English name (the top of the window is behind the rack)
-    const bx = 860, by = 444;
+    const bx = 940, by = 444;     // starts just right of the grab pole in front of the window, so the pole doesn't hide the M
     g.fillStyle = 'rgba(29,43,74,.88)'; g.beginPath(); g.roundRect(bx, by, 560, 64, 32); g.fill();
     g.fillStyle = '#7DB83A'; g.beginPath(); g.arc(bx + 34, by + 32, 24, 0, 7); g.fill();
     titleText(g, 'M', bx + 34, by + 46, 34, '#fff', 900, 'center');
@@ -11486,12 +11729,63 @@ function titleBuild() {
   { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,248,225,1)'); r.addColorStop(1, 'rgba(255,248,225,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
   const dm = new THREE.PointsMaterial({ size: .035, map: new THREE.CanvasTexture(dot), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   TITLE.dust = new THREE.Points(dg, dm); TITLE.dust.renderOrder = 6; car.add(TITLE.dust); TITLE.meshes.push(TITLE.dust); TITLE.mats.push(dm);
+  titleTunnels();
   // your seat: the nearest train seat slot to TITLE.seatX on the north side of car 0
   const cc = TRAIN.stop - TITLE.carI * 20, want = cc + TITLE.seatX;   // car centers sit 20 m apart (220)
   TITLE.fog = [scene.fog.near, scene.fog.far];
   TITLE.far = camera.far; camera.far = 4600; camera.updateProjectionMatrix();   // far enough for 富士山 and the ranges (2586)
   TITLE.seat = seats.filter(s => s.y === STA.PL && s.z > VIA.z && Math.abs(s.x - cc) < 10).sort((p, q) => Math.abs(p.x - want) - Math.abs(q.x - want))[0];
+  // the loop's ends in train x (your camera rides at T.x + off): `depth` m inside the 岬トンネル, and D m on
+  const U = TITLE.tun, off = TITLE.seat.x - TRAIN.stop;
+  TITLE.x0 = U.west - U.depth - off; TITLE.x1 = TITLE.x0 + U.D;
   titlePaint();
+}
+// the two tunnel bores the loop joins up (title only: removed with TITLE.meshes). Their insides are built from the same numbers,
+// relative to the rails (the line runs CTRY.low lower out west), with lamps on the same 8 m grid, so the jump between them can't be seen.
+function titleTunnels() {
+  const U = TITLE.tun, Z = VIA.z, eastPortal = U.west + U.D - 2 * U.depth, add = m => (TITLE.meshes.push(m), m);
+  const inner = new THREE.MeshBasicMaterial({ color: '#1C1D20', side: THREE.DoubleSide, fog: false }), none = new THREE.MeshBasicMaterial({ visible: false });
+  const lampM = new THREE.MeshBasicMaterial({ color: '#FFE3A8', fog: false, toneMapped: false }), conc = concMat('#BFC0BA', 4, 1);
+  const housingM = new THREE.MeshBasicMaterial({ color: '#4a4b4e', fog: false }), TT_ = titleTunnelTex(), lm = t => new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false });
+  const lin = { wall: lm(TT_.wall), ceil: lm(TT_.ceil), floor: lm(TT_.floor), nicheM: lm(TT_.niche), phoneM: lm(TT_.phone) };
+  lin.phoneM.alphaTest = .5;   // a cut-out, so it sorts behind the title's words on the glass
+  // the portal face with its arch cut open (the painted one, 2586, is hidden while the title is up)
+  const src = CTRY.portal[0].material.map.image, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+  { const g = cv.getContext('2d'), w = cv.width, h = cv.height; g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.moveTo(52, h); g.lineTo(52, 96); g.arc(w / 2, 96, 76, Math.PI, 0); g.lineTo(204, h); g.fill(); }
+  const ptex = new THREE.CanvasTexture(cv); ptex.colorSpace = THREE.SRGBColorSpace;
+  const portalM = std('#ffffff', { map: ptex, roughness: .9, alphaTest: .5 });
+  for (const m of CTRY.portal) m.visible = false;
+  // the hill's toe bulges ~7 m past the portal, right where the train comes out: cut a notch for the line (a fragment goes only when
+  // it's inside all four planes: east of the portal, within the bore's width, below the portal's top)
+  renderer.localClippingEnabled = true;
+  CTRY.hillMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), U.west - .5), new THREE.Plane(new THREE.Vector3(0, 0, -1), Z - 3.2),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), -(Z + 3.2)), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(12 + CTRY.low + 4.5))];   // the portal face (2586) is 9 m tall, centred at 12 + CTRY.low
+  CTRY.hillMat.clipIntersection = true; CTRY.hillMat.needsUpdate = true;
+  const bore = (a, b, dy, openEast) => {   // a..b in x; dy: rail height relative to the viaduct. Floor over the rails, walls inside the viaduct's parapets (230)
+    const yB = 8.56 + dy, yT = 15.4 + dy, L = b - a, cx = (a + b) / 2, cy = (yB + yT) / 2;
+    const ends = (m, closed) => openEast ? [none, closed] : [closed, none];   // BoxGeometry faces: +x, -x, +y, -y, +z, -z
+    add(mesh(new THREE.BoxGeometry(L, yT - yB + .8, 6.4), [...ends(none, conc), conc, conc, conc, conc], cx, cy + .4, Z, scene, false));
+    // the lining (36955): walls, vault and floor, mapped by world x (u = x / 8) so both bores line up on the lamp grid
+    const W = 2.8, quad = (mat, pts, uv) => { const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const m = new THREE.Mesh(g, mat); scene.add(m); return add(m); };
+    const u0 = a / U.lamp, u1 = b / U.lamp;
+    for (const s of [-1, 1]) quad(lin.wall, [[a, yB, Z + s * W], [b, yB, Z + s * W], [b, yT, Z + s * W], [a, yT, Z + s * W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    quad(lin.ceil, [[a, yT, Z - W], [b, yT, Z - W], [b, yT, Z + W], [a, yT, Z + W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    quad(lin.floor, [[a, yB, Z - W], [b, yB, Z - W], [b, yB, Z + W], [a, yB, Z + W]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
+    { const x = openEast ? a : b; quad(inner, [[x, yB, Z - W], [x, yB, Z + W], [x, yT, Z + W], [x, yT, Z - W]], [[0, 0], [1, 0], [1, 1], [0, 1]]); }   // the far end, lost in the dark
+    // lamps every 8 m (a dark housing, the lit tube), a refuge niche each side every 48 m, an emergency phone every 48 m on the south wall
+    const g48 = x0 => { const r = []; for (let x = Math.ceil((a - x0) / 48) * 48 + x0; x < b - 1; x += 48) r.push(x); return r; };
+    for (let x = Math.ceil(a / U.lamp) * U.lamp; x < b; x += U.lamp) for (const s of [-1, 1]) {
+      add(box(1.15, .3, .08, housingM, x, 12.4 + dy, Z + s * 2.76, scene, false)); add(box(.9, .14, .1, lampM, x, 12.4 + dy, Z + s * 2.72, scene, false)); }
+    for (const x of g48(28)) for (const s of [-1, 1]) { const p = add(mesh(new THREE.PlaneGeometry(2, 2.2), lin.nicheM, x, yB + .42 + 1.1, Z + s * (W - .01), scene, false)); if (s > 0) p.rotation.y = Math.PI; }
+    for (const x of g48(4)) add(mesh(new THREE.PlaneGeometry(1, 1.5), lin.phoneM, x, yB + .5 + .75, Z - W + .015, scene, false));
+    const p = add(mesh(new THREE.PlaneGeometry(12, 9), portalM, openEast ? b + .05 : a - .05, 12 + dy, Z, scene, false)); p.rotation.y = openEast ? Math.PI / 2 : -Math.PI / 2;
+  };
+  bore(U.westEnd, U.west, CTRY.low, true);
+  bore(eastPortal, U.eastEnd, 0, false);
+  TITLE.inTun = x => (x > U.westEnd && x < U.west) || (x > eastPortal && x < U.eastEnd);
 }
 function titleSelect(i) { if (TITLE.sel === i) return; TITLE.sel = i; titlePaint(); }
 function titleAct(i) {
@@ -11586,7 +11880,6 @@ function titleTick(dt, t) {
   if (!TITLE.go) {
     T.x += T.v * dt;
     if (T.x > TITLE.x1) T.x -= TITLE.x1 - TITLE.x0;
-    fade = Math.max(0, 1 - (TITLE.x1 - T.x) / 8, 1 - (T.x - TITLE.x0) / 18);   // dark under the road bridge, then out of the tunnel
   } else {
     TITLE.goT += dt;
     // fade to black, come out already pulling into 1番線 (jumpTo m from the stop), and brake gently to the stop
@@ -11609,7 +11902,7 @@ function titleTick(dt, t) {
   const sway = Math.min(1, T.v / TITLE.v), inStation = T.x > STA.px0 + 10;
   TITLE.sun.forEach((p, i) => {
     const pass = Math.sin(T.x * .9 + i * 1.7) * Math.sin(T.x * .37 + i), cut = pass > .55 ? .25 : 1;
-    p.material.opacity = (inStation ? .02 : .07) * cut;
+    p.material.opacity = TITLE.inTun(T.x + TITLE.seat.x - T.stop) ? 0 : (inStation ? .02 : .07) * cut;
   });
   // the dust drifts up and sideways, wrapping around inside the car
   const dp = TITLE.dust.geometry.attributes.position;
@@ -11643,6 +11936,8 @@ function titleEnd() {
   TITLE.on = false; titleFade.style.opacity = 0; train.position.y = 0; train.rotation.z = 0; [scene.fog.near, scene.fog.far] = TITLE.fog;
   camera.far = TITLE.far; camera.updateProjectionMatrix();
   for (const m of TITLE.meshes) m.parent.remove(m);
+  for (const m of CTRY.portal) m.visible = true;   // the painted 岬トンネル portal back in place, and the hill whole again
+  CTRY.hillMat.clippingPlanes = null; CTRY.hillMat.needsUpdate = true; renderer.localClippingEnabled = false;
   player.pos.set(s.x, 0, s.z); eyeY = TITLE.eye;
   seated = { seat: s, from: new THREE.Vector3(s.x, 0, VIA.z + .35) };   // move to stand up into the aisle
   document.body.classList.remove('title');
@@ -11761,7 +12056,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // sounds/voice/*.mp3 + manifest.json, which voiceFetch plays before asking Inworld.
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, BIKE_TALK, BIKE_BARK_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
