@@ -11,14 +11,8 @@ const _cafePairHead = new THREE.Vector3();
 for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
 {
   const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 } };
-  const white = std('#F6F3EE', { roughness: .35 }), coffee = std('#3A2116');
-  for (const P of Object.values(CAFE_PAIR)) {   // a cup in the right hand (its axis along the hand's local z, see 315)
-    const cup = new THREE.Group(); cup.position.set(.01, -.035, .03); cup.rotation.x = Math.PI / 2; P.hands[0].add(cup);
-    mesh(new THREE.CylinderGeometry(.036, .033, .085, 16), white, 0, 0, 0, cup, false);
-    mesh(new THREE.CylinderGeometry(.031, .031, .004, 16), coffee, 0, .036, 0, cup, false);
-    const h = mesh(new THREE.TorusGeometry(.02, .006, 8, 12, Math.PI), white, .036, 0, 0, cup, false); h.rotation.z = -Math.PI / 2;
-    cup.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });   // moves with the hand: never merged (300)
-  }
+  const rigs = { saki: cafeSipRig(CAFE_PAIR.saki), ryo: cafeSipRig(CAFE_PAIR.ryo) };   // cup and saucer, and the sip (3689875)
+  if (params.has('debug')) window.cafePairSip = { rigs, sip: cafeSip, keys: CAFE_SIP_KEYS };   // ?debug: cafePairSip.sip(cafePairSip.rigs.saki)
   const other = who => who === 'saki' ? 'ryo' : 'saki';
   people3dStage.push(dt => {
     if (!S.placed) {
@@ -51,7 +45,7 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }
     else S.away = 0;
     // the next line when the last one is done (they hold the chat while you talk to someone or walk off)
-    if (near && !talking && !cafePairShowing() && (S.wait -= dt) <= 0) {
+    if (near && !talking && !cafePairShowing() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
       const l = CAFE_PAIR_LINES[S.i];
       S.line = l; cafePairSay(l);
       const P = CAFE_PAIR[l.who], L = CAFE_PAIR[other(l.who)];
@@ -66,11 +60,10 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
     for (const w of ['saki', 'ryo']) {
       const P = CAFE_PAIR[w], o = other(w);
       P.speaking = who === w && cafePairSpeaking();
-      // a sip of coffee now and then, never in the middle of their own line
-      if (who !== w && !P.gesture && (S.sipIn[w] -= dt) <= 0) { P.act('sip'); S.sipIn[w] = 6 + Math.random() * 6; }
-      P.update(dt, S.heads[o]);   // they look at each other
-      // between sips the cup rests in front of the chest, forearm raised
-      if (!P.gesture || P.gesture.name !== 'sip') { const hand = P.hands[0], el = hand.parent, sh = el.parent; sh.rotation.x = -.45; el.rotation.x = -1.3; hand.rotation.x = .35; }
+      // a sip of coffee now and then: never in the middle of their own line, and not both at once
+      if (who !== w && !cafeSipping(rigs[w]) && !cafeSipping(rigs[o]) && (S.sipIn[w] -= dt) <= 0) { cafeSip(rigs[w]); S.sipIn[w] = 7 + Math.random() * 6; }
+      P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
+      cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
     }
     if (who) { const h = S.heads[who]; cafePairBubble(_cafePairHead.set(h.x, h.y + .25, h.z), dt); } else cafePairBubble(S.heads.saki, dt);
   });
