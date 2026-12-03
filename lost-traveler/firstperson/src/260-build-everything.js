@@ -58,6 +58,7 @@ function buildStreet() {
     for (let i = 0; i < 60; i++) { const p = mesh(new THREE.CircleGeometry(.05, 5), std('#F9C2D1'), range(-5.8, -3.8), .16, range(4, 26), scene, false); p.rotation.x = -Math.PI / 2; }
   });
   isolated(buildSchool);
+  isolated(buildTeachersRoom);   // 152: the 職員室 behind the 受付 window
   vending(-1, 2.6, '#D9443F');
 
   B = building(-1, 4, -6, { h: 6.6, wall: '#B07A55', style: 'wood', floors: 1, cols: 2, ground: 'shop' });

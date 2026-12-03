@@ -5,7 +5,7 @@
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
 // (the 駅員さん's first replies are put into EKIIN when the talk starts (3686), so they're listed here on their own)
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
@@ -36,6 +36,7 @@ function voiceHarvest() {
     }
   } finally { DIARY_LOG = log0; DY_HIST = hist0; diaryWords0 = words0; }
   // fixed lines: settings preview (328), good night / good morning (3407, 3694), the passport (3275)
+  KANA_ROWS.forEach(c => N(kanaRowSay(c)));   // the ひらがな chart reading itself (3625)
   N('みなとえき'); N('おやすみなさい'); N('おはようございます'); N('はじめまして。');
   if (playerName.kana) N(`はじめまして。${playerName.kana}です。`);
   try {

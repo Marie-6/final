@@ -2,7 +2,7 @@
 // みなと日本語学校. From the street: a brick wall with gate posts and lamps, a paved front yard with two
 // lawns, sakura trees and benches, then a three-story building. The ground floor is walk-in:
 //   昇降口 (the entrance, where you change shoes) in the middle, the 初級クラス classroom to its right,
-//   職員室 (teachers' room, closed for now) and the stairs to its left, and the 廊下 (hallway) along the back.
+//   職員室 (teachers' room, walk-in: 152) and the stairs to its left, and the 廊下 (hallway) along the back.
 // x runs from the street wall (-6) to the back wall (-28); z from 4 to 26, between くらや and the bookshop.
 const SCH = { z0: 4.2, z1: 25.8, fx: -15, part: -24.5, back: -27.75, FL: .36, H: 3.3, step: -22 };
 const slideDoors = [];      // classroom doors you can open and close: panel group, track x, doorway z range
