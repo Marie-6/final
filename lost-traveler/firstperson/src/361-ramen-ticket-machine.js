@@ -166,7 +166,7 @@ onSitHooks.push(s => {
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), o = -.08 + i * .07;     // toward the counter, then side by side
     const m = mesh(new THREE.PlaneGeometry(.12, .06), std('#ffffff', { map: tk, roughness: .9 }), s.x + fx * .62 - fz * o, 1.084 + i * .002, s.z + fz * .62 + fx * o, scene, false);
     m.rotation.set(-Math.PI / 2, 0, s.yaw + (i - 1) * .12);              // reads the right way up from the stool m.userData.noCollide = true; dynamic.add(m);
-    TM.placed.push(t);
+    t.mesh = m; TM.placed.push(t);                                          // the cook (36985) picks it up
   });
-  toast(`${rubyHTML([['食券', 'しょっけん'], ['を', ''], ['カウンターに', ''], ['置', 'お'], ['きました', '']])}<br><small>${tmTr('You put your ticket on the counter. (The cook comes later.)', '你把餐券放在了柜台上。（厨师稍后加入）')}</small>`, 3000);
+  toast(`${rubyHTML([['食券', 'しょっけん'], ['を', ''], ['カウンターに', ''], ['置', 'お'], ['きました', '']])}<br><small>${tmTr('You put your ticket on the counter. The cook will come for it.', '你把餐券放在了柜台上。厨师会来取。')}</small>`, 3000);
 });

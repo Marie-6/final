@@ -111,6 +111,7 @@ function buildStreet() {
   // street's random numbers stay as they were; its front (wafuFront, signs, banners) is still built for real
   ghostBuild(() => { B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false }); });
   isolated(() => buildRamenShop(building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false, interior: true })));   // 176
+  placeRamenCook();   // 36985-ramen-cook.js
   wafuFront(B, '麺', hint.ramen);
   sign({ text: 'ラーメン 一番', w: 3.4, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, -Math.PI / 2, hint.ramen); blade(B, 'ラーメン', ['#D8433F', '#FFFFFF', '#F2C230'], hint.ramen);
   nobori(1, -13.2, 'ラーメン', '#D8433F', '#FFFFFF'); nobori(1, -14.1, '餃子', '#F2C230', '#B8322B');

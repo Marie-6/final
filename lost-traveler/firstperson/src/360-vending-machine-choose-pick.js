@@ -64,7 +64,8 @@ function holdDrink(d, hot) {
 function toggleSeat() {
   if (vendOpen) return;
   if (seatAnim || actAnim) return;
-  if (seated) standUp();
+  const sa = seated && seatedActs.find(a => a.when());
+  if (sa) sa.act(); else if (seated) standUp();
   else if (seatTarget) seatTarget.seat ? sitDown(seatTarget.seat) : seatTarget.act();
   else if (holding) drink();
 }
@@ -88,7 +89,8 @@ function findTarget() {
 }
 function updateSeatPrompt() {
   seatTarget = seated || seatAnim || actAnim ? null : findTarget();
-  const key = seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
+  const sa = seated && seatedActs.find(a => a.when());
+  const key = sa ? sa.word() : seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
   const v = VERBS[key], en = lang === 'en';
   const label = v ? `<kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // bottom-center action pill (index.html)
   if (label !== seatLabel) { seatLabel = label; seatBtn.innerHTML = label; }
