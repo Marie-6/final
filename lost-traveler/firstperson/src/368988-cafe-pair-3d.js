@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- さき and りょう in 3D, chatting over coffee (their lines: 368987)
 // Only at noon (昼): the two friends sit in the armchairs of the café's window nook (160-cafe.js), a cup of coffee in hand,
-// turned a little toward each other. When you are in the café and within about 3 m, they talk: one line at a time, the speaker's mouth
+// turned a little toward each other. When you are in the café they talk (louder the closer you are, the caption within about 3.5 m): one line at a time, the speaker's mouth
 // moves and the other one listens, nods, smiles. If you walk away they pause; come back after a while and they start over.
 // Their armchairs are taken while they are there (you can't sit on them); at other times of day the nook is free again.
 const CAFE_PAIR_LOOK = {   // (also their night selves at the ramen shop, 368989)
@@ -39,9 +39,9 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       if (!here) { cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
     }
     if (!here) return;
-    // you overhear them only when you are close: inside the café and within about 3 m of their little table
     const inCafe = player.pos.x > cafeDoor.x && player.pos.z > cafeDoor.za && player.pos.z < cafeDoor.zb;
-    const near = inCafe && Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz) < 3.2;
+    // you hear them from anywhere in the café, quieter the farther you are (cafePairLevel); the caption only up close
+    const dist = Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz), near = inCafe, close = inCafe && dist < 3.5;
     // step away mid-line and it stops (their voice and the caption); they pick that line up again when you come back
     if (!near && S.line && cafePairShowing()) {
       if (cafePairSpeaking()) stopVoice();
@@ -73,6 +73,6 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
       cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
     }
-    cafePairBubble(dt);
+    cafePairBubble(dt, close); cafePairLevel(dist);
   });
 }

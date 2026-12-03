@@ -118,7 +118,7 @@ const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.e
 // so text on screen can be revealed in step with it
 function speak(text, who, rate = voiceRate(who) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
-  stopVoice();
+  stopVoice(); voiceEl.volume = 1;   // (overheard voices are quieter from afar: 368987 turns it down again)
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = voiceIdFor(who);

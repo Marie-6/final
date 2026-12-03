@@ -7913,8 +7913,19 @@ function blocked(x, z, fy = player.fy) {
     if (b.max.y > base + .35 && b.min.y < base + 1.7 && x > b.min.x - RADIUS && x < b.max.x + RADIUS && z > b.min.z - RADIUS && z < b.max.z + RADIUS) return true;
   return false;
 }
+// standing inside something (a save made where you couldn't stand, or something moved into you): step out to the nearest
+// free floor, searched in rings around you
+function unstick() {
+  const p = player.pos;
+  for (let r = .25; r <= 3; r += .25) for (let a = 0; a < 16; a++) {
+    const x = p.x + Math.cos(a * Math.PI / 8) * r, z = p.z + Math.sin(a * Math.PI / 8) * r, f = floorAt(x, z, player.fy);
+    if (f !== null && !blocked(x, z, f)) { p.x = x; p.z = z; player.fy = f; return true; }
+  }
+  return false;
+}
 // step to (x, z) if there is a floor there within a step of your feet and nothing in the way
 function moveTo(x, z) {
+  if (blocked(player.pos.x, player.pos.z, player.fy) && unstick()) return true;
   const f = floorAt(x, z, player.fy);
   if (f === null || blocked(x, z, f)) return false;
   player.pos.x = x; player.pos.z = z; player.fy = f;
@@ -10073,7 +10084,7 @@ const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.e
 // so text on screen can be revealed in step with it
 function speak(text, who, rate = voiceRate(who) * uiVoiceMul(), onStart) {
   if (!voiceOn) return onStart && onStart(null);
-  stopVoice();
+  stopVoice(); voiceEl.volume = 1;   // (overheard voices are quieter from afar: 368987 turns it down again)
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = voiceIdFor(who);
@@ -11411,15 +11422,22 @@ function cafePairSay(l, onLen) {
   const est = voiceClean(l.jp).length * .13;
   cafePairT = est + 2.2; cafePairSayT = est;
   speak(l.jp, l.who, undefined, ms => { if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
+  cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
   return cafePairT;
 }
 const cafePairSpeaking = () => cafePairSayT > 0;
 const cafePairShowing = () => cafePairT > 0;
 function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
-function cafePairBubble(dt) {
+// show: whether you are close enough to make out the words (from across the room you hear them, but no caption)
+function cafePairBubble(dt, show = true) {
   cafePairT -= dt; cafePairSayT -= dt;
-  cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking);
+  cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking && show);
 }
+// how loud they are from where you stand (d, metres): full right beside them, about half at 3 m, a fifth at 5 m, a murmur
+// from across the room. Turns down the voice element (364) while it is their line; anyone else's line starts at full volume.
+const cafePairVolume = d => Math.max(.04, Math.min(1, 1 / (1 + ((d - 1.2) / 2) ** 2)));
+let cafePairReq = -1;
+function cafePairLevel(d) { if (cafePairReq === voiceReq && cafePairSpeaking()) voiceEl.volume = cafePairVolume(d); }
 //@src 3689875-cafe-pair-sip.js
 // ---------------------------------------------------------------- さき and りょう drinking their coffee (used by 368988)
 // A cup and saucer for a seated person, and a careful sip instead of the stock 'sip' gesture (315): the left hand holds the
@@ -11524,7 +11542,7 @@ function cafeSipPose(R, dt) {
 //@src 368988-cafe-pair-3d.js
 // ---------------------------------------------------------------- さき and りょう in 3D, chatting over coffee (their lines: 368987)
 // Only at noon (昼): the two friends sit in the armchairs of the café's window nook (160-cafe.js), a cup of coffee in hand,
-// turned a little toward each other. When you are in the café and within about 3 m, they talk: one line at a time, the speaker's mouth
+// turned a little toward each other. When you are in the café they talk (louder the closer you are, the caption within about 3.5 m): one line at a time, the speaker's mouth
 // moves and the other one listens, nods, smiles. If you walk away they pause; come back after a while and they start over.
 // Their armchairs are taken while they are there (you can't sit on them); at other times of day the nook is free again.
 const CAFE_PAIR_LOOK = {   // (also their night selves at the ramen shop, 368989)
@@ -11563,9 +11581,9 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       if (!here) { cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
     }
     if (!here) return;
-    // you overhear them only when you are close: inside the café and within about 3 m of their little table
     const inCafe = player.pos.x > cafeDoor.x && player.pos.z > cafeDoor.za && player.pos.z < cafeDoor.zb;
-    const near = inCafe && Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz) < 3.2;
+    // you hear them from anywhere in the café, quieter the farther you are (cafePairLevel); the caption only up close
+    const dist = Math.hypot(player.pos.x - S.lx, player.pos.z - S.lz), near = inCafe, close = inCafe && dist < 3.5;
     // step away mid-line and it stops (their voice and the caption); they pick that line up again when you come back
     if (!near && S.line && cafePairShowing()) {
       if (cafePairSpeaking()) stopVoice();
@@ -11597,7 +11615,7 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
       cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
     }
-    cafePairBubble(dt);
+    cafePairBubble(dt, close); cafePairLevel(dist);
   });
 }
 //@src 3689885-ramen-pair-eat.js
@@ -11686,8 +11704,8 @@ function ramenEatPose(R, dt) {
 // ---------------------------------------------------------------- さき and りょう at night: ramen at ラーメン一番 (the shop: 176, eating: 3689885)
 // At noon they sit over coffee in the café (368988) and end up saying they'll go for ramen together (368987). At night
 // (夜) they are at the second table for two in the middle of the ramen shop, a bowl each (miso for her, a 大盛り shōyu for
-// him), eating with chopsticks between lines and still chatting. As in the café you only overhear them up close: inside
-// the shop and within about 3 m of their table. Their lines use the café caption (cafePairSay, 368987).
+// him), eating with chopsticks between lines and still chatting. As in the café you hear them anywhere in the shop,
+// louder the closer you are, and the caption shows within about 3.5 m. Their lines use the café caption (cafePairSay, 368987).
 // They are a second pair of figures with the same looks (CAFE_PAIR_LOOK), so the café cups and the chopsticks never mix.
 const RAMEN_PAIR_LINES = [
   { who: 'saki', face: 'smile', jp: 'ここの ラーメン、おいしいね！', ro: 'Koko no rāmen, oishii ne!', en: 'The ramen here is good, isn’t it!', zh: '这里的拉面真好吃呢！', re: { act: 'nod' } },
@@ -11763,8 +11781,8 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
       if (!here) { if (S.line) cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
     }
     if (!here) return;
-    // you overhear them only up close: inside the shop and within about 3 m of their table
-    const near = inRamen(player.pos.x, player.pos.z) && Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z) < 3.2;
+    // you hear them anywhere in the shop, louder the closer you are (cafePairLevel); the caption only up close
+    const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near && dist < 3.5;
     // step away mid-line (or the cook starts talking, 36985) and it stops; they pick that line up again after
     if ((!near || ramenCapT > 0) && S.line && cafePairShowing()) {
       if (cafePairSpeaking()) stopVoice();
@@ -11805,7 +11823,7 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
       P.update(dt, ramenBiting(R) ? null : S.heads[other(w)]);   // they look at each other (or down at the bowl, eating)
       ramenEatPose(R, dt);
     }
-    cafePairBubble(dt);
+    cafePairBubble(dt, close); cafePairLevel(dist);
   });
 }
 //@src 36899-bike-man-3d.js
