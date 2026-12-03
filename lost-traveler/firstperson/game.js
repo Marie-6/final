@@ -3093,6 +3093,13 @@ Object.assign(hint, {
   waribashi: { ruby: [['割', 'わ'], ['り', ''], ['箸', 'ばし']], ro: 'waribashi', en: 'Disposable chopsticks: split them apart', zh: '一次性筷子' },
   rayu: { ruby: [['ラー', ''], ['油', 'ゆ']], ro: 'rāyu', en: 'Chili oil', zh: '辣油' },
   kosho: { ruby: [['こしょう', '']], ro: 'koshō', en: 'Pepper', zh: '胡椒' },
+  karaage: { ruby: [['唐揚', 'からあ'], ['げ', ''], ['450', 'よんひゃくごじゅう'], ['円', 'えん']], ro: 'karaage, yonhyaku-gojū en', en: 'Fried chicken, 450 yen', zh: '日式炸鸡，450日元' },
+  edamame: { ruby: [['枝豆', 'えだまめ'], ['300', 'さんびゃく'], ['円', 'えん']], ro: 'edamame, sanbyaku en', en: 'Boiled green soybeans, 300 yen', zh: '毛豆，300日元' },
+  ajitama: { ruby: [['味玉', 'あじたま'], ['100', 'ひゃく'], ['円', 'えん']], ro: 'ajitama, hyaku en', en: 'Seasoned soft-boiled egg, 100 yen', zh: '溏心蛋，100日元' },
+  menma: { ruby: [['メンマ', ''], ['150', 'ひゃくごじゅう'], ['円', 'えん']], ro: 'menma, hyaku-gojū en', en: 'Seasoned bamboo shoots, 150 yen', zh: '笋干，150日元' },
+  hanRaisu: { ruby: [['半', 'はん'], ['ライス', ''], ['100', 'ひゃく'], ['円', 'えん']], ro: 'han-raisu, hyaku en', en: 'A half bowl of rice, 100 yen', zh: '半碗米饭，100日元' },
+  oolong: { ruby: [['ウーロン', ''], ['茶', 'ちゃ'], ['250', 'にひゃくごじゅう'], ['円', 'えん']], ro: 'ūroncha, nihyaku-gojū en', en: 'Oolong tea, 250 yen', zh: '乌龙茶，250日元' },
+  drink: { ruby: [['ドリンク', '']], ro: 'dorinku', en: 'Drinks', zh: '饮料' },
   fuji: { ruby: [['富士山', 'ふじさん']], ro: 'Fujisan', en: 'Mount Fuji', zh: '富士山' },
 });
 
@@ -3132,9 +3139,10 @@ function ramenTex() {
     for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { g.fillStyle = shade('#F2F3EF', .96 + rand() * .05); g.fillRect(i * 64 + (j % 2) * 32 + 1.5, j * 32 + 1.5, 61, 29); }
   }, [1, 1]);
   // a hanging wooden menu tag (木札): the dish written down it, the price at the foot
-  T.tag = (name, price) => canvasTex(96, 288, (g, W, Hh) => {
-    g.fillStyle = '#E6CB98'; g.fillRect(0, 0, W, Hh);
-    for (let k = 0; k < 10; k++) { g.strokeStyle = `rgba(120,80,40,${.06 + rand() * .06})`; g.lineWidth = 1 + rand(); g.beginPath(); const o = rand() * W; g.moveTo(o, 0); g.bezierCurveTo(o + 6, Hh * .3, o - 6, Hh * .7, o + 3, Hh); g.stroke(); }
+  T.tag = (name, price, paper) => canvasTex(96, 288, (g, W, Hh) => {           // paper: a paper strip (短冊) instead of wood
+    g.fillStyle = paper ? '#FBF6EA' : '#E6CB98'; g.fillRect(0, 0, W, Hh);
+    if (paper) { g.fillStyle = '#C8322B'; g.fillRect(0, 0, W, 8); }
+    for (let k = 0; k < (paper ? 0 : 10); k++) { g.strokeStyle = `rgba(120,80,40,${.06 + rand() * .06})`; g.lineWidth = 1 + rand(); g.beginPath(); const o = rand() * W; g.moveTo(o, 0); g.bezierCurveTo(o + 6, Hh * .3, o - 6, Hh * .7, o + 3, Hh); g.stroke(); }
     const chars = [...name], step = Math.min(44, (Hh - 92) / chars.length);
     g.fillStyle = '#231A14'; g.font = `600 ${step * .92}px "Klee One"`; g.textAlign = 'center'; g.textBaseline = 'middle';
     chars.forEach((c, i) => g.fillText(c, W / 2, 20 + step * (i + .5)));
@@ -3592,6 +3600,29 @@ function buildRamenShop(B) {
   // beer crates and a plant in the nook by the window
   for (let i = 0; i < 3; i++) { const c = group(fx + .45 + (i === 1 ? .48 : 0), F + (i === 2 ? .31 : 0), za + .35); G.add(c); box(.46, .3, .34, std(pick(['#3E6FA8', '#C8322B', '#3E6FA8'])), 0, .15, 0, c); for (let k = 0; k < 6; k++) cyl(.04, .04, .3, std('#3A2418'), -.15 + (k % 3) * .15, .38, -.08 + Math.floor(k / 3) * .16, 6, c, false); }
   { const pp = plantPot(0, 0, 0, .9); pp.position.set(fx + .45, F, za + 1.1); G.add(pp); }
+  // paper menu strips (短冊) along the back wall, over the water server
+  [['唐揚げ', '450円', 'karaage'], ['枝豆', '300円', 'edamame'], ['味玉', '100円', 'ajitama'], ['メンマ', '150円', 'menma'], ['半ライス', '100円', 'hanRaisu'], ['ウーロン茶', '250円', 'oolong']]
+    .forEach(([name, price, h], i) => sign({ tex: T.tag(name, price, true), w: .24, h: .72, frame: false, day: .3, night: .5 }, xb - .02, 2.55, zf + .35 + i * .38, -Math.PI / 2, hint[h]).rotation.z = (i % 2 ? .03 : -.03));
+  // a glass-door drinks fridge against the back wall, lit inside
+  { const x = xb - .33, z = zb - 2.5, w = .72;
+    const fg = group(x, F, z, -Math.PI / 2); G.add(fg);                  // in here the door faces +z
+    const cab = std('#2A2E36', { roughness: .4, metalness: .3 });                // a hollow cabinet, so the bottles show through the glass
+    box(w, 1.85, .06, cab, 0, .925, -.27, fg); box(w, .25, .6, cab, 0, .125, 0, fg); box(w, .2, .6, cab, 0, 1.75, 0, fg);
+    for (const sx of [-1, 1]) box(.05, 1.85, .6, cab, sx * (w / 2 - .025), .925, 0, fg);
+    box(w - .1, 1.4, .02, glowMat(null, null, .7, 1.1, { color: '#F4FAFF', emissive: 0xe8f4ff }), 0, .95, -.23, fg, false);   // the lit back of the inside
+    for (let r = 0; r < 4; r++) {
+      const y = .35 + r * .36;
+      box(w - .12, .02, .45, std('#C9CED4', { metalness: .5, roughness: .3 }), 0, y, .05, fg, false);
+      for (let k = 0; k < 6; k++) { const c = pick(['#2E7D32', '#8B4A1C', '#E8A92E', '#F4F1EA', '#2F6FB8', '#C8322B']); cyl(.03, .03, r === 3 ? .14 : .24, std(c, { roughness: .3 }), -.25 + k * .1, y + (r === 3 ? .08 : .13), .12, 10, fg, false); }
+    }
+    box(w - .06, 1.5, .02, glassM, 0, 1.0, .31, fg, false);
+    for (const y of [.25, 1.75]) box(w, .06, .04, std('#3A3D44'), 0, y, .31, fg, false);
+    box(.03, .5, .04, steel, w / 2 - .08, 1.0, .34, fg, false);
+    sign({ lines: [{ t: 'ドリンク', size: .55, color: '#FFFFFF' }], w: w - .04, h: .2, bg: '#C8322B', fg: '#FFF', frame: false, day: .6, night: 1.0 }, 0, 1.97, .31, 0, hint.drink, fg); }
+  // a stack of beer crates next to the fridge
+  for (let i = 0; i < 3; i++) { const c = group(xb - .3, F + i * .31, zb - 3.35 + (i === 1 ? .04 : 0), -Math.PI / 2 + (i - 1) * .08); G.add(c); box(.46, .3, .34, std(['#C8322B', '#3E6FA8', '#E8C540'][i]), 0, .15, 0, c); for (let k = 0; k < 6; k++) cyl(.04, .04, .3, std('#3A2418'), -.15 + (k % 3) * .15, .38, -.08 + Math.floor(k / 3) * .16, 6, c, false); }
+  // a tall plant in the corner under the TV
+  { const pp = plantPot(0, 0, 0, 1.3); pp.position.set(xb - .35, F, zb - 1.25); G.add(pp); }
   RAMEN.xMax = xb - .4;
 
   // ---------- warm light inside
@@ -9604,6 +9635,12 @@ const tmEl = (() => {
 #tm .tk3 rt{font-size:7px}
 #tm .coin{padding:6px 12px;border-radius:999px;background:linear-gradient(#E8D27A,#B8962E);color:#3A2A10;font-weight:900;font-size:13px;animation:tmPrint .45s ease-out}
 @keyframes tmPrint{0%{transform:translateY(-14px);opacity:0}100%{transform:none;opacity:1}}
+#tm .bt .bt-tr{font:600 10px/1.2 var(--latin);color:#FFF3C8}
+#tm .thsub{font-size:12px;color:#C5D0E6}
+#tm .money-tr{margin:4px 2px 0;font-size:12px;color:#C5D0E6}
+#tm .pk{display:none;margin-top:8px;font-size:12px;color:#C5D0E6;text-align:right}
+body.no-trans #tm .pk{display:block}
+body.peek #tm .pk{visibility:hidden}
 #hud .pop.get{color:#9FE09A}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'tm'; el.className = 'glass'; document.body.appendChild(el);
@@ -9618,28 +9655,37 @@ function tmSay() {
   if (TM.credit <= 0) return [[['お', ''], ['金', 'かね'], ['を', ''], ['入', 'い'], ['れてください', '']], 'okane o irete kudasai', tmTr('Please put in money', '请投入钱')];
   return [[['ボタンを', ''], ['押', 'お'], ['してください', '']], 'botan o oshite kudasai', tmTr('Please press a button', '请按按钮')];
 }
+// Translations follow the settings (328): with なれてきた or 日本語だけ they hide until you hold Tab, so the panel says so.
+// Every English or Chinese bit is a .tr (translation) or .ro (romaji) span, so nothing shows that the settings hide,
+// and the separators live inside those spans (no stray "·" when they're hidden).
+const TM_SHORT = { shoyu: ['Soy sauce ramen', '酱油拉面'], miso: ['Miso ramen', '味噌拉面'], shio: ['Salt ramen', '盐味拉面'], tonkotsu: ['Pork-bone ramen', '豚骨拉面'],
+  tsukemen: ['Dipping noodles', '蘸面'], kaedama: ['Extra noodles', '加面'], gyoza: ['Gyoza', '煎饺'], chahan: ['Fried rice', '炒饭'], raisu: ['Rice', '米饭'],
+  oomori: ['Large size', '大份'], ajitama: ['Seasoned egg', '溏心蛋'], biru: ['Draft beer', '生啤酒'] };
+const tmT = (en, zh) => `<span class="tr">${tmTr(en, zh)}</span>`;
 function tmPaint() {
   const [r, ro, tr] = tmSay();
   tmEl.innerHTML = `
-<div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="ro">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
-<div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span> · <span class="tr">${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
-<div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><small>${m.price}円</small></button>`).join('')}</div>
-<div class="info">${TM.credit ? '' : tmTr('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
+<div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="tr thsub">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
+<div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span><span class="tr"> · ${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
+<div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><span class="tr bt-tr">${tmTr(...TM_SHORT[m.id])}</span><small>${m.price}円</small></button>`).join('')}</div>
+<div class="info">${TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
 <div class="money">
-  <button class="btn ticket" data-in="1000"><span class="tk"></span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ']])} ${tmTr('in', '投入')}</button>
-  <button class="btn2" data-in="100">${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま']])} ${tmTr('in', '投入')}</button>
+  <button class="btn ticket" data-in="1000"><span class="tk"></span><span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
+  <button class="btn2" data-in="100"><span>${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
   <span class="sp"></span>
-  <button class="btn2" data-change>${rubyHTML([['おつり', '']])} <span class="ro">· ${tmTr('change', '找零')}</span></button>
+  <button class="btn2" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
 </div>
-<div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmTr('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}
+<div class="money-tr">${tmT('Put in a 1000-yen note or a 100-yen coin', '投入1000日元纸币或100日元硬币')}</div>
+<div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmT('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}
   ${TM.printed.map(m => `<span class="ticket tk3"><span class="tk"></span><small>食券 · No.${String(m.no).padStart(3, '0')}</small>${rubyHTML(m.r)}</span>`).join('')}
-  ${TM.change ? `<span class="coin">${rubyHTML([['おつり', '']])} ${TM.change}円</span>` : ''}</div>`;
+  ${TM.change ? `<span class="coin">${rubyHTML([['おつり', '']])} ${TM.change}円</span>` : ''}</div>
+<div class="pk"><kbd>Tab</kbd> ${tmTr('hold for the translation', '按住显示翻译')}</div>`;
 }
 // hovering a button reads it out: the name, its reading, what it is, the price in words
 function tmInfo(m) {
   const box = tmEl.querySelector('.info'); if (!box) return;
-  box.innerHTML = `<b>${rubyHTML(m.r)}</b> <span class="ro">${m.ro}</span> · <span class="tr">${tmTr(m.en, m.zh)}</span><br>${rubyHTML([[String(m.price), m.yomi], ['円', 'えん']])}`
-    + (TM.credit < m.price ? ` <span class="ro">· ${tmTr(`put in ${m.price - TM.credit} yen more`, `还需投入${m.price - TM.credit}日元`)}</span>` : '');
+  box.innerHTML = `<b>${rubyHTML(m.r)}</b> <span class="ro">${m.ro}</span>${tmT(' · ' + m.en, ' · ' + m.zh)}<br>${rubyHTML([[m.price + '円', m.yomi + 'えん']])}`
+    + (TM.credit < m.price ? tmT(` · put in ${m.price - TM.credit} yen more`, ` · 还需投入${m.price - TM.credit}日元`) : '');
 }
 function openTicketMachine() {
   if (TM.open) return;

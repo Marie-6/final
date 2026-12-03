@@ -18,6 +18,13 @@ Object.assign(hint, {
   waribashi: { ruby: [['割', 'わ'], ['り', ''], ['箸', 'ばし']], ro: 'waribashi', en: 'Disposable chopsticks: split them apart', zh: '一次性筷子' },
   rayu: { ruby: [['ラー', ''], ['油', 'ゆ']], ro: 'rāyu', en: 'Chili oil', zh: '辣油' },
   kosho: { ruby: [['こしょう', '']], ro: 'koshō', en: 'Pepper', zh: '胡椒' },
+  karaage: { ruby: [['唐揚', 'からあ'], ['げ', ''], ['450', 'よんひゃくごじゅう'], ['円', 'えん']], ro: 'karaage, yonhyaku-gojū en', en: 'Fried chicken, 450 yen', zh: '日式炸鸡，450日元' },
+  edamame: { ruby: [['枝豆', 'えだまめ'], ['300', 'さんびゃく'], ['円', 'えん']], ro: 'edamame, sanbyaku en', en: 'Boiled green soybeans, 300 yen', zh: '毛豆，300日元' },
+  ajitama: { ruby: [['味玉', 'あじたま'], ['100', 'ひゃく'], ['円', 'えん']], ro: 'ajitama, hyaku en', en: 'Seasoned soft-boiled egg, 100 yen', zh: '溏心蛋，100日元' },
+  menma: { ruby: [['メンマ', ''], ['150', 'ひゃくごじゅう'], ['円', 'えん']], ro: 'menma, hyaku-gojū en', en: 'Seasoned bamboo shoots, 150 yen', zh: '笋干，150日元' },
+  hanRaisu: { ruby: [['半', 'はん'], ['ライス', ''], ['100', 'ひゃく'], ['円', 'えん']], ro: 'han-raisu, hyaku en', en: 'A half bowl of rice, 100 yen', zh: '半碗米饭，100日元' },
+  oolong: { ruby: [['ウーロン', ''], ['茶', 'ちゃ'], ['250', 'にひゃくごじゅう'], ['円', 'えん']], ro: 'ūroncha, nihyaku-gojū en', en: 'Oolong tea, 250 yen', zh: '乌龙茶，250日元' },
+  drink: { ruby: [['ドリンク', '']], ro: 'dorinku', en: 'Drinks', zh: '饮料' },
   fuji: { ruby: [['富士山', 'ふじさん']], ro: 'Fujisan', en: 'Mount Fuji', zh: '富士山' },
 });
 
@@ -57,9 +64,10 @@ function ramenTex() {
     for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { g.fillStyle = shade('#F2F3EF', .96 + rand() * .05); g.fillRect(i * 64 + (j % 2) * 32 + 1.5, j * 32 + 1.5, 61, 29); }
   }, [1, 1]);
   // a hanging wooden menu tag (木札): the dish written down it, the price at the foot
-  T.tag = (name, price) => canvasTex(96, 288, (g, W, Hh) => {
-    g.fillStyle = '#E6CB98'; g.fillRect(0, 0, W, Hh);
-    for (let k = 0; k < 10; k++) { g.strokeStyle = `rgba(120,80,40,${.06 + rand() * .06})`; g.lineWidth = 1 + rand(); g.beginPath(); const o = rand() * W; g.moveTo(o, 0); g.bezierCurveTo(o + 6, Hh * .3, o - 6, Hh * .7, o + 3, Hh); g.stroke(); }
+  T.tag = (name, price, paper) => canvasTex(96, 288, (g, W, Hh) => {           // paper: a paper strip (短冊) instead of wood
+    g.fillStyle = paper ? '#FBF6EA' : '#E6CB98'; g.fillRect(0, 0, W, Hh);
+    if (paper) { g.fillStyle = '#C8322B'; g.fillRect(0, 0, W, 8); }
+    for (let k = 0; k < (paper ? 0 : 10); k++) { g.strokeStyle = `rgba(120,80,40,${.06 + rand() * .06})`; g.lineWidth = 1 + rand(); g.beginPath(); const o = rand() * W; g.moveTo(o, 0); g.bezierCurveTo(o + 6, Hh * .3, o - 6, Hh * .7, o + 3, Hh); g.stroke(); }
     const chars = [...name], step = Math.min(44, (Hh - 92) / chars.length);
     g.fillStyle = '#231A14'; g.font = `600 ${step * .92}px "Klee One"`; g.textAlign = 'center'; g.textBaseline = 'middle';
     chars.forEach((c, i) => g.fillText(c, W / 2, 20 + step * (i + .5)));

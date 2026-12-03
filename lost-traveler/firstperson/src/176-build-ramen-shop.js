@@ -343,6 +343,29 @@ function buildRamenShop(B) {
   // beer crates and a plant in the nook by the window
   for (let i = 0; i < 3; i++) { const c = group(fx + .45 + (i === 1 ? .48 : 0), F + (i === 2 ? .31 : 0), za + .35); G.add(c); box(.46, .3, .34, std(pick(['#3E6FA8', '#C8322B', '#3E6FA8'])), 0, .15, 0, c); for (let k = 0; k < 6; k++) cyl(.04, .04, .3, std('#3A2418'), -.15 + (k % 3) * .15, .38, -.08 + Math.floor(k / 3) * .16, 6, c, false); }
   { const pp = plantPot(0, 0, 0, .9); pp.position.set(fx + .45, F, za + 1.1); G.add(pp); }
+  // paper menu strips (短冊) along the back wall, over the water server
+  [['唐揚げ', '450円', 'karaage'], ['枝豆', '300円', 'edamame'], ['味玉', '100円', 'ajitama'], ['メンマ', '150円', 'menma'], ['半ライス', '100円', 'hanRaisu'], ['ウーロン茶', '250円', 'oolong']]
+    .forEach(([name, price, h], i) => sign({ tex: T.tag(name, price, true), w: .24, h: .72, frame: false, day: .3, night: .5 }, xb - .02, 2.55, zf + .35 + i * .38, -Math.PI / 2, hint[h]).rotation.z = (i % 2 ? .03 : -.03));
+  // a glass-door drinks fridge against the back wall, lit inside
+  { const x = xb - .33, z = zb - 2.5, w = .72;
+    const fg = group(x, F, z, -Math.PI / 2); G.add(fg);                  // in here the door faces +z
+    const cab = std('#2A2E36', { roughness: .4, metalness: .3 });                // a hollow cabinet, so the bottles show through the glass
+    box(w, 1.85, .06, cab, 0, .925, -.27, fg); box(w, .25, .6, cab, 0, .125, 0, fg); box(w, .2, .6, cab, 0, 1.75, 0, fg);
+    for (const sx of [-1, 1]) box(.05, 1.85, .6, cab, sx * (w / 2 - .025), .925, 0, fg);
+    box(w - .1, 1.4, .02, glowMat(null, null, .7, 1.1, { color: '#F4FAFF', emissive: 0xe8f4ff }), 0, .95, -.23, fg, false);   // the lit back of the inside
+    for (let r = 0; r < 4; r++) {
+      const y = .35 + r * .36;
+      box(w - .12, .02, .45, std('#C9CED4', { metalness: .5, roughness: .3 }), 0, y, .05, fg, false);
+      for (let k = 0; k < 6; k++) { const c = pick(['#2E7D32', '#8B4A1C', '#E8A92E', '#F4F1EA', '#2F6FB8', '#C8322B']); cyl(.03, .03, r === 3 ? .14 : .24, std(c, { roughness: .3 }), -.25 + k * .1, y + (r === 3 ? .08 : .13), .12, 10, fg, false); }
+    }
+    box(w - .06, 1.5, .02, glassM, 0, 1.0, .31, fg, false);
+    for (const y of [.25, 1.75]) box(w, .06, .04, std('#3A3D44'), 0, y, .31, fg, false);
+    box(.03, .5, .04, steel, w / 2 - .08, 1.0, .34, fg, false);
+    sign({ lines: [{ t: 'ドリンク', size: .55, color: '#FFFFFF' }], w: w - .04, h: .2, bg: '#C8322B', fg: '#FFF', frame: false, day: .6, night: 1.0 }, 0, 1.97, .31, 0, hint.drink, fg); }
+  // a stack of beer crates next to the fridge
+  for (let i = 0; i < 3; i++) { const c = group(xb - .3, F + i * .31, zb - 3.35 + (i === 1 ? .04 : 0), -Math.PI / 2 + (i - 1) * .08); G.add(c); box(.46, .3, .34, std(['#C8322B', '#3E6FA8', '#E8C540'][i]), 0, .15, 0, c); for (let k = 0; k < 6; k++) cyl(.04, .04, .3, std('#3A2418'), -.15 + (k % 3) * .15, .38, -.08 + Math.floor(k / 3) * .16, 6, c, false); }
+  // a tall plant in the corner under the TV
+  { const pp = plantPot(0, 0, 0, 1.3); pp.position.set(xb - .35, F, zb - 1.25); G.add(pp); }
   RAMEN.xMax = xb - .4;
 
   // ---------- warm light inside

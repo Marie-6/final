@@ -53,6 +53,12 @@ const tmEl = (() => {
 #tm .tk3 rt{font-size:7px}
 #tm .coin{padding:6px 12px;border-radius:999px;background:linear-gradient(#E8D27A,#B8962E);color:#3A2A10;font-weight:900;font-size:13px;animation:tmPrint .45s ease-out}
 @keyframes tmPrint{0%{transform:translateY(-14px);opacity:0}100%{transform:none;opacity:1}}
+#tm .bt .bt-tr{font:600 10px/1.2 var(--latin);color:#FFF3C8}
+#tm .thsub{font-size:12px;color:#C5D0E6}
+#tm .money-tr{margin:4px 2px 0;font-size:12px;color:#C5D0E6}
+#tm .pk{display:none;margin-top:8px;font-size:12px;color:#C5D0E6;text-align:right}
+body.no-trans #tm .pk{display:block}
+body.peek #tm .pk{visibility:hidden}
 #hud .pop.get{color:#9FE09A}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'tm'; el.className = 'glass'; document.body.appendChild(el);
@@ -67,28 +73,37 @@ function tmSay() {
   if (TM.credit <= 0) return [[['お', ''], ['金', 'かね'], ['を', ''], ['入', 'い'], ['れてください', '']], 'okane o irete kudasai', tmTr('Please put in money', '请投入钱')];
   return [[['ボタンを', ''], ['押', 'お'], ['してください', '']], 'botan o oshite kudasai', tmTr('Please press a button', '请按按钮')];
 }
+// Translations follow the settings (328): with なれてきた or 日本語だけ they hide until you hold Tab, so the panel says so.
+// Every English or Chinese bit is a .tr (translation) or .ro (romaji) span, so nothing shows that the settings hide,
+// and the separators live inside those spans (no stray "·" when they're hidden).
+const TM_SHORT = { shoyu: ['Soy sauce ramen', '酱油拉面'], miso: ['Miso ramen', '味噌拉面'], shio: ['Salt ramen', '盐味拉面'], tonkotsu: ['Pork-bone ramen', '豚骨拉面'],
+  tsukemen: ['Dipping noodles', '蘸面'], kaedama: ['Extra noodles', '加面'], gyoza: ['Gyoza', '煎饺'], chahan: ['Fried rice', '炒饭'], raisu: ['Rice', '米饭'],
+  oomori: ['Large size', '大份'], ajitama: ['Seasoned egg', '溏心蛋'], biru: ['Draft beer', '生啤酒'] };
+const tmT = (en, zh) => `<span class="tr">${tmTr(en, zh)}</span>`;
 function tmPaint() {
   const [r, ro, tr] = tmSay();
   tmEl.innerHTML = `
-<div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="ro">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
-<div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span> · <span class="tr">${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
-<div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><small>${m.price}円</small></button>`).join('')}</div>
-<div class="info">${TM.credit ? '' : tmTr('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
+<div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="tr thsub">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
+<div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span><span class="tr"> · ${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
+<div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><span class="tr bt-tr">${tmTr(...TM_SHORT[m.id])}</span><small>${m.price}円</small></button>`).join('')}</div>
+<div class="info">${TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
 <div class="money">
-  <button class="btn ticket" data-in="1000"><span class="tk"></span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ']])} ${tmTr('in', '投入')}</button>
-  <button class="btn2" data-in="100">${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま']])} ${tmTr('in', '投入')}</button>
+  <button class="btn ticket" data-in="1000"><span class="tk"></span><span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
+  <button class="btn2" data-in="100"><span>${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
   <span class="sp"></span>
-  <button class="btn2" data-change>${rubyHTML([['おつり', '']])} <span class="ro">· ${tmTr('change', '找零')}</span></button>
+  <button class="btn2" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
 </div>
-<div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmTr('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}
+<div class="money-tr">${tmT('Put in a 1000-yen note or a 100-yen coin', '投入1000日元纸币或100日元硬币')}</div>
+<div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmT('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}
   ${TM.printed.map(m => `<span class="ticket tk3"><span class="tk"></span><small>食券 · No.${String(m.no).padStart(3, '0')}</small>${rubyHTML(m.r)}</span>`).join('')}
-  ${TM.change ? `<span class="coin">${rubyHTML([['おつり', '']])} ${TM.change}円</span>` : ''}</div>`;
+  ${TM.change ? `<span class="coin">${rubyHTML([['おつり', '']])} ${TM.change}円</span>` : ''}</div>
+<div class="pk"><kbd>Tab</kbd> ${tmTr('hold for the translation', '按住显示翻译')}</div>`;
 }
 // hovering a button reads it out: the name, its reading, what it is, the price in words
 function tmInfo(m) {
   const box = tmEl.querySelector('.info'); if (!box) return;
-  box.innerHTML = `<b>${rubyHTML(m.r)}</b> <span class="ro">${m.ro}</span> · <span class="tr">${tmTr(m.en, m.zh)}</span><br>${rubyHTML([[String(m.price), m.yomi], ['円', 'えん']])}`
-    + (TM.credit < m.price ? ` <span class="ro">· ${tmTr(`put in ${m.price - TM.credit} yen more`, `还需投入${m.price - TM.credit}日元`)}</span>` : '');
+  box.innerHTML = `<b>${rubyHTML(m.r)}</b> <span class="ro">${m.ro}</span>${tmT(' · ' + m.en, ' · ' + m.zh)}<br>${rubyHTML([[m.price + '円', m.yomi + 'えん']])}`
+    + (TM.credit < m.price ? tmT(` · put in ${m.price - TM.credit} yen more`, ` · 还需投入${m.price - TM.credit}日元`) : '');
 }
 function openTicketMachine() {
   if (TM.open) return;
