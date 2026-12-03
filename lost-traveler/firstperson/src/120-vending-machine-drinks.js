@@ -544,10 +544,10 @@ const roofTileTex = canvasTex(128, 128, (g, w, h) => { for (let y = 0; y < h; y 
 roofTileTex.wrapS = roofTileTex.wrapT = THREE.RepeatWrapping;
 const latticeTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#F3E6C8'; g.fillRect(0, 0, w, h); g.fillStyle = '#5A3E2B'; for (let x = 0; x < w; x += 21) g.fillRect(x, 0, 9, h); g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12); g.fillRect(0, h * .55, w, 8); });
 latticeTex.wrapS = latticeTex.wrapT = THREE.RepeatWrapping;
-function wafuFront(B, norenText, info) {
+function wafuFront(B, norenText, info, o = {}) {   // o.lattice: false leaves the shop glass open (the ramen shop, 177)
   const len = B.len, ry = B.n > 0 ? Math.PI / 2 : -Math.PI / 2, s0 = B.n > 0 ? -1 : 1, gh = B.groundH;
   // wooden lattice over the shop glass, leaving the door
-  for (const [u0, u1] of [[.3, len / 2 - 1.05], [len / 2 + 1.05, len - .3]]) {
+  if (o.lattice !== false) for (const [u0, u1] of [[.3, len / 2 - 1.05], [len / 2 + 1.05, len - .3]]) {
     const lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set((u1 - u0) / 1.6, 1);
     const p = mesh(cardGeo, glowMat(lt, lt, 0, .55, { roughness: .8 }), B.out(.03), 1.45, B.uToZ((u0 + u1) / 2), scene, false); p.rotation.y = ry; p.scale.set(u1 - u0, 2.5, 1);
   }

@@ -1586,10 +1586,10 @@ const roofTileTex = canvasTex(128, 128, (g, w, h) => { for (let y = 0; y < h; y 
 roofTileTex.wrapS = roofTileTex.wrapT = THREE.RepeatWrapping;
 const latticeTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#F3E6C8'; g.fillRect(0, 0, w, h); g.fillStyle = '#5A3E2B'; for (let x = 0; x < w; x += 21) g.fillRect(x, 0, 9, h); g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12); g.fillRect(0, h * .55, w, 8); });
 latticeTex.wrapS = latticeTex.wrapT = THREE.RepeatWrapping;
-function wafuFront(B, norenText, info) {
+function wafuFront(B, norenText, info, o = {}) {   // o.lattice: false leaves the shop glass open (the ramen shop, 177)
   const len = B.len, ry = B.n > 0 ? Math.PI / 2 : -Math.PI / 2, s0 = B.n > 0 ? -1 : 1, gh = B.groundH;
   // wooden lattice over the shop glass, leaving the door
-  for (const [u0, u1] of [[.3, len / 2 - 1.05], [len / 2 + 1.05, len - .3]]) {
+  if (o.lattice !== false) for (const [u0, u1] of [[.3, len / 2 - 1.05], [len / 2 + 1.05, len - .3]]) {
     const lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set((u1 - u0) / 1.6, 1);
     const p = mesh(cardGeo, glowMat(lt, lt, 0, .55, { roughness: .8 }), B.out(.03), 1.45, B.uToZ((u0 + u1) / 2), scene, false); p.rotation.y = ry; p.scale.set(u1 - u0, 2.5, 1);
   }
@@ -3257,7 +3257,7 @@ AREA_BADGE.ramen = 'ラーメン 一番<small>Ramen shop · rāmen-ya · tap the
 //@src 176-build-ramen-shop.js
 // ================================================================ ラーメン 一番 (walk-in)
 // The ramen shop on the right side of the street, between the office block (z -12) and the tall block (z -22).
-// From the street it keeps its old wafu front (lattice, noren, red lanterns, the menu board: wafuFront in 120).
+// From the street: the wafu front of 120 (noren, red lanterns, menu board) without its lattice, and glass windows (177).
 // Inside, x runs from the street wall (6) to the kitchen's back wall, z from -22 to -12:
 //   the door, a wooden 引き戸 you open yourself, in the middle of the front, the 券売機 just inside to the right,
 //   a small L-shaped counter with six tall stools in the back-left corner under a little tiled roof, the open kitchen
@@ -3334,20 +3334,26 @@ function buildRamenShop(B) {
   box(.2, H - 2.1, kb - za + .1, plaster, xb + .1, (2.1 + H) / 2, (za - .1 + kb) / 2, G);
   wallSet(zb + .1 - kb, xb + .1, (kb + zb + .1) / 2, -Math.PI / 2);
 
-  // ---------- the street wall, from inside: plaster with lattice windows, the door in the middle
+  // ---------- the street wall, from inside: plaster with big glass windows (you see the counter from the street),
+  // the door in the middle. The outside of the front (frames, sashes, posters) is 177-ramen-street-front.js.
   const DW = 1.05, d0 = dz - DW, d1 = dz + DW;
-  const outWall = std(shade('#EFE6D6', .95));
+  const outWall = std(shade('#EFE6D6', .95)), wy0 = 1.15, wy1 = 2.4;
+  RAMEN.win = []; RAMEN.wy0 = wy0; RAMEN.wy1 = wy1; RAMEN.DW = DW;
   for (const [a, b] of [[za - .1, d0], [d1, zb + .1]]) {
-    const len = b - a, m = (a + b) / 2;
-    box(.16, H, len, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, H / 2, m, G);
+    const len = b - a, m = (a + b) / 2, wm = [plaster, outWall, plaster, plaster, plaster, plaster];
+    // the window: wide on the counter side, narrower past the ticket machine on the other
+    const w0 = a < dz ? a + .35 : d1 + 1.4, w1 = b - .35;
+    RAMEN.win.push([w0, w1]);
+    box(.16, wy0, len, wm, fx + .08, wy0 / 2, m, G);                                  // below the window
+    box(.16, H - wy1, len, wm, fx + .08, (wy1 + H) / 2, m, G);                        // above it
+    for (const [p, q] of [[a, w0], [w1, b]]) box(.16, wy1 - wy0, q - p, wm, fx + .08, (wy0 + wy1) / 2, (p + q) / 2, G);   // either side
+    box(.03, wy1 - wy0, w1 - w0, glassM, fx + .1, (wy0 + wy1) / 2, (w0 + w1) / 2, G, false);
     box(.04, .95, len, std('#ffffff', { map: tex(T.wainscot, Math.max(1, Math.round(len / .9)), 1) }), fx + .18, F + .475, m, G, false);
     box(.06, .06, len, beamM, fx + .19, F + .97, m, G, false);
-    // a lattice window lit by the street, in a dark frame, with a sill; away from the door (the ticket machine stands there)
-    const ww = 1.6, m2 = a < dz ? a + .35 + ww / 2 : b - .35 - ww / 2, lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set(ww / 1.6, 1);
-    const win = mesh(cardGeo, glowMat(lt, lt, .45, .2, { roughness: .8 }), fx + .165, 1.85, m2, G, false); win.rotation.y = Math.PI / 2; win.scale.set(ww, 1.2, 1);
-    for (const y of [1.22, 2.48]) box(.06, .06, ww + .1, beamM, fx + .19, y, m2, G, false);
-    for (const z of [m2 - ww / 2, m2 + ww / 2]) box(.06, 1.3, .06, beamM, fx + .19, 1.85, z, G, false);
-    box(.14, .04, ww + .1, beamM, fx + .22, 1.2, m2, G, false);
+    // dark frame and a sill on the inside
+    for (const y of [wy0, wy1]) box(.08, .06, w1 - w0 + .1, beamM, fx + .19, y, (w0 + w1) / 2, G, false);
+    for (const z of [w0, w1]) box(.08, wy1 - wy0, .06, beamM, fx + .19, (wy0 + wy1) / 2, z, G, false);
+    box(.16, .04, w1 - w0 + .1, beamM, fx + .24, wy0 - .02, (w0 + w1) / 2, G, false);
   }
   box(.16, H - 2.4, 2 * DW, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, (2.4 + H) / 2, dz, G);
   for (const z of [d0, d1]) box(.24, 2.4 - F, .08, beamM, fx + .08, (2.4 + F) / 2, z, G);
@@ -3645,6 +3651,94 @@ function ramenTick(now) {
     s.m.scale.setScalar(.6 + k * 2.2);
     s.m.material.opacity = .28 * Math.sin(k * Math.PI);
   }
+}
+//@src 177-ramen-street-front.js
+// ================================================================ ラーメン 一番: the front, from the street
+// Instead of the closed wooden lattice of wafuFront (120), the shop shows its inside, as real ramen shops do: big
+// glass windows in dark wooden sliding sashes over a dark board wainscot, so from the street you see the warm room,
+// the counter and people eating, and know you can walk in. A 餃子 photo poster taped inside the glass and a 営業中 plaque
+// by the door. The window openings themselves (RAMEN.win, wy0, wy1) are cut in 176-build-ramen-shop.js.
+// Called once from 260-build-everything.js, after wafuFront(B, '麺', hint.ramen, { lattice: false }).
+Object.assign(hint, {
+  eigyochu: { ruby: [['営業中', 'えいぎょうちゅう']], ro: 'eigyōchū', en: 'Open (for business)', zh: '营业中' },
+});
+
+// dark vertical boards, for the wall under the windows
+const ramenBoardTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = '#4A2F20'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 32) {
+    g.fillStyle = x % 64 ? '#53352A' : '#4A2F20'; g.fillRect(x, 0, 32, h);
+    g.fillStyle = 'rgba(255,220,180,.05)'; for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 7, 0, 1, h);
+    g.fillStyle = '#24160F'; g.fillRect(x, 0, 3, h);
+  }
+  g.fillStyle = '#2A1A12'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 10, w, 10);
+});
+ramenBoardTex.wrapS = ramenBoardTex.wrapT = THREE.RepeatWrapping;
+
+// a photo poster for the window: the dish seen from above on a warm background, its name and price underneath
+function ramenPosterTex(name, price, broth, bg) {
+  const T = ramenTex();
+  return canvasTex(256, 352, (g, w, h) => {
+    g.fillStyle = '#FFFDF6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = bg; g.fillRect(10, 10, w - 20, 236);
+    const r = g.createRadialGradient(w / 2, 128, 20, w / 2, 128, 130); r.addColorStop(0, 'rgba(255,240,200,.45)'); r.addColorStop(1, 'rgba(0,0,0,.25)');
+    g.fillStyle = r; g.fillRect(10, 10, w - 20, 236);
+    if (broth) {   // a bowl from above: white rim, the soup texture from 175 inside it
+      g.fillStyle = '#1E1A18'; g.beginPath(); g.arc(w / 2, 128, 100, 0, 7); g.fill();
+      g.fillStyle = '#F6F1E6'; g.beginPath(); g.arc(w / 2, 128, 92, 0, 7); g.fill();
+      g.save(); g.beginPath(); g.arc(w / 2, 128, 78, 0, 7); g.clip(); g.drawImage(T.broth[broth].image, w / 2 - 78, 50, 156, 156); g.restore();
+    } else {       // gyoza: five golden dumplings on a plate
+      g.fillStyle = '#F6F1E6'; g.beginPath(); g.ellipse(w / 2, 132, 104, 70, 0, 0, 7); g.fill();
+      for (let i = 0; i < 5; i++) {
+        const x = w / 2 - 68 + i * 34;
+        g.fillStyle = '#E7C98E'; g.beginPath(); g.ellipse(x, 132, 18, 46, .25, 0, 7); g.fill();
+        g.fillStyle = '#B9752F'; g.beginPath(); g.ellipse(x + 4, 140, 10, 34, .25, 0, 7); g.fill();
+      }
+    }
+    g.fillStyle = '#C0392B'; g.fillRect(10, 18, 92, 34);
+    g.fillStyle = '#FFF'; g.font = '900 24px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('おすすめ', 56, 36);
+    g.fillStyle = '#2B2120'; g.font = '900 40px "Zen Maru Gothic"'; g.fillText(name, w / 2, 282);
+    g.fillStyle = '#C0392B'; g.font = '900 36px "Zen Maru Gothic"'; g.fillText(price, w / 2, 328);
+  });
+}
+
+function ramenFront(B) {
+  if (!RAMEN.win) return;
+  const ry = B.n > 0 ? Math.PI / 2 : -Math.PI / 2, s = B.out(1) < B.out(0) ? 1 : -1;   // s: +1 if inward is +x
+  const fx = B.out(0), wy0 = RAMEN.wy0, wy1 = RAMEN.wy1, dz = B.zc, DW = RAMEN.DW;
+  const frameM = std('#2E1D14', { roughness: .6 }), sillM = std('#3A2618', { roughness: .55 });
+  const card = (mat, x, y, z, w, h) => { const p = mesh(cardGeo, mat, x, y, z, scene, false); p.rotation.y = ry; p.scale.set(w, h, 1); return p; };
+  // the whole front edge to edge, the door left out
+  const z0 = Math.min(B.uToZ(0), B.uToZ(B.len)), z1 = Math.max(B.uToZ(0), B.uToZ(B.len));
+  for (const [a, b] of [[z0 + .3, dz - DW], [dz + DW, z1 - .3]]) {
+    // board wainscot up to the window sill, and a thin cap on it
+    const bt = ramenBoardTex.clone(); bt.needsUpdate = true; bt.repeat.set((b - a) / 1.0, 1);
+    card(std('#ffffff', { map: bt, roughness: .75 }), B.out(.012), wy0 / 2, (a + b) / 2, b - a, wy0);
+    box(.07, .05, b - a, sillM, B.out(.03), wy0 - .02, (a + b) / 2);
+  }
+  for (const [w0, w1] of RAMEN.win) {
+    const wm = (w0 + w1) / 2, ww = w1 - w0, n = Math.max(2, Math.round(ww / .8)), ty = wy1 - .38;
+    // a deeper sill outside, the outer frame, and the sashes: n sliding panes under a row of fixed lights
+    box(.16, .05, ww + .16, sillM, B.out(.06), wy0 - .03, wm);
+    for (const y of [wy0 + .03, wy1 - .03]) box(.07, .06, ww + .1, frameM, B.out(.02), y, wm, scene, false);
+    for (const z of [w0, w1]) box(.07, wy1 - wy0, .07, frameM, B.out(.02), (wy0 + wy1) / 2, z, scene, false);
+    box(.05, .045, ww, frameM, B.out(-.02), ty, wm, scene, false);                      // transom
+    for (let i = 1; i < n; i++) box(.05, wy1 - wy0, .045, frameM, B.out(-.02), (wy0 + wy1) / 2, w0 + ww * i / n, scene, false);
+  }
+  // a photo poster taped inside the glass of the window past the ticket machine, at the end away from the door
+  const wb = RAMEN.win[1], pos = [
+    [ramenPosterTex('餃子', '380円', null, '#3A2A20'), wb[1] - .5, hint.gyoza],
+  ];
+  for (const [t, z, info] of pos) sign({ tex: t, w: .44, h: .6, frame: false, day: .35, night: .7 }, fx + s * .08, wy0 + .42, z, ry, info).traverse(o => o.userData.noCollide = true);
+  // a wooden 営業中 plaque hanging on a cord by the door
+  const pz = dz - DW - .2;
+  const pt = canvasTex(96, 224, (g, w, h) => {
+    g.fillStyle = '#B8322B'; g.fillRect(0, 0, w, h); g.strokeStyle = '#F4E3C3'; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#FFF'; g.font = '900 54px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [...'営業中'].forEach((c, i) => g.fillText(c, w / 2, 48 + i * 64));
+  });
+  sign({ tex: pt, w: .22, h: .52, frameColor: '#3A2618', day: .35, night: .8 }, B.out(.06), 1.55, pz, ry, hint.eigyochu).traverse(o => o.userData.noCollide = true);
+  for (const dzc of [-.08, .08]) { const c = box(.005, .2, .005, std('#E8DCC0'), B.out(.06), 1.88, pz + dzc, scene, false); c.rotation.x = dzc * 2.5; c.userData.noCollide = true; }
 }
 //@src 180-road.js
 // ================================================================ the road
@@ -7021,7 +7115,7 @@ function buildStreet() {
   ghostBuild(() => { B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false }); });
   isolated(() => buildRamenShop(building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false, interior: true })));   // 176
   placeRamenCook();   // 36985-ramen-cook.js
-  wafuFront(B, '麺', hint.ramen);
+  wafuFront(B, '麺', hint.ramen, { lattice: false }); ramenFront(B);   // 177: glass windows instead of the lattice
   sign({ text: 'ラーメン 一番', w: 3.4, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, -Math.PI / 2, hint.ramen); blade(B, 'ラーメン', ['#D8433F', '#FFFFFF', '#F2C230'], hint.ramen);
   nobori(1, -13.2, 'ラーメン', '#D8433F', '#FFFFFF'); nobori(1, -14.1, '餃子', '#F2C230', '#B8322B');
   building(1, -22, -40, { h: 22, wall: '#E8E4DC', style: 'cladding', bars: true, floors: 6, cols: 6, balcony: '#EEF1F5', lit: .45, ground: 'entrance' });
