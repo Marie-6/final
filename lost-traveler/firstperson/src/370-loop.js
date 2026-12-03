@@ -107,6 +107,7 @@ Promise.race([
   new Promise(r => setTimeout(r, 4000))
 ]).then(() => {
   buildStreet();
+  fixCoplanar();                                 // 295: no z-fighting between flush faces
   buildColliders();
   mergeStatic();
   buildTraffic();                                // built after merging: the cars move (312)
