@@ -189,7 +189,8 @@ function talkPrefetch(line, after) {
   if (after !== undefined) ids.push(after);
   else if (line.choices) line.choices.forEach(c => ids.push(c.next !== undefined ? c.next : T.i + 1));
   else if (!line.end) ids.push(line.next !== undefined ? line.next : T.i + 1);
-  ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') === 'npc') voicePrefetch(n.jp, T.script.who); });
+  ids.forEach(id => { const n = L[talkFind(id)]; if (n && (n.by || 'npc') !== 'narr') voicePrefetch(n.jp, n.by === 'me' ? 'me' : T.script.who); });
+  if (line.choices) line.choices.forEach(c => c.jp && voicePrefetch(c.jp, 'me'));   // your replies too (a new name is made by the voice helper)
 }
 // should a 3D person's mouth move? with a voice: only while it sounds; without one: while the text types
 function talkMouth(T) {

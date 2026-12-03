@@ -69,11 +69,28 @@ function sayBuiltIn(text, rate = 1, who, onStart) {
     speechSynthesis.speak(u);
   } catch (e) { onStart && onStart(null); }
 }
+// the voice helper (tools/voice-helper.mjs, run beside the server) makes a line that isn't saved, with the keys kept on this
+// computer: Fish Audio refuses requests from a web page. Not running: it's asked again only after a while (no flood of errors)
+const VOICE_HELPER = 'http://127.0.0.1:8001/voice';
+let voiceHelperDownAt = -1e9;
+async function voiceFromHelper(text, voiceId, rate) {
+  if (performance.now() - voiceHelperDownAt < 30000) throw new Error('voice helper not running');
+  let r;
+  try { r = await fetch(VOICE_HELPER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voiceId, rate }) }); }
+  catch (e) { voiceHelperDownAt = performance.now(); throw new Error('voice helper not running (node lost-traveler/firstperson/tools/voice-helper.mjs)'); }
+  if (!r.ok) throw new Error('voice helper: ' + (await r.text()));
+  return URL.createObjectURL(await r.blob());
+}
 // fetch a line's audio once (the same request is shared while it's on its way)
 function voiceFetch(text, voiceId, rate) {
   const key = voiceId + '|' + rate + '|' + text;
   let p = voiceCache.get(key);
   if (!p && voiceLocal[key]) p = Promise.resolve('sounds/voice/' + voiceLocal[key]);   // a saved line plays from disk, no network
+  if (!p && (voiceId.startsWith('fish-') || !voiceKey)) {   // Fish voices (and every voice without a key) come from the voice helper
+    p = voiceFromHelper(text, voiceId, rate);
+    p.catch(() => voiceCache.delete(key));
+    voiceCache.set(key, p);
+  }
   if (!p) {
     p = fetch('https://api.inworld.ai/tts/v1/voice', {
       method: 'POST',
@@ -94,7 +111,7 @@ const voiceClean = text => { let num = false; return String(text).replace(/\{([^
 // download a line that's likely coming next, so it plays the moment it's shown (no wait between the mouth and the sound)
 function voicePrefetch(text, who, rate = voiceRate(who) * uiVoiceMul()) {
   const clean = voiceClean(text);
-  if (voiceOn && voiceIdFor(who) && clean.trim() && (voiceKey || hasLocalVoice(clean, voiceIdFor(who), rate))) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
+  if (voiceOn && voiceIdFor(who) && clean.trim()) voiceFetch(clean, voiceIdFor(who), rate).catch(() => {});
 }
 // when the mic was just closed (3655-talk-mic.js), Bluetooth headphones (AirPods) need about a second to leave
 // headset mode; a line started during that switch stalls, starts late or sounds muffled, so it waits until the switch is done
@@ -109,6 +126,19 @@ async function sayInworld(text, voiceId, req, rate, onStart) {
   await voiceEl.play();
   if (onStart && req === voiceReq) onStart(isFinite(voiceEl.duration) ? voiceEl.duration * 1000 : null);
 }
+// recorded sentences one after another; the text types at its own pace (onStart(null)) since no one clip is the whole line
+async function sayParts(parts, voiceId, req, rate, onStart) {
+  for (let i = 0; i < parts.length; i++) {
+    const url = await voiceFetch(parts[i], voiceId, rate);
+    if (req !== voiceReq) return;
+    voiceAudio = voiceEl; voiceEl.src = url;
+    await voiceEl.play();
+    if (i === 0 && onStart) onStart(null);
+    await new Promise(r => { voiceEl.onended = voiceEl.onpause = r; });
+    voiceEl.onended = voiceEl.onpause = null;
+    if (req !== voiceReq) return;
+  }
+}
 // how far into the line the voice really is (ms), read from the audio itself; null when no recorded voice is playing
 const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // is a voice making sound right now (recorded or built-in)? drives the text catching up and the 3D mouths
@@ -122,7 +152,15 @@ function speak(text, who, rate = voiceRate(who) * uiVoiceMul(), onStart) {
   const clean = voiceClean(text);
   if (!clean.trim()) return onStart && onStart(null);
   const voiceId = voiceIdFor(who);
-  if (!voiceId || (!voiceKey && !hasLocalVoice(clean, voiceId, rate))) return onStart && onStart(null);
+  if (!voiceId) return onStart && onStart(null);
   const req = voiceReq;
-  sayInworld(clean, voiceId, req, rate, onStart).catch(e => { console.warn(e); if (req === voiceReq && onStart) onStart(null); });   // offline and not saved: silent
+  const silent = e => { console.warn(e); if (req === voiceReq && onStart) onStart(null); };
+  sayInworld(clean, voiceId, req, rate, onStart).catch(e => {
+    if (req !== voiceReq) return;
+    // the whole line couldn't be had (offline, no key, voice helper not running): say the sentences of it that are recorded,
+    // e.g. はじめまして。… よろしく おねがいします。 around a name never recorded
+    const parts = (clean.match(/[^。！？!?]+[。！？!?]*/g) || []).map(s => s.trim()).filter(s => hasLocalVoice(s, voiceId, rate));
+    if (!parts.length) return silent(e);
+    sayParts(parts, voiceId, req, rate, onStart).catch(silent);
+  });
 }
