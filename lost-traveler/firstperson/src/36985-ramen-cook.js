@@ -2,10 +2,13 @@
 // He works at the stockpots inside the L counter. Walk in and he calls いらっしゃいませ！ Sit at the counter with your
 // 食券 (361 puts them in front of you) and he comes over, takes them and says your order back (醤油ラーメンですね！).
 // A moment at the pots, then he brings the bowl (and the gyoza, rice, beer…) and sets it in front of you: お待たせしました！
-// Press E to eat (いただきます, a few bites, ごちそうさまでした). Leave and he calls ありがとうございました！ and clears up.
+// He sets it on the raised ledge. Press E to eat: you take it down in front of you (いただきます) and eat with chopsticks,
+// a few bites, then ごちそうさまでした. E again puts the bowl back up on the ledge, the way you do at a ramen counter, and
+// he comes to take it: ありがとうございました！ (Leave without finishing and he clears up all the same.)
 // His lines show as a caption low on the screen, like the café pair's (368987).
 VOICES.taisho = 'Satoshi'; BUILTIN_VOICE.taisho = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .82 };   // 364-voice.js
 VERBS.taberu = { r: [['食', 'た'], ['べる', '']], ro: 'taberu', en: 'Eat', zh: '吃' };
+VERBS.ageru = { r: [['上', 'あ'], ['げる', '']], ro: 'ageru', en: 'Put the bowl back up', zh: '把碗放回台上' };
 
 // what the menu buttons are called when he reads them back (the ticket's own name, as written on the 券売機)
 const COOK_LINES = {
@@ -69,8 +72,8 @@ function cookDish(id) {
   const plate = r => cyl(r, r - .015, .015, white, 0, .008, 0, 24, g, false);
   let food = [];
   if (COOK_BROTH[id]) {
-    const b = ramenBowl(g, 0, 0, 0, COOK_BROTH[id], true);
-    food = b.children.slice(2, -2);                       // soup and toppings (not the bowl, not the chopsticks)
+    const b = ramenBowl(g, 0, 0, 0, COOK_BROTH[id], false);
+    food = b.children.slice(2);                           // soup and toppings (not the bowl)
     g.userData.soup = food[0];
   } else if (id === 'gyoza') {
     plate(.12);
@@ -93,7 +96,7 @@ function cookDish(id) {
     for (const x of [-.022, .022]) { const e = mesh(new THREE.SphereGeometry(.024, 12, 8), std('#F7F1E2'), x, .03, 0, g, false); e.scale.set(1, .75, 1.25); const y = mesh(new THREE.CircleGeometry(.012, 12), std('#E8902A', { roughness: .3 }), x, .049, 0, g, false); y.rotation.x = -Math.PI / 2; food.push(e, y); }
   } else return null;                                     // 替え玉 and 大盛り go into the bowl, not on their own plate
   g.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
-  g.userData.food = food;
+  g.userData.food = food; g.userData.id = id;
   return g;
 }
 
@@ -105,37 +108,107 @@ function cookSpots(s) {
   const stand = Math.abs(fz) > .5
     ? [Math.min(Math.max(s.x, kxA + .45), RAMEN.xb - 1.0), kz - .75, 0]     // the long leg: across the work table, facing you
     : [kxA + .4, Math.min(Math.max(s.z, RAMEN.za + .95), kz - .6), -Math.PI / 2];   // the short leg: facing you across it
-  const put = i => { const o = [0, .27, -.27, .5][i] || 0; return new THREE.Vector3(s.x + fx * .55 + along[0] * o, F + .92, s.z + fz * .55 + along[1] * o); };
-  return { stand, put };
+  // each stool has a caddy on one side of it on the ledge (176): extra dishes go the other way
+  const sg = RAMEN.stools.indexOf(s) % 2 ? 1 : -1, long = Math.abs(fz) > .5;
+  const onLedge = (o, y) => long ? new THREE.Vector3(s.x + along[0] * o, F + 1.262 + y, kz + .15) : new THREE.Vector3(kxA - .15, F + 1.262 + y, s.z + along[1] * o);
+  const ledge = i => onLedge([0, .25, .5][i] * sg || 0, 0);                 // up on the raised ledge, where he serves and you give it back
+  const ticket = i => onLedge(-.08 + i * .07, i * .002);                    // your 食券, side by side on the ledge (361)
+  const put = i => { const o = ([0, .27, .52][i] || 0) * -sg; return new THREE.Vector3(s.x + fx * .5 + along[0] * o, F + .92, s.z + fz * .5 + along[1] * o); };   // down in front of you
+  return { stand, put, ledge, ticket };
 }
 
 function placeRamenCook() {
   const P = COOK3D, kxA = RAMEN.fx + 3.6, kz = RAMEN.za + 2.2, F = .16;
   const home = [kxA + 1.85, kz - 1.0, Math.PI], boiler = [kxA + 3.25, kz - 1.0, Math.PI];
   P.root.position.set(home[0], F, home[1]); P.root.rotation.y = home[2]; P.root.visible = true; P.speed = 1.2;
-  const S = { inside: false, order: null, phase: '', t: 0, served: [], bites: 0, eating: false, idleT: 4, carry: null };
+  const S = { inside: false, order: null, phase: '', t: 0, served: [], bites: 0, where: '', clear: null, idleT: 4, carry: null, side: new THREE.Vector3(), toMe: new THREE.Vector3() };
   RAMEN.cook = S;
   const arrived = () => !P.target || !P.path.length && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
   const go = spot => P.goTo(...spot);
-  const clearServed = () => { for (const d of S.served) scene.remove(d); S.served = []; S.bites = 0; S.eating = false; };
+  const clearServed = () => { for (const d of S.served) scene.remove(d); S.served = []; S.bites = 0; S.where = ''; S.clear = null; sticks.visible = false; };
 
-  // the E key while seated (360): eat, as long as there is something left in front of you
+  // ---- eating. S.where: 'up' (on the ledge, as served) → 'down' (in front of you) → 'back' (up again, for him to take)
+  const ss = k => k * k * (3 - 2 * k), seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+  const moveDishes = (from, to, dur, end) => playAnim(dur, k => {
+    const e = ss(k);
+    for (const d of S.served) { d.position.lerpVectors(d.userData[from], d.userData[to], e); d.position.y += Math.sin(e * Math.PI) * .07; }
+  }, end);
+  // your chopsticks (割り箸): resting beside the food once it's down; each bite lifts a little of it to your mouth
+  const sticks = new THREE.Group(), bite = new THREE.Group(), stickM = std('#E6CB98', { roughness: .7 });
+  for (const x of [-.007, .007]) box(.007, .007, .23, stickM, x, 0, -.115, sticks, false);   // the tips at the group's origin, the rest toward you
+  sticks.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
+  sticks.visible = bite.visible = false; scene.add(sticks, bite);
+  const biteOf = d => {                                  // what the chopsticks pick up from this dish
+    while (bite.children.length) bite.remove(bite.children[0]);
+    const id = d.userData.id;
+    if (COOK_BROTH[id]) for (let i = 0; i < 5; i++) cyl(.0025, .0025, .11, std('#E9CF7A', { roughness: .5 }), (i - 2) * .004, -.05, (i % 2) * .004, 5, bite, false);   // noodles, hanging
+    else if (id === 'gyoza') { const g = mesh(new THREE.SphereGeometry(.02, 10, 8), std('#D9A55A'), 0, -.012, 0, bite, false); g.scale.set(.7, .8, 1.3); }
+    else if (id === 'ajitama') mesh(new THREE.SphereGeometry(.018, 10, 8), std('#F7F1E2'), 0, -.014, 0, bite, false);
+    else mesh(new THREE.SphereGeometry(.016, 10, 8), std(id === 'chahan' ? '#E0B660' : '#F7F5EE', { roughness: .8 }), 0, -.012, 0, bite, false);   // a bit of rice
+    bite.traverse(m => { if (m.isMesh) dynamic.add(m); });
+  };
+  // where they rest: flat on the counter between you and the bowl, tips to the left, the way you lay them down
+  const rest = () => { const p = S.served[0].userData.down; return new THREE.Vector3(p.x, p.y + .008, p.z).addScaledVector(S.toMe, .14).addScaledVector(S.side, -.1); };
+  const restQ = () => { const r = rest(), o = new THREE.Object3D(); o.position.copy(r); o.lookAt(r.clone().sub(S.side)); return o.quaternion.clone(); };
+  const aimQ = (tip, cam) => { const o = new THREE.Object3D(); o.position.copy(tip); o.lookAt(tip.clone().multiplyScalar(2).sub(cam)); return o.quaternion; };   // the ends back toward your hand
+  const restSticks = () => { sticks.position.copy(rest()); sticks.quaternion.copy(restQ()); };
+  const aimSticks = (tip, cam, w = 1) => { sticks.position.copy(tip); sticks.quaternion.slerpQuaternions(restQ(), aimQ(tip, cam), w); };
+  const showFood = () => {
+    for (const d of S.served) {
+      const br = d.userData.beer; if (br) { const k = 1 - S.bites / 4; br.scale.y = Math.max(.02, k); br.position.y = .002 + .06 * k; br.visible = k > 0; }
+      const food = d.userData.food, n = Math.ceil(food.length * S.bites / 4);
+      if (d.userData.soup) { d.userData.soup.position.y = .085 - S.bites * .012; food.slice(1).forEach((m, i) => { m.visible = i >= n - 1 && S.bites < 4; }); }
+      else food.forEach((m, i) => { m.visible = i >= n && S.bites < 4; });
+    }
+  };
+  const takeBite = () => {
+    const eats = S.served.filter(d => d.userData.id !== 'biru'), d = eats.length ? eats[S.bites % eats.length] : S.served[0];
+    const cam = new THREE.Vector3(), fwd = new THREE.Vector3(), p0 = player.pitch, pe = Math.min(p0, -.45);
+    if (d.userData.id !== 'biru') biteOf(d);
+    const r = rest(), dish = d.userData.down.clone().add(new THREE.Vector3(0, .08, 0)), mouth = new THREE.Vector3(), tip = new THREE.Vector3();
+    let done = false;
+    playAnim(1.5, k => {
+      player.pitch = p0 + (pe - p0) * ss(seg(k, 0, .25)) + Math.sin(seg(k, .35, .85) * Math.PI) * .22;   // look down at the bowl, up a little as the bite comes
+      camera.getWorldPosition(cam); camera.getWorldDirection(fwd);
+      mouth.copy(cam).addScaledVector(fwd, .2).add(new THREE.Vector3(0, -.07, 0));
+      if (k < .3) tip.lerpVectors(r, dish, ss(seg(k, 0, .3)));                                  // into the bowl
+      else if (k < .4) tip.copy(dish).add(new THREE.Vector3(0, -.03 * Math.sin(seg(k, .3, .4) * Math.PI), 0));
+      else if (k < .75) tip.lerpVectors(dish, mouth, ss(seg(k, .4, .75)));                      // up to your mouth
+      else if (k < .85) tip.copy(mouth);
+      else tip.lerpVectors(mouth, r, ss(seg(k, .85, 1)));                                       // and back down to rest
+      aimSticks(tip, cam, ss(seg(k, 0, .2)) - ss(seg(k, .85, 1)));             // picked up, turned toward you, laid back down
+      bite.visible = d.userData.id !== 'biru' && k > .35 && k < .8; bite.position.copy(tip);
+      if (k >= .78 && !done) {                                                                  // ずるずる
+        done = true; S.bites++; showFood();
+        sfxLevel('ticket'); sfxHiss(0, .35, .05, { f: 900, q: .8 }); sfxHiss(.4, .25, .04, { f: 1100, q: .8 });
+      }
+    }, () => {
+      bite.visible = false; restSticks();
+      if (S.bites >= 4) setTimeout(() => {
+        cookSay(COOK_LINES.gochiso);
+        setTimeout(() => S.where === 'down' && toast(`<kbd>E</kbd> ${rubyHTML([['上', 'あ'], ['げる', '']])}<br><small>${tmTr('Put the bowl back up on the counter for the cook.', '把碗放回台上，让厨师收走。')}</small>`, 3200), 2600);
+      }, 300);
+    });
+  };
+  // E while seated (360): first it comes down from the ledge (いただきます), then each press is a bite
   seatedActs.push({
-    when: () => S.served.length && S.bites < 4 && RAMEN.stools.includes(seated.seat) && S.servedAt === seated.seat,
+    when: () => S.served.length && S.where !== 'back' && S.bites < 4 && S.servedAt === seated.seat,
     word: () => 'taberu',
     act: () => {
-      if (S.bites === 0) cookSay(COOK_LINES.itadaki);
-      S.bites++;
-      sfxLevel('ticket'); sfxHiss(0, .35, .05, { f: 900, q: .8 }); sfxHiss(.42, .3, .04, { f: 1100, q: .8 });   // ずるずる
-      for (const d of S.served) {
-        const br = d.userData.beer; if (br) { const k = 1 - S.bites / 4; br.scale.y = Math.max(.02, k); br.position.y = .002 + .06 * k; br.visible = k > 0; }
-        const food = d.userData.food, n = Math.ceil(food.length * S.bites / 4);
-        if (d.userData.soup) { d.userData.soup.position.y = .085 - S.bites * .012; food.slice(1).forEach((m, i) => { m.visible = i >= n - 1 && S.bites < 4; }); }
-        else food.forEach((m, i) => { m.visible = i >= n && S.bites < 4; });
-      }
-      if (S.bites === 4) setTimeout(() => { cookSay(COOK_LINES.gochiso); S.thank = 3.2; }, 900);
-      const p0 = player.pitch, pe = Math.min(p0, -.4);                       // lean in over the bowl, and stay looking at it
-      playAnim(.9, k => { player.pitch = p0 + (pe - p0) * Math.min(1, k * 2) - Math.sin(k * Math.PI) * .18; }, () => {});
+      if (S.where === 'down') return takeBite();
+      cookSay(COOK_LINES.itadaki); sfxTone(700, 0, .05, .04);
+      moveDishes('up', 'down', .8, () => {
+        S.where = 'down'; restSticks(); sticks.visible = true; setTimeout(takeBite, 250);
+      });
+    },
+  });
+  // finished: E puts it back up on the ledge, and he comes to take it
+  seatedActs.push({
+    when: () => S.served.length && S.where === 'down' && S.bites >= 4 && S.servedAt === seated.seat,
+    word: () => 'ageru',
+    act: () => {
+      sticks.visible = false; sfxTone(600, 0, .05, .04);
+      moveDishes('down', 'up', .8, () => { S.where = 'back'; S.clear = S.servedAt; sfxTone(500, 0, .05, .05); });
     },
   });
 
@@ -149,10 +222,8 @@ function placeRamenCook() {
       S.inside = false;
       if (S.served.length || S.order) cookSay(COOK_LINES.arigato);
       clearServed(); if (S.carry) { P.root.remove(S.carry.g); S.carry = null; }
-      S.order = null; S.phase = ''; go(home);
+      S.order = null; S.phase = ''; S.clearing = ''; go(home);
     }
-    // after ごちそうさまでした
-    if (S.thank && (S.thank -= dt) <= 0) { S.thank = 0; cookSay(COOK_LINES.arigato); P.act('bow'); }
     // tickets on the counter in front of you: he comes to take them
     if (!S.order && seated && RAMEN.stools.includes(seated.seat)) {
       const fresh = TM.placed.filter(t => !t.taken);
@@ -192,18 +263,33 @@ function placeRamenCook() {
       S.phase = 'serve'; S.t = 0; P.act('offer');
       setTimeout(() => {
         if (!S.carry) return;
-        const { put } = cookSpots(O.seat);
+        const { put, ledge } = cookSpots(O.seat), s = O.seat;
         if (S.served.length) clearServed();
-        S.carry.dishes.forEach((d, i) => { const p = put(i); d.position.copy(p); d.rotation.y = O.seat.yaw; scene.add(d); S.served.push(d); });
-        P.root.remove(S.carry.g); S.carry = null; S.servedAt = O.seat; S.bites = 0;
+        S.carry.dishes.forEach((d, i) => { d.userData.up = ledge(i); d.userData.down = put(i); d.position.copy(d.userData.up); d.rotation.y = s.yaw; scene.add(d); S.served.push(d); });
+        S.toMe.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)); S.side.set(Math.cos(s.yaw), 0, -Math.sin(s.yaw));   // toward you, and to your right
+        P.root.remove(S.carry.g); S.carry = null; S.servedAt = O.seat; S.bites = 0; S.where = 'up';
         sfxTone(900, 0, .06, .05); cookSay(COOK_LINES.omatase);
-        if (seated && seated.seat === O.seat) setTimeout(() => S.bites === 0 && toast(`<kbd>E</kbd> ${rubyHTML([['いただきます', '']])}<br><small>${tmTr('Press E to eat.', '按E开吃。')}</small>`, 2600), 2400);
+        if (seated && seated.seat === O.seat) setTimeout(() => S.where === 'up' && toast(`<kbd>E</kbd> ${rubyHTML([['いただきます', '']])}<br><small>${tmTr('Press E to eat.', '按E开吃。')}</small>`, 2600), 2400);
       }, 900);
     } else if (O && S.phase === 'serve' && (S.t += dt) > 2.2) {
       S.order = null; S.phase = ''; go(home);
     }
+    // the empty bowl back up on the ledge: he comes for it, thanks you, and takes it away
+    if (!S.order && S.clear && !S.clearing) { S.clearing = 'go'; const sp = cookSpots(S.clear).stand; P.goTo(sp[0], sp[1], sp[2]); }
+    if (S.clearing === 'go' && arrived()) {
+      S.clearing = 'take'; P.act('offer');
+      setTimeout(() => {
+        if (S.clearing !== 'take') return;
+        const g = new THREE.Group(); g.position.set(0, .98, .3); P.root.add(g);
+        S.served.forEach((d, i) => { scene.remove(d); d.position.set((i - (S.served.length - 1) / 2) * .26, 0, 0); g.add(d); });
+        S.carry = { g, dishes: S.served }; S.served = []; S.bites = 0; S.where = ''; S.clear = null;
+        cookSay(COOK_LINES.arigato); setTimeout(() => P.act('bow'), 1200);
+        setTimeout(() => { S.clearing = 'back'; go(home); }, 2600);
+      }, 800);
+    }
+    if (S.clearing === 'back' && arrived()) { if (S.carry) { P.root.remove(S.carry.g); S.carry = null; } S.clearing = ''; }
     // between orders he works at the pots: a stir, a look at the boiler now and then
-    if (!S.order && arrived() && (S.idleT -= dt) <= 0) {
+    if (!S.order && !S.clearing && arrived() && (S.idleT -= dt) <= 0) {
       S.idleT = 5 + Math.random() * 5;
       const atHome = Math.abs(P.root.position.x - home[0]) < .1;
       if (inside && Math.random() < .4) go(atHome ? boiler : home); else P.act('nod');

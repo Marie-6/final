@@ -163,8 +163,8 @@ onSitHooks.push(s => {
   if (!fresh.length) return;
   fresh.forEach((t, i) => {
     const tk = canvasTex(128, 64, (g, W, H) => { g.fillStyle = '#F4F1E6'; g.fillRect(0, 0, W, H); g.fillStyle = '#B8322B'; g.fillRect(0, 0, W, 10); canvasText(g, t.r.map(p => p[0]).join(''), W / 2, 36, 20, '#1D2B4A', 900, 'center', W - 12); canvasText(g, `No.${t.no}`, W - 22, 55, 10, '#5A6782', 700); });
-    const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), o = -.08 + i * .07;     // toward the counter, then side by side
-    const m = mesh(new THREE.PlaneGeometry(.12, .06), std('#ffffff', { map: tk, roughness: .9 }), s.x + fx * .62 - fz * o, 1.084 + i * .002, s.z + fz * .62 + fx * o, scene, false);
+    const p = cookSpots(s).ticket(i);                                        // up on the raised ledge, side by side (36985)
+    const m = mesh(new THREE.PlaneGeometry(.12, .06), std('#ffffff', { map: tk, roughness: .9 }), p.x, p.y, p.z, scene, false);
     m.rotation.set(-Math.PI / 2, 0, s.yaw + (i - 1) * .12);              // reads the right way up from the stool m.userData.noCollide = true; dynamic.add(m);
     t.mesh = m; TM.placed.push(t);                                          // the cook (36985) picks it up
   });
