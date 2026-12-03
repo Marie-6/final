@@ -10,10 +10,11 @@ const CAFE_PAIR_LOOK = {   // (also their night selves at the ramen shop, 368989
 const CAFE_PAIR = { saki: makePerson3d(CAFE_PAIR_LOOK.saki), ryo: makePerson3d(CAFE_PAIR_LOOK.ryo) };
 for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
 {
-  const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 } };
+  const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 }, sipper: null, sipAt: 0, sinceSip: { saki: 0, ryo: 0 } };
   const rigs = { saki: cafeSipRig(CAFE_PAIR.saki), ryo: cafeSipRig(CAFE_PAIR.ryo) };   // cup and saucer, and the sip (3689875)
   if (params.has('debug')) window.cafePairSip = { rigs, sip: cafeSip, keys: CAFE_SIP_KEYS };   // ?debug: cafePairSip.sip(cafePairSip.rigs.saki)
   const other = who => who === 'saki' ? 'ryo' : 'saki';
+  const atLips = R => cafeSipping(R) && R.t < 3;   // the cup is still up at the mouth (3689875: tipped back from it at 2.95 s)
   people3dStage.push(dt => {
     if (!S.placed) {
       if (!cafeDoor.reg) return;
@@ -45,13 +46,15 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
     // step away mid-line and it stops (their voice and the caption); they pick that line up again when you come back
     if (!near && S.line && cafePairShowing()) {
       if (cafePairSpeaking()) stopVoice();
-      cafePairHide(); S.i = (S.i + CAFE_PAIR_LINES.length - 1) % CAFE_PAIR_LINES.length; S.wait = 1;
+      cafePairHide(); S.i = (S.i + CAFE_PAIR_LINES.length - 1) % CAFE_PAIR_LINES.length; S.wait = 1; S.sipper = null;
     }
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }
     else S.away = 0;
+    // the listener sips their coffee while the other one talks: it starts as the line does and is set down about when it ends
+    if (S.sipper && (S.sipAt -= dt) <= 0) { if (near && !atLips(rigs[other(S.sipper)])) cafeSip(rigs[S.sipper]); S.sipper = null; }   // (fine while the speaker's own cup is going down)
     // the next line when the last one is done (they hold the chat while you talk to someone or walk off)
     // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
-    if (near && !talking && !cafePairSpeaking() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
+    if (near && !talking && !cafePairSpeaking() && !atLips(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker swallows first; they can talk while the cup goes down)
       const l = CAFE_PAIR_LINES[S.i];
       S.line = l; cafePairSay(l);
       const P = CAFE_PAIR[l.who], L = CAFE_PAIR[other(l.who)];
@@ -60,6 +63,9 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
       S.i = (S.i + 1) % CAFE_PAIR_LINES.length;
       S.wait = S.i === 0 ? 9 : .15 + Math.random() * .3;   // after the last line, a quiet pause over their coffee before it starts again
+      // does the listener sip during this line? Now and then, and each of them at least every third time they listen
+      const lis = other(l.who);
+      if (++S.sinceSip[lis] >= 3 || Math.random() < .45) { S.sinceSip[lis] = 0; S.sipper = lis; S.sipAt = .1 + Math.random() * .15; }
     }
     if (S.line && !cafePairShowing()) { S.line = null; for (const P of Object.values(CAFE_PAIR)) P.face = ''; }
     const who = S.line && S.line.who;
