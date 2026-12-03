@@ -46,12 +46,19 @@ function cafePairSay(l, onLen) {
   const est = voiceClean(l.jp).length * .13;
   cafePairT = est + 2.2; cafePairSayT = est;
   speak(l.jp, l.who, undefined, ms => { if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
+  cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
   return cafePairT;
 }
 const cafePairSpeaking = () => cafePairSayT > 0;
 const cafePairShowing = () => cafePairT > 0;
 function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
-function cafePairBubble(dt) {
+// show: whether you are close enough to make out the words (from across the room you hear them, but no caption)
+function cafePairBubble(dt, show = true) {
   cafePairT -= dt; cafePairSayT -= dt;
-  cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking);
+  cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking && show);
 }
+// how loud they are from where you stand (d, metres): full right beside them, about half at 3 m, a fifth at 5 m, a murmur
+// from across the room. Turns down the voice element (364) while it is their line; anyone else's line starts at full volume.
+const cafePairVolume = d => Math.max(.04, Math.min(1, 1 / (1 + ((d - 1.2) / 2) ** 2)));
+let cafePairReq = -1;
+function cafePairLevel(d) { if (cafePairReq === voiceReq && cafePairSpeaking()) voiceEl.volume = cafePairVolume(d); }

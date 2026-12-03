@@ -27,8 +27,19 @@ function blocked(x, z, fy = player.fy) {
     if (b.max.y > base + .35 && b.min.y < base + 1.7 && x > b.min.x - RADIUS && x < b.max.x + RADIUS && z > b.min.z - RADIUS && z < b.max.z + RADIUS) return true;
   return false;
 }
+// standing inside something (a save made where you couldn't stand, or something moved into you): step out to the nearest
+// free floor, searched in rings around you
+function unstick() {
+  const p = player.pos;
+  for (let r = .25; r <= 3; r += .25) for (let a = 0; a < 16; a++) {
+    const x = p.x + Math.cos(a * Math.PI / 8) * r, z = p.z + Math.sin(a * Math.PI / 8) * r, f = floorAt(x, z, player.fy);
+    if (f !== null && !blocked(x, z, f)) { p.x = x; p.z = z; player.fy = f; return true; }
+  }
+  return false;
+}
 // step to (x, z) if there is a floor there within a step of your feet and nothing in the way
 function moveTo(x, z) {
+  if (blocked(player.pos.x, player.pos.z, player.fy) && unstick()) return true;
   const f = floorAt(x, z, player.fy);
   if (f === null || blocked(x, z, f)) return false;
   player.pos.x = x; player.pos.z = z; player.fy = f;
