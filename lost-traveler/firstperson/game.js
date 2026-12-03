@@ -1634,6 +1634,7 @@ function areaAt(x, z) {
   if (player.fy > 5) return z > STA.edge ? 'densha' : 'home';
   if (player.fy > 1) return 'kaidan';
   if (x > STA.x0 && z < STA.zN && z > STA.zS) return x > STA.gx ? 'nai' : 'eki';
+  if (inRamen(x, z)) return 'ramen';   // 176-build-ramen-shop.js
   if (cafeDoor.z && x > cafeDoor.x + .2) return restroom.door && x > restroom.x + .1 ? 'wc' : 'cafe';
   if (z > 4 && z < 26 && x < -6.3) {
     if (x > SCH.fx) return 'yard';
@@ -3071,6 +3072,579 @@ const stoneTex = canvasTex(256, 128, (g, w, h) => {
 stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
 const stone = (w, h, d, x, y, z) => { const t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(w, d) / 1.6, h / .8); return box(w, h, d, std('#ffffff', { map: t }), x, y, z); };
 
+//@src 175-ramen-textures.js
+// ================================================================ ラーメン 一番: sign readings and textures
+// The walk-in ramen shop is built in 176-build-ramen-shop.js. Prices match the menu board outside (wafuFront in 120).
+Object.assign(hint, {
+  ichiban: { ruby: [['ラーメン', ''], ['一番', 'いちばん']], ro: 'rāmen ichiban', en: 'Ramen Ichiban (the shop\'s name: "number one")', zh: '拉面一番（店名："第一"）' },
+  kenbaiki: { ruby: [['券売機', 'けんばいき']], ro: 'kenbaiki', en: 'Meal-ticket machine: buy a ticket here, then give it to the cook', zh: '餐券机：先在这里买餐券，再交给厨师' },
+  shokken: { ruby: [['食券', 'しょっけん'], ['を', ''], ['お', ''], ['買', 'か'], ['い', ''], ['求', 'もと'], ['めください', '']], ro: 'shokken o okaimotome kudasai', en: 'Please buy a meal ticket first', zh: '请先购买餐券' },
+  shoyuRamen: { ruby: [['醤油', 'しょうゆ'], ['ラーメン', ''], ['780', 'ななひゃくはちじゅう'], ['円', 'えん']], ro: 'shōyu rāmen, nanahyaku-hachijū en', en: 'Soy-sauce ramen, 780 yen', zh: '酱油拉面，780日元' },
+  misoRamen: { ruby: [['味噌', 'みそ'], ['ラーメン', ''], ['850', 'はっぴゃくごじゅう'], ['円', 'えん']], ro: 'miso rāmen, happyaku-gojū en', en: 'Miso ramen, 850 yen', zh: '味噌拉面，850日元' },
+  shioRamen: { ruby: [['塩', 'しお'], ['ラーメン', ''], ['780', 'ななひゃくはちじゅう'], ['円', 'えん']], ro: 'shio rāmen, nanahyaku-hachijū en', en: 'Salt ramen, 780 yen', zh: '盐味拉面，780日元' },
+  tonkotsu: { ruby: [['とんこつラーメン', ''], ['880', 'はっぴゃくはちじゅう'], ['円', 'えん']], ro: 'tonkotsu rāmen, happyaku-hachijū en', en: 'Pork-bone broth ramen, 880 yen', zh: '豚骨拉面，880日元' },
+  tsukemen: { ruby: [['つけ', ''], ['麺', 'めん'], ['880', 'はっぴゃくはちじゅう'], ['円', 'えん']], ro: 'tsukemen, happyaku-hachijū en', en: 'Dipping noodles, 880 yen', zh: '蘸面，880日元' },
+  gyoza: { ruby: [['餃子', 'ぎょうざ'], ['380', 'さんびゃくはちじゅう'], ['円', 'えん']], ro: 'gyōza, sanbyaku-hachijū en', en: 'Gyoza (pan-fried dumplings), 380 yen', zh: '煎饺，380日元' },
+  chahan: { ruby: [['チャーハン', ''], ['600', 'ろっぴゃく'], ['円', 'えん']], ro: 'chāhan, roppyaku en', en: 'Fried rice, 600 yen', zh: '炒饭，600日元' },
+  raisu: { ruby: [['ライス', ''], ['150', 'ひゃくごじゅう'], ['円', 'えん']], ro: 'raisu, hyaku-gojū en', en: 'A bowl of rice, 150 yen', zh: '米饭，150日元' },
+  kaedama: { ruby: [['替', 'か'], ['え', ''], ['玉', 'だま'], ['150', 'ひゃくごじゅう'], ['円', 'えん']], ro: 'kaedama, hyaku-gojū en', en: 'Kaedama: more noodles for the soup you have left, 150 yen', zh: '加面（用剩下的汤），150日元' },
+  namaBiru: { ruby: [['生', 'なま'], ['ビール', ''], ['500', 'ごひゃく'], ['円', 'えん']], ro: 'nama bīru, gohyaku en', en: 'Draft beer, 500 yen', zh: '生啤酒，500日元' },
+  osusumeMiso: { ruby: [['本日', 'ほんじつ'], ['の', ''], ['おすすめ', ''], ['味噌', 'みそ'], ['ラーメン', '']], ro: 'honjitsu no osusume: miso rāmen', en: "Today's special: miso ramen", zh: '今日推荐：味噌拉面' },
+  waribashi: { ruby: [['割', 'わ'], ['り', ''], ['箸', 'ばし']], ro: 'waribashi', en: 'Disposable chopsticks: split them apart', zh: '一次性筷子' },
+  rayu: { ruby: [['ラー', ''], ['油', 'ゆ']], ro: 'rāyu', en: 'Chili oil', zh: '辣油' },
+  kosho: { ruby: [['こしょう', '']], ro: 'koshō', en: 'Pepper', zh: '胡椒' },
+  karaage: { ruby: [['唐揚', 'からあ'], ['げ', ''], ['450', 'よんひゃくごじゅう'], ['円', 'えん']], ro: 'karaage, yonhyaku-gojū en', en: 'Fried chicken, 450 yen', zh: '日式炸鸡，450日元' },
+  edamame: { ruby: [['枝豆', 'えだまめ'], ['300', 'さんびゃく'], ['円', 'えん']], ro: 'edamame, sanbyaku en', en: 'Boiled green soybeans, 300 yen', zh: '毛豆，300日元' },
+  ajitama: { ruby: [['味玉', 'あじたま'], ['100', 'ひゃく'], ['円', 'えん']], ro: 'ajitama, hyaku en', en: 'Seasoned soft-boiled egg, 100 yen', zh: '溏心蛋，100日元' },
+  menma: { ruby: [['メンマ', ''], ['150', 'ひゃくごじゅう'], ['円', 'えん']], ro: 'menma, hyaku-gojū en', en: 'Seasoned bamboo shoots, 150 yen', zh: '笋干，150日元' },
+  hanRaisu: { ruby: [['半', 'はん'], ['ライス', ''], ['100', 'ひゃく'], ['円', 'えん']], ro: 'han-raisu, hyaku en', en: 'A half bowl of rice, 100 yen', zh: '半碗米饭，100日元' },
+  oolong: { ruby: [['ウーロン', ''], ['茶', 'ちゃ'], ['250', 'にひゃくごじゅう'], ['円', 'えん']], ro: 'ūroncha, nihyaku-gojū en', en: 'Oolong tea, 250 yen', zh: '乌龙茶，250日元' },
+  drink: { ruby: [['ドリンク', '']], ro: 'dorinku', en: 'Drinks', zh: '饮料' },
+  fuji: { ruby: [['富士山', 'ふじさん']], ro: 'Fujisan', en: 'Mount Fuji', zh: '富士山' },
+});
+
+let _ramenTex;
+function ramenTex() {
+  if (_ramenTex) return _ramenTex;
+  const T = {};
+  // wood boards with grain (horizontal boards, or vertical with horiz = false)
+  const grain = (base, w, h, planks, horiz = true) => canvasTex(w, h, (g, W, Hh) => {
+    const size = (horiz ? Hh : W) / planks;
+    for (let i = 0; i < planks; i++) {
+      g.fillStyle = shade(base, .86 + rand() * .24);
+      horiz ? g.fillRect(0, i * size, W, size) : g.fillRect(i * size, 0, size, Hh);
+      for (let k = 0; k < 12; k++) {
+        g.strokeStyle = `rgba(${rand() < .5 ? '0,0,0' : '255,236,210'},${.04 + rand() * .06})`; g.lineWidth = 1 + rand();
+        g.beginPath(); const o = i * size + rand() * size;
+        if (horiz) { g.moveTo(0, o); for (let x = 0; x <= W; x += 16) g.lineTo(x, o + Math.sin(x * .03 + k) * 2); }
+        else { g.moveTo(o, 0); for (let y = 0; y <= Hh; y += 16) g.lineTo(o + Math.sin(y * .03 + k) * 2, y); }
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(20,10,5,.45)'; horiz ? g.fillRect(0, i * size, W, 1.5) : g.fillRect(i * size, 0, 1.5, Hh);
+    }
+  }, [1, 1]);
+  T.hinoki = grain('#D9B887', 512, 128, 3);          // light counter top
+  T.slats = grain('#7A4E30', 256, 128, 8, false);     // counter front, vertical slats
+  T.ceiling = grain('#9A6A44', 256, 256, 6);
+  T.wainscot = grain('#5A3A26', 256, 128, 6, false);
+  T.darkGrain = grain('#4A2E1E', 256, 64, 2);
+  // terracotta floor tiles
+  T.floor = canvasTex(256, 256, (g, W) => {
+    g.fillStyle = '#3A2A22'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = shade('#8A4A34', .82 + rand() * .22); g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); g.fillStyle = 'rgba(255,220,190,.05)'; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 6); }
+  }, [1, 1]);
+  // white kitchen tiles
+  T.kTile = canvasTex(128, 128, (g, W) => {
+    g.fillStyle = '#B8BDBB'; g.fillRect(0, 0, W, W);
+    for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { g.fillStyle = shade('#F2F3EF', .96 + rand() * .05); g.fillRect(i * 64 + (j % 2) * 32 + 1.5, j * 32 + 1.5, 61, 29); }
+  }, [1, 1]);
+  // a hanging wooden menu tag (木札): the dish written down it, the price at the foot
+  T.tag = (name, price, paper) => canvasTex(96, 288, (g, W, Hh) => {           // paper: a paper strip (短冊) instead of wood
+    g.fillStyle = paper ? '#FBF6EA' : '#E6CB98'; g.fillRect(0, 0, W, Hh);
+    if (paper) { g.fillStyle = '#C8322B'; g.fillRect(0, 0, W, 8); }
+    for (let k = 0; k < (paper ? 0 : 10); k++) { g.strokeStyle = `rgba(120,80,40,${.06 + rand() * .06})`; g.lineWidth = 1 + rand(); g.beginPath(); const o = rand() * W; g.moveTo(o, 0); g.bezierCurveTo(o + 6, Hh * .3, o - 6, Hh * .7, o + 3, Hh); g.stroke(); }
+    const chars = [...name], step = Math.min(44, (Hh - 92) / chars.length);
+    g.fillStyle = '#231A14'; g.font = `600 ${step * .92}px "Klee One"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    chars.forEach((c, i) => g.fillText(c, W / 2, 20 + step * (i + .5)));
+    g.fillStyle = '#B8322B'; g.font = '900 22px "Zen Maru Gothic"'; g.fillText(price, W / 2, Hh - 28);
+  });
+  // paper lantern (提灯): body colour, black rims, ribs, the text twice round
+  T.lantern = (text, body, ink) => canvasTex(256, 128, (g, W, Hh) => {
+    g.fillStyle = body; g.fillRect(0, 0, W, Hh);
+    g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 1.5; for (let y = 8; y < Hh; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.fillStyle = '#1E1A18'; g.fillRect(0, 0, W, 9); g.fillRect(0, Hh - 9, W, 9);
+    const chars = [...text], step = Math.min(30, (Hh - 30) / chars.length);
+    g.fillStyle = ink; g.font = `900 ${step * .95}px "Klee One"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const cx of [W * .25, W * .75]) chars.forEach((c, i) => g.fillText(c, cx, Hh / 2 + (i - (chars.length - 1) / 2) * step));
+  });
+  // the ticket machine's face: header, twelve buttons, the money slots
+  T.kenbaiki = canvasTex(264, 440, (g, W, Hh) => {
+    g.fillStyle = '#E9ECEF'; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = '#1D2B4A'; g.fillRect(0, 0, W, 56);
+    canvasText(g, '食券', W / 2 - 44, 29, 30, '#FFFFFF'); canvasText(g, 'しょっけん', W / 2 + 46, 30, 17, '#F2C230', 700);
+    const items = [['醤油ラーメン', '780', '#D8433F'], ['味噌ラーメン', '850', '#D8433F'], ['塩ラーメン', '780', '#D8433F'],
+                   ['とんこつ', '880', '#D8433F'], ['つけ麺', '880', '#D8433F'], ['替え玉', '150', '#E8873A'],
+                   ['餃子', '380', '#3C8D5D'], ['チャーハン', '600', '#3C8D5D'], ['ライス', '150', '#3C8D5D'],
+                   ['大盛り', '100', '#2F6FB8'], ['味玉', '100', '#2F6FB8'], ['生ビール', '500', '#C9A030']];
+    items.forEach(([name, p, c], i) => {
+      const bx = 10 + (i % 3) * 83, by = 68 + Math.floor(i / 3) * 62;
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.roundRect(bx + 2, by + 3, 78, 54, 8); g.fill();
+      g.fillStyle = c; g.beginPath(); g.roundRect(bx, by, 78, 54, 8); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(bx + 4, by + 3, 70, 10);
+      canvasText(g, name, bx + 39, by + 20, 15, '#FFFFFF', 900, 'center', 70);
+      canvasText(g, p + '円', bx + 39, by + 41, 15, '#FFF6D8', 700);
+      g.fillStyle = '#9FE09A'; g.beginPath(); g.arc(bx + 70, by + 46, 3, 0, 7); g.fill();     // the little "lit" lamp
+    });
+    // the money side: coin slot, note slot, change
+    g.fillStyle = '#C9CED4'; g.fillRect(0, 322, W, Hh - 322);
+    g.fillStyle = '#2A2E36'; g.fillRect(28, 344, 46, 8); g.fillRect(118, 340, 124, 14);
+    canvasText(g, '硬貨', 51, 370, 14, '#2A2E36', 700); canvasText(g, '紙幣', 180, 372, 14, '#2A2E36', 700);
+    g.fillStyle = '#111'; g.fillRect(150, 392, 90, 34); g.fillStyle = '#7FE07A'; g.font = '700 18px monospace'; g.textAlign = 'right'; g.fillText('0', 232, 410);
+    canvasText(g, 'おつり', 70, 412, 14, '#2A2E36', 700);
+  });
+  // a sliding door panel (引き戸): dark frame, frosted panes, a wooden kickboard, the recessed pull
+  T.door = canvasTex(128, 272, (g, W, Hh) => {
+    g.fillStyle = '#3E2A1E'; g.fillRect(0, 0, W, Hh);
+    const kick = Hh * .76;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) {
+      const x = 10 + i * 56, y = 10 + j * ((kick - 14) / 4), w = 52, h = (kick - 14) / 4 - 4;
+      const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#F4EEDF'); gr.addColorStop(1, '#E2D8C2'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+    }
+    g.fillStyle = '#6E4A30'; g.fillRect(10, kick, W - 20, Hh - kick - 10);
+    g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 18; x < W - 12; x += 14) g.fillRect(x, kick + 4, 2, Hh - kick - 18);
+    g.fillStyle = '#1A120C'; g.beginPath(); g.ellipse(W - 22, Hh * .5, 5, 14, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(22, Hh * .5, 5, 14, 0, 0, 7); g.fill();
+  });
+  // indigo noren for the kitchen doorway: waves (青海波) and the shop's name
+  T.noren = canvasTex(256, 192, (g, W, Hh) => {
+    g.fillStyle = '#24365C'; g.fillRect(0, 0, W, Hh);
+    g.strokeStyle = 'rgba(244,240,230,.85)'; g.lineWidth = 2;
+    for (let row = 0; row < 4; row++) for (let x = -20 + (row % 2) * 16; x < W + 32; x += 32) { const y = Hh - row * 14; for (const r of [15, 10, 5]) { g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.stroke(); } }
+    g.fillStyle = '#F4F0E6'; g.font = '900 62px "Klee One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('一番', W / 2, Hh * .36);
+    g.fillStyle = 'rgba(0,0,0,.35)'; for (const x of [W / 3, 2 * W / 3]) g.fillRect(x - 1.5, 14, 3, Hh);
+  });
+  // posters: Mount Fuji, a draft-beer ad, today's special on a blackboard
+  T.fuji = canvasTex(192, 256, (g, W, Hh) => {
+    const sky = g.createLinearGradient(0, 0, 0, Hh); sky.addColorStop(0, '#F6E3C0'); sky.addColorStop(1, '#F0C9A0'); g.fillStyle = sky; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = '#D8433F'; g.beginPath(); g.arc(W * .7, Hh * .26, 26, 0, 7); g.fill();
+    g.fillStyle = '#3E5E8A'; g.beginPath(); g.moveTo(-10, Hh * .78); g.lineTo(W * .5, Hh * .34); g.lineTo(W + 10, Hh * .78); g.fill();
+    g.fillStyle = '#F7F5EE'; g.beginPath(); g.moveTo(W * .37, Hh * .46); g.lineTo(W * .5, Hh * .34); g.lineTo(W * .63, Hh * .46); g.lineTo(W * .57, Hh * .44); g.lineTo(W * .52, Hh * .48); g.lineTo(W * .46, Hh * .44); g.fill();
+    g.fillStyle = '#2C4A70'; g.fillRect(0, Hh * .78, W, Hh * .22);
+    g.strokeStyle = '#F7F5EE'; g.lineWidth = 2; for (let x = 0; x < W; x += 22) { g.beginPath(); g.arc(x, Hh * .86, 10, Math.PI, 0); g.stroke(); }
+    g.fillStyle = '#231A14'; g.font = '600 30px "Klee One"'; g.textAlign = 'center'; [...'富士山'].forEach((c, i) => g.fillText(c, 22, 40 + i * 32));
+  });
+  T.beer = canvasTex(192, 256, (g, W, Hh) => {
+    g.fillStyle = '#B8322B'; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(W / 2, Hh * .45); g.arc(W / 2, Hh * .45, W, i * Math.PI / 6, i * Math.PI / 6 + .2); g.fill(); }
+    g.fillStyle = '#E8A92E'; g.fillRect(W * .32, Hh * .3, W * .36, Hh * .38);
+    g.fillStyle = '#FFF8EA'; g.beginPath(); g.ellipse(W / 2, Hh * .3, W * .2, 16, 0, 0, 7); g.fill();
+    g.strokeStyle = '#FFF8EA'; g.lineWidth = 6; g.beginPath(); g.arc(W * .7, Hh * .48, 18, -Math.PI / 2, Math.PI / 2); g.stroke();
+    canvasText(g, '生ビール', W / 2, Hh * .79, 34, '#FFFFFF');
+    canvasText(g, '500円', W / 2, Hh * .91, 24, '#F2C230');
+  });
+  T.osusume = canvasTex(256, 192, (g, W, Hh) => {
+    g.fillStyle = '#2E3B32'; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 40; i++) g.fillRect(rand() * W, rand() * Hh, 30, 2);
+    canvasText(g, '本日のおすすめ', W / 2, 30, 26, '#F4E7B0', 600);
+    canvasText(g, '味噌ラーメン', W / 2 + 26, 92, 30, '#FFFFFF', 600);
+    canvasText(g, '850円', W / 2 + 26, 142, 28, '#F2A3A0', 600);
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.beginPath(); g.arc(46, 108, 26, 0, Math.PI); g.stroke(); g.beginPath(); g.moveTo(18, 108); g.lineTo(74, 108); g.stroke();
+    for (const dx of [-8, 4, 14]) { g.beginPath(); g.moveTo(46 + dx, 98); g.bezierCurveTo(40 + dx, 88, 54 + dx, 82, 46 + dx, 72); g.stroke(); }
+  });
+  // a ramen bowl's outside: white, red rim, the 雷紋 (thunder spiral) band
+  T.bowl = canvasTex(512, 64, (g, W, Hh) => {
+    g.fillStyle = '#FBF8F1'; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = '#B8322B'; g.fillRect(0, 0, W, 6);
+    g.strokeStyle = '#B8322B'; g.lineWidth = 3;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x + 4, 38); g.lineTo(x + 4, 14); g.lineTo(x + 28, 14); g.lineTo(x + 28, 34); g.lineTo(x + 12, 34); g.lineTo(x + 12, 22); g.lineTo(x + 20, 22); g.lineTo(x + 20, 28); g.stroke(); }
+    g.fillRect(0, 42, W, 3);
+  });
+  // soup seen from above, with noodles and green onion; one per broth
+  T.broth = {};
+  for (const [k, c] of [['shoyu', '#8E5426'], ['miso', '#BE8438'], ['tonkotsu', '#E6D6B4']]) T.broth[k] = canvasTex(192, 192, (g, W) => {
+    g.fillStyle = c; g.fillRect(0, 0, W, W);
+    g.strokeStyle = '#F1DC9A'; g.lineWidth = 4;
+    for (let i = 0; i < 26; i++) { g.beginPath(); const y = 40 + rand() * 110; g.moveTo(30, y); g.bezierCurveTo(70, y - 22 + rand() * 44, 120, y - 22 + rand() * 44, 160, y + rand() * 10); g.stroke(); }
+    for (let i = 0; i < 30; i++) { g.fillStyle = rand() < .5 ? '#5FA13A' : '#9CCB5E'; g.beginPath(); g.arc(50 + rand() * 90, 50 + rand() * 90, 3 + rand() * 3, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,200,80,.35)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(rand() * W, rand() * W, 1.5 + rand() * 3, 0, 7); g.fill(); }
+  });
+  T.naruto = canvasTex(64, 64, (g, W) => {
+    g.fillStyle = '#FBF6F0'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
+    g.strokeStyle = '#E2708A'; g.lineWidth = 4; g.beginPath(); for (let a = 0; a < 14; a += .2) { const r = a * 1.9; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.stroke();
+  });
+  return _ramenTex = T;
+}
+AREA_BADGE.ramen = 'ラーメン 一番<small>Ramen shop · rāmen-ya · tap the menu tags to read them</small>';
+//@src 176-build-ramen-shop.js
+// ================================================================ ラーメン 一番 (walk-in)
+// The ramen shop on the right side of the street, between the office block (z -12) and the tall block (z -22).
+// From the street it keeps its old wafu front (lattice, noren, red lanterns, the menu board: wafuFront in 120).
+// Inside, x runs from the street wall (6) to the kitchen's back wall, z from -22 to -12:
+//   the door, a wooden 引き戸 you open yourself, in the middle of the front, the 券売機 just inside to the right,
+//   a small L-shaped counter with six tall stools in the back-left corner under a little tiled roof, the open kitchen
+//   inside the L with its pots of soup, three small tables with benches along the right wall, two tables for two in the
+//   middle, beer crates by the window.
+const RAMEN = { fx: 0, za: 0, zb: 0, xb: 0, xMax: 0, steam: [] };
+function inRamen(x, z) { return RAMEN.fx && x > RAMEN.fx + .1 && x < RAMEN.xb && z > RAMEN.za && z < RAMEN.zb; }
+
+// a bowl of ramen with its toppings; y is the table top
+function ramenBowl(parent, x, y, z, kind = 'shoyu', withSticks = true) {
+  const T = ramenTex(), g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const white = std('#FBF8F1', { roughness: .3 });
+  const side = new THREE.Mesh(new THREE.CylinderGeometry(.115, .06, .08, 24, 1, true), std('#ffffff', { map: T.bowl, roughness: .3, side: THREE.DoubleSide }));
+  side.position.y = .055; g.add(side);
+  cyl(.06, .05, .016, white, 0, .008, 0, 18, g, false);
+  if (!kind) return g;                     // an empty bowl, waiting
+  const soup = mesh(new THREE.CircleGeometry(.108, 24), std('#ffffff', { map: T.broth[kind], roughness: .25 }), 0, .085, 0, g, false); soup.rotation.x = -Math.PI / 2;
+  const pork = cyl(.04, .04, .012, std('#C98A6E', { roughness: .5 }), -.035, .09, .03, 16, g, false); pork.rotation.x = .12;
+  cyl(.041, .041, .008, std('#8E4E34'), -.035, .088, .03, 16, g, false).rotation.x = .12;
+  const nori = box(.07, .09, .004, std('#1F2A22', { roughness: .6 }), .0, .11, -.075, g, false); nori.rotation.x = -.35;
+  const egg = mesh(new THREE.SphereGeometry(.024, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#F7F1E2'), .045, .084, .035, g, false); egg.scale.set(1, .7, 1.25);
+  const yolk = mesh(new THREE.CircleGeometry(.012, 12), std('#E8902A', { roughness: .3 }), .045, .1, .035, g, false); yolk.rotation.x = -Math.PI / 2;
+  const nar = mesh(new THREE.CircleGeometry(.022, 16), std('#ffffff', { map: T.naruto }), .03, .089, -.03, g, false); nar.rotation.x = -Math.PI / 2;
+  for (let i = 0; i < 3; i++) box(.012, .008, .045, std('#B98A3E'), -.06 + i * .016, .089, -.02, g, false);   // menma
+  if (withSticks) for (const dz of [-.012, .012]) box(.24, .008, .008, std('#E6CB98'), .0, .099, .13 + dz, g, false);
+  return g;
+}
+// a small maneki-neko, waving
+function manekiNeko(parent, x, y, z, ry = 0, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); parent.add(g);
+  const w = std('#FBF8F1', { roughness: .35 }), red = std('#C8322B', { roughness: .4 }), gold = std('#E2B23A', { roughness: .3, metalness: .5 });
+  mesh(new THREE.SphereGeometry(.09, 14, 10), w, 0, .09, 0, g, false).scale.set(1, 1.05, .85);
+  mesh(new THREE.SphereGeometry(.075, 14, 10), w, 0, .22, .01, g, false);
+  for (const sx of [-1, 1]) { const ear = mesh(new THREE.ConeGeometry(.025, .045, 4), w, sx * .045, .29, .0, g, false); ear.rotation.z = -sx * .3; }
+  mesh(new THREE.TorusGeometry(.06, .01, 6, 16), red, 0, .155, .01, g, false).rotation.x = Math.PI / 2;
+  mesh(new THREE.SphereGeometry(.014, 8, 6), gold, 0, .14, .07, g, false);
+  const paw = cyl(.02, .022, .09, w, .07, .26, .02, 8, g, false); paw.rotation.z = -.25;
+  const coin = box(.05, .07, .01, gold, -.03, .09, .08, g, false); coin.rotation.z = .2;
+  for (const sx of [-1, 1]) box(.012, .004, .002, std('#222'), sx * .03, .23, .083, g, false);
+}
+
+function buildRamenShop(B) {
+  const fx = B.fx, za = Math.min(B.uToZ(0), B.uToZ(B.len)) + .2, zb = Math.max(B.uToZ(0), B.uToZ(B.len)) - .2;
+  const xb = fx + 8.2, H = B.groundH, dz = B.zc, zc = (za + zb) / 2, F = .16;      // F: the floor
+  const G = new THREE.Group(); scene.add(G);
+  const T = ramenTex();
+  const tex = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return c; };
+  const plaster = std('#EADCC0', { roughness: .95 }), darkWood = std('#ffffff', { map: tex(T.darkGrain, 1, 1), roughness: .6 }), beamM = std('#3A2618', { roughness: .7 });
+  const steel = std('#C9CED4', { roughness: .3, metalness: .75 }), steelDark = std('#8A9098', { roughness: .4, metalness: .7 });
+  const white = std('#FBF8F1', { roughness: .3 }), glassM = new THREE.MeshStandardMaterial({ color: '#E4F2F8', transparent: true, opacity: .35, roughness: .05, depthWrite: false });
+  Object.assign(RAMEN, { fx, za, zb, xb, xMax: fx + 4.6 });
+
+  // ---------- room: tiled floor, plank ceiling with dark beams
+  const fl = mesh(new THREE.PlaneGeometry(xb - fx, zb - za + .2), std('#ffffff', { map: tex(T.floor, (xb - fx) / 1.2, (zb - za) / 1.2), roughness: .55 }), (fx + xb) / 2, F, zc, G, false); fl.rotation.x = -Math.PI / 2;
+  const ce = mesh(new THREE.PlaneGeometry(xb - fx, zb - za + .2), std('#ffffff', { map: tex(T.ceiling, (xb - fx) / 2, (zb - za) / 2) }), (fx + xb) / 2, H - .02, zc, G, false); ce.rotation.x = Math.PI / 2;
+  box(xb - fx, .1, zb - za + .2, std('#2A1E18'), (fx + xb) / 2, H + .04, zc, G);
+  for (let x = fx + 1.1; x < xb; x += 1.6) box(.2, .24, zb - za, beamM, x, H - .13, zc, G, false);
+
+  // side walls: dark wood wainscot to 1.1 m, warm plaster above, a rail on top of the wainscot
+  const wallSet = (len, cx, cz, rot) => {
+    const w = new THREE.Group(); w.position.set(cx, 0, cz); w.rotation.y = rot; G.add(w);
+    box(len, H, .2, plaster, 0, H / 2, -.1, w);
+    box(len, .95, .04, std('#ffffff', { map: tex(T.wainscot, Math.max(1, Math.round(len / .9)), 1) }), 0, F + .475, .02, w);
+    box(len, .06, .08, beamM, 0, F + .97, .03, w); box(len, .12, .06, beamM, 0, F + .06, .03, w);
+  };
+  // the left wall: wainscot by the window, white tiles behind the counter where the kitchen is (from fx + 2.9, see the counter)
+  wallSet(2.9, fx + 1.45, za - .1, 0);
+  box(xb - fx - 2.9, 2.1 - F, .2, std('#ffffff', { map: tex(T.kTile, (xb - fx - 2.9) / .5, (2.1 - F) / .5), roughness: .25 }), (fx + 2.9 + xb) / 2, (2.1 + F) / 2, za - .1, G);
+  box(xb - fx - 2.9, H - 2.1, .2, plaster, (fx + 2.9 + xb) / 2, (2.1 + H) / 2, za - .1, G);
+  wallSet(xb - fx, (fx + xb) / 2, zb + .1, Math.PI);                                  // the right wall
+  // the back wall: white tiles behind the kitchen (the counter's long leg ends at za + 2.9), wainscot and plaster in the dining room
+  const kb = za + 2.9;
+  box(.2, 2.1 - F, kb - za + .1, std('#ffffff', { map: tex(T.kTile, (kb - za) / .5, (2.1 - F) / .5), roughness: .25 }), xb + .1, (2.1 + F) / 2, (za - .1 + kb) / 2, G);
+  box(.2, H - 2.1, kb - za + .1, plaster, xb + .1, (2.1 + H) / 2, (za - .1 + kb) / 2, G);
+  wallSet(zb + .1 - kb, xb + .1, (kb + zb + .1) / 2, -Math.PI / 2);
+
+  // ---------- the street wall, from inside: plaster with lattice windows, the door in the middle
+  const DW = 1.05, d0 = dz - DW, d1 = dz + DW;
+  const outWall = std(shade('#EFE6D6', .95));
+  for (const [a, b] of [[za - .1, d0], [d1, zb + .1]]) {
+    const len = b - a, m = (a + b) / 2;
+    box(.16, H, len, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, H / 2, m, G);
+    box(.04, .95, len, std('#ffffff', { map: tex(T.wainscot, Math.max(1, Math.round(len / .9)), 1) }), fx + .18, F + .475, m, G, false);
+    box(.06, .06, len, beamM, fx + .19, F + .97, m, G, false);
+    // a lattice window lit by the street, in a dark frame, with a sill; away from the door (the ticket machine stands there)
+    const ww = 1.6, m2 = a < dz ? a + .35 + ww / 2 : b - .35 - ww / 2, lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set(ww / 1.6, 1);
+    const win = mesh(cardGeo, glowMat(lt, lt, .45, .2, { roughness: .8 }), fx + .165, 1.85, m2, G, false); win.rotation.y = Math.PI / 2; win.scale.set(ww, 1.2, 1);
+    for (const y of [1.22, 2.48]) box(.06, .06, ww + .1, beamM, fx + .19, y, m2, G, false);
+    for (const z of [m2 - ww / 2, m2 + ww / 2]) box(.06, 1.3, .06, beamM, fx + .19, 1.85, z, G, false);
+    box(.14, .04, ww + .1, beamM, fx + .22, 1.2, m2, G, false);
+  }
+  box(.16, H - 2.4, 2 * DW, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, (2.4 + H) / 2, dz, G);
+  for (const z of [d0, d1]) box(.24, 2.4 - F, .08, beamM, fx + .08, (2.4 + F) / 2, z, G);
+  box(.24, .08, 2 * DW + .08, beamM, fx + .08, 2.4, dz, G);
+  box(.24, .012, 2 * DW, steelDark, fx + .08, F + .006, dz, G, false).userData.noCollide = true;   // the door track: you walk over it
+
+  // the door: a fixed panel on the inner track, and a sliding panel on the outer track that slides over it
+  const doorFace = std('#ffffff', { map: T.door, roughness: .7 }), doorEdge = std('#3E2A1E');
+  const DH = 2.4 - F - .02;
+  box(.04, DH, DW, [doorFace, doorFace, doorEdge, doorEdge, doorEdge, doorEdge], fx + .13, F + DH / 2, dz - DW / 2, G);
+  {
+    const p = group(fx + .04, F, dz + DW / 2);
+    box(.04, DH, DW, [doorFace, doorFace, doorEdge, doorEdge, doorEdge, doorEdge], 0, DH / 2, 0, p);
+    p.traverse(o => { if (o.isMesh) o.userData.noCollide = true; }); dynAll(p);
+    const d = { g: p, x: fx + .06, z0: dz, z1: d1, home: dz + DW / 2, dir: -1, slide: DW - .04, open: 0, target: 0 };
+    slideDoors.push(d); RAMEN.door = d;
+    addAction(fx + .06, dz + DW / 2, 1.8, () => d.target ? 'shimeru' : 'akeru', () => { d.target = 1 - d.target; });
+  }
+  sign({ lines: [{ t: 'いらっしゃいませ', size: .55, color: '#5B3A2E' }], w: 1.2, h: .22, bg: '#FFF8EC', fg: '#5B3A2E', frame: false }, fx + .21, 2.7, dz, Math.PI / 2, hint.irasshai);
+
+  // ---------- the ticket machine (券売機), just inside to the right, and the sign asking you to use it
+  { const mz = d1 + .85, mx = fx + .45;
+    box(.52, 1.78, .8, std('#D9DDE2', { roughness: .4, metalness: .3 }), mx, F + .89, mz, G);
+    box(.56, .08, .84, steelDark, mx, F + 1.82, mz, G, false);
+    sign({ tex: T.kenbaiki, w: .66, h: 1.1, frameColor: '#B5BAC1', day: .5, night: .8 }, mx + .27, F + 1.12, mz, Math.PI / 2, hint.kenbaiki);
+    box(.08, .1, .3, std('#2A2E36'), mx + .28, F + .42, mz, G, false);                 // the ticket and change tray
+    RAMEN.machine = { x: mx + .27, z: mz };
+    addAction(mx + .5, mz, 1.6, () => 'shokken', () => openTicketMachine());          // 361-ramen-ticket-machine.js
+    sign({ lines: [{ t: '食券を', size: .3, color: '#B8322B' }, { t: 'お買い求めください', size: .2, color: '#3A2A22' }], w: .8, h: .42, bg: '#FFF8EC', fg: '#3A2A22', frameColor: '#6E4F3E' }, fx + .2, 2.4, mz, Math.PI / 2, hint.shokken);
+  }
+
+  // ---------- the counter: a small L in the back-left corner, six tall stools. The long leg runs along the left wall
+  // under a little tiled roof hung with menu tags and lanterns; the short leg turns back toward the wall at its front end.
+  // The kitchen is inside the L, against the left wall.
+  //   kxA: the short leg's kitchen side (the kitchen runs from here to the back wall)
+  //   kz:  the long leg's kitchen side, zf: its customers' face, xA: the short leg's customers' face
+  const cd = .7, kxA = fx + 3.6, xA = kxA - cd, kz = za + 2.2, zf = kz + cd;
+  const topM = std('#ffffff', { map: tex(T.hinoki, 2, 1), roughness: .4 }), topM2 = std('#ffffff', { map: tex(T.hinoki, 1, 1), roughness: .4 });
+  const lenA = xb + .1 - xA, lenB = kz - za + .1;
+  const frontA = std('#ffffff', { map: tex(T.slats, lenA / 1.2, 1), roughness: .7 }), frontB = std('#ffffff', { map: tex(T.slats, lenB / 1.2, 1), roughness: .7 });
+  const sideM = (front, i) => { const a = [darkWood, darkWood, darkWood, darkWood, darkWood, darkWood]; a[i] = front; return a; };
+  // long leg (along x): body, top overhanging toward the customers, a raised ledge on the kitchen side
+  box(lenA, .86, cd, sideM(frontA, 4), xA + lenA / 2, F + .43, kz + cd / 2, G);
+  box(lenA, .06, cd + .14, topM, xA + lenA / 2, F + .89, kz + (cd + .14) / 2, G);
+  box(lenA - cd, .3, .3, sideM(frontA, 4), kxA + (lenA - cd) / 2, F + 1.07, kz + .15, G);
+  box(lenA - cd, .04, .36, topM, kxA + (lenA - cd) / 2, F + 1.24, kz + .15, G);
+  // short leg (along z), from the wall to the long leg
+  box(cd, .86, lenB, sideM(frontB, 1), xA + cd / 2, F + .43, za - .1 + lenB / 2, G);
+  box(cd + .14, .06, lenB, topM2, xA + (cd - .14) / 2, F + .89, za - .1 + lenB / 2, G);
+  box(.3, .3, lenB + .3, sideM(frontB, 1), kxA - .15, F + 1.07, za - .1 + (lenB + .3) / 2, G);
+  box(.36, .04, lenB + .3, topM2, kxA - .15, F + 1.24, za - .1 + (lenB + .3) / 2, G);
+  // foot rails
+  box(xb - .3 - (xA + .3), .05, .05, steelDark, (xA + .3 + xb - .3) / 2, F + .25, zf + .05, G, false);
+  box(.05, .05, kz - za - .3, steelDark, xA - .05, F + .25, (za + .2 + kz - .1) / 2, G, false);
+
+  // six tall stools with red seats: four along the long leg (facing the wall), two at the short leg (facing the back)
+  const legM = std('#6E4A30'), redSeat = std('#B8392E', { roughness: .55 });
+  const stool = (x, z, ry, top = .72) => {
+    const s = group(x, F, z, ry); G.add(s);
+    cyl(.18, .17, .05, legM, 0, top - .045, 0, 18, s); cyl(.17, .17, .05, redSeat, 0, top - .005, 0, 18, s);
+    for (const [a, b] of [[-.12, -.12], [.12, -.12], [-.12, .12], [.12, .12]]) { const l = box(.04, top - .05, .04, legM, a, (top - .05) / 2, b, s); l.rotation.set(b * .5, 0, -a * .5); }
+    for (const [a, b, rot] of [[0, -.14, 0], [0, .14, 0], [-.14, 0, Math.PI / 2], [.14, 0, Math.PI / 2]]) box(.28, .03, .03, legM, a, .28, b, s, false).rotation.y = rot;
+    box(.3, .04, .04, legM, 0, top * .55, .14, s, false);             // the high footrest
+  };
+  RAMEN.stools = [];
+  const stools = [];                                 // { x, z, dx, dz }: where, and which way the counter is
+  for (let i = 0; i < 4; i++) stools.push({ x: kxA + .3 + i * 1.05, z: zf + .55, dx: 0, dz: -1 });
+  for (const z of [za + .6, za + 1.55]) stools.push({ x: xA - .55, z, dx: 1, dz: 0 });
+  for (const s of stools) { stool(s.x, s.z, Math.atan2(s.dx, s.dz)); addSeat(s.x, s.z, Math.atan2(s.dx, s.dz), 1.42); RAMEN.stools.push(seats[seats.length - 1]); }
+  // on the ledges: chopsticks and the condiments, turned toward the customers
+  const conds = [['#7A2A1A', 'rayu'], ['#E8E2D2', 'kosho'], ['#3A2418', null], ['#D8C9A0', null]];
+  const caddy = (x, z, ry) => {
+    const c = group(x, F + 1.26, z, ry); G.add(c);       // in here the customers are toward -x
+    box(.12, .1, .2, darkWood, 0, .05, -.12, c, false);
+    for (let k = 0; k < 10; k++) box(.006, .2, .006, std('#E6CB98'), -.03 + (k % 5) * .015, .14, -.2 + Math.floor(k / 5) * .04 + (k % 5) * .02, c, false);
+    sign({ lines: [{ t: '割り箸', size: .55, color: '#FFFFFF' }], w: .18, h: .06, bg: '#3A2418', fg: '#FFF', frame: false }, -.065, .05, -.12, -Math.PI / 2, hint.waribashi, c);
+    conds.forEach(([col, h], k) => {
+      const bz = .04 + k * .06;
+      cyl(.022, .022, .11, std(col, { roughness: .3 }), 0, .055, bz, 10, c, false);
+      cyl(.014, .018, .03, std('#D8433F'), 0, .125, bz, 8, c, false);
+      if (h) sign({ lines: [{ t: h === 'rayu' ? 'ラー油' : 'こしょう', size: .5, color: '#3A2A22' }], w: .09, h: .035, bg: '#FFF8EC', fg: '#3A2A22', frame: false }, -.025, .06, bz, -Math.PI / 2, hint[h], c);
+    });
+  };
+  caddy((stools[0].x + stools[1].x) / 2, kz + .15, Math.PI / 2);
+  caddy((stools[2].x + stools[3].x) / 2, kz + .15, Math.PI / 2);
+  caddy(kxA - .15, (stools[4].z + stools[5].z) / 2, 0);
+  stools.forEach((s, i) => {
+    const px = -s.dz, pz = s.dx;                       // sideways along the counter
+    if (i % 2 === 1) cyl(.035, .03, .1, glassM, s.x + s.dx * .67 + px * .12, F + .97, s.z + s.dz * .67 + pz * .12, 10, G, false);
+    if (i === 2) { const pm = box(.2, .004, .28, std('#FFF8EC'), s.x + s.dx * .77 - px * .05, F + .925, s.z + s.dz * .77 - pz * .05, G, false); pm.rotation.y = Math.atan2(s.dx, s.dz) + .1; }
+  });
+  ramenBowl(G, kxA + 2.6, F + 1.26, kz + .15, 'miso', false);     // just made, on the ledge, ready to hand over
+
+  // the little roof over the long leg: posts, a tiled slope, a wooden fascia with the shop's name,
+  // menu tags (木札) hanging over the ledge, red lanterns at the corners, small lamps underneath
+  const rz0 = kz - .2, rz1 = zf + .35, rY = 2.5;
+  for (const x of [kxA + .05, xb - .1]) box(.1, rY - 1.26 - F, .1, beamM, x, (rY + F + 1.26) / 2, kz + .05, G);
+  const rt = roofTileTex.clone(); rt.needsUpdate = true; rt.repeat.set(lenA / 1.2, 1);
+  const roof = box(lenA, .08, rz1 - rz0 + .2, [std('#4E5260'), std('#4E5260'), std('#fff', { map: rt, roughness: .6 }), beamM, std('#4E5260'), std('#4E5260')], xA + lenA / 2, rY + .25, (rz0 + rz1) / 2, G, false);
+  roof.rotation.x = .32;
+  box(lenA, .3, .08, beamM, xA + lenA / 2, rY + .05, rz1, G, false);
+  sign({ lines: [{ t: 'ラーメン 一番', size: .62, color: '#2A1C14', font: '"Klee One"', weight: 600 }], w: 1.5, h: .3, bg: '#E6CB98', fg: '#2A1C14', frameColor: '#4A3426' }, kxA + 1.8, rY + .05, rz1 + .06, 0, hint.ichiban);
+  const tags = [['醤油ラーメン', '780円', 'shoyuRamen'], ['味噌ラーメン', '850円', 'misoRamen'], ['塩ラーメン', '780円', 'shioRamen'], ['とんこつラーメン', '880円', 'tonkotsu'],
+                ['つけ麺', '880円', 'tsukemen'], ['替え玉', '150円', 'kaedama'], ['餃子', '380円', 'gyoza'], ['チャーハン', '600円', 'chahan'], ['ライス', '150円', 'raisu'], ['生ビール', '500円', 'namaBiru']];
+  box(lenA - cd, .05, .05, beamM, kxA + (lenA - cd) / 2, rY - .12, kz + .2, G, false);
+  tags.forEach(([name, price, h], i) => {
+    sign({ tex: T.tag(name, price), w: .22, h: .66, frameColor: '#5A3A26' }, kxA + .3 + (xb - .45 - kxA - .3) * i / (tags.length - 1), rY - .5, kz + .23, 0, hint[h]);
+  });
+  const lanternM = (text, body, ink) => { const t = T.lantern(text, body, ink); return glowMat(t, t, .6, 1.6, { roughness: .9 }); };
+  const lantern = (x, z, m, y = 2.45, r = .2, top = H) => {
+    cyl(.006, .006, top - y - r * 1.3, std('#222'), x, (top + y + r * 1.3) / 2, z, 4, G, false);
+    const l = mesh(new THREE.SphereGeometry(r, 20, 14), m, x, y, z, G, false); l.scale.y = 1.3;
+    for (const dy of [r * 1.25, -r * 1.25]) cyl(r * .55, r * .55, .05, std('#1E1A18'), x, y + dy, z, 12, G, false);
+  };
+  const redL = lanternM('ラーメン', '#C8322B', '#FFFFFF'), whiteL = lanternM('一番', '#F4EEDF', '#B8322B');
+  lantern(kxA + .25, rz1 + .1, redL, rY - .45, .17, rY - .1); lantern(xb - .35, rz1 + .1, redL, rY - .45, .17, rY - .1);
+  const warm = glowMat(null, null, 1.2, 2.2, { color: '#FFE2B0', emissive: 0xffc070 });
+  for (let i = 0; i < 3; i++) { const x = kxA + 1.0 + i * 1.3; box(.36, .14, .14, std('#4A3426'), x, rY - .17, rz1 - .1, G, false); box(.32, .1, .1, warm, x, rY - .2, rz1 - .1, G, false); }
+
+  // ---------- the kitchen inside the L
+  // along the left wall: a fridge, the range with three stockpots under a hood, the noodle boiler
+  const bz = za + .38, bEnd = xb - .9, bLen = bEnd - kxA;
+  box(bLen, .86, .7, steel, kxA + bLen / 2, F + .43, bz, G);
+  box(bLen, .04, .72, steelDark, kxA + bLen / 2, F + .88, bz, G, false);
+  box(.62, 1.9 - .86, .7, steel, kxA + .36, F + .86 + (1.9 - .86) / 2, bz, G);          // the fridge rises above the counter
+  box(.03, .5, .03, steelDark, kxA + .62, F + 1.35, bz + .36, G, false);
+  const potM = std('#B9BEC6', { roughness: .25, metalness: .85 });
+  [[kxA + 1.2, .24, .5, 'tonkotsu'], [kxA + 1.85, .19, .42, 'shoyu'], [kxA + 2.4, .17, .36, 'miso']].forEach(([x, r, h, k]) => {
+    cyl(r + .03, r + .03, .06, std('#2A2E36'), x, F + .92, bz, 14, G, false);       // burner
+    cyl(r, r, h, potM, x, F + .95 + h / 2, bz, 20, G);
+    const top = mesh(new THREE.CircleGeometry(r - .01, 20), std('#ffffff', { map: T.broth[k], roughness: .2 }), x, F + .95 + h - .03, bz, G, false); top.rotation.x = -Math.PI / 2;
+    for (const s of [-1, 1]) box(.08, .03, .03, potM, x + s * (r + .03), F + .95 + h - .06, bz, G, false);
+    for (let i = 0; i < 6; i++) { const p = mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false }), x, F + .95 + h, bz, scene, false); p.userData.noCollide = true; dynamic.add(p); RAMEN.steam.push({ m: p, x, y: F + .95 + h, z: bz, r, d: i / 6 }); }
+  });
+  { const l = cyl(.008, .008, .5, steel, kxA + 1.2, F + 1.55, bz + .08, 6, G, false); l.rotation.x = .4; }   // ladle in the big pot
+  { const x = kxA + 3.25;                                                    // the noodle boiler with its baskets (てぼ)
+    box(.8, .1, .62, steelDark, x, F + .93, bz, G);
+    const water = mesh(new THREE.PlaneGeometry(.66, .5), std('#DCE8E6', { roughness: .1, metalness: .1 }), x, F + .985, bz, G, false); water.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 4; i++) { const tx = x - .24 + i * .16; cyl(.06, .05, .16, std('#A9AEB6', { roughness: .4, metalness: .6, wireframe: true }), tx, F + 1.0, bz + .05, 10, G, false); const hnd = box(.015, .015, .3, steel, tx, F + 1.1, bz + .3, G, false); hnd.rotation.x = -.3; }
+    for (let i = 0; i < 5; i++) { const p = mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false }), x, F + 1.0, bz, scene, false); p.userData.noCollide = true; dynamic.add(p); RAMEN.steam.push({ m: p, x, y: F + 1.0, z: bz, r: .25, d: i / 5 }); }
+  }
+  box(1.9, .5, .9, steel, kxA + 1.8, 2.75, za + .45, G, false);              // the hood
+  box(1.96, .06, .95, steelDark, kxA + 1.8, 2.48, za + .47, G, false);
+  // a work table along the inside of the long leg: bowls lined up, tare pots, green onion
+  box(lenA - cd - .2, .82, .5, steel, kxA + .05 + (lenA - cd - .2) / 2, F + .41, kz - .3, G);
+  for (let i = 0; i < 4; i++) ramenBowl(G, kxA + .5 + i * .3, F + .83, kz - .3, i === 0 ? 'tonkotsu' : null, false);
+  for (let i = 0; i < 3; i++) cyl(.07, .07, .12, steelDark, kxA + 2.0 + i * .2, F + .89, kz - .3, 12, G, false);
+  box(.3, .02, .2, std('#F2F0E8'), kxA + 3.2, F + .84, kz - .3, G, false);
+  for (let i = 0; i < 18; i++) cyl(.008, .008, .01, std('#6FB040'), kxA + 3.1 + rand() * .2, F + .86, kz - .35 + rand() * .1, 6, G, false);
+  // shelves of bowls and jars on the tiled wall above the noodle boiler
+  for (const y of [1.95, 2.35]) {
+    box(1.2, .03, .28, steel, xb - 1.3, y, za + .14, G, false);
+    for (let x = xb - 1.8; x < xb - .8; x += range(.25, .32)) {
+      if (rand() < .55) for (let k = 0; k < 4; k++) cyl(.1, .055, .07, std('#ffffff', { map: T.bowl, roughness: .3 }), x, y + .05 + k * .035, za + .14, 16, G, false);
+      else cyl(.05, .05, .16, std(pick(['#E8D9B0', '#9A5A2A', '#E0C060', '#C8322B']), { roughness: .4 }), x, y + .095, za + .14, 10, G, false);
+    }
+  }
+  // the doorway to the back, behind an indigo noren, at the end of the kitchen
+  { const z = (bz + .37 + kz - .55) / 2;
+    mesh(new THREE.PlaneGeometry(.8, 2.1), std('#1A1410'), xb - .005, F + 1.05, z, G, false).rotation.y = -Math.PI / 2;
+    for (const s of [-1, 1]) box(.08, 2.15, .08, beamM, xb - .04, F + 1.075, z + s * .44, G, false);
+    box(.04, .04, .9, beamM, xb - .1, 2.28, z, G, false);
+    const nm = std('#ffffff', { map: T.noren, side: THREE.DoubleSide, roughness: .9 });
+    for (let i = 0; i < 3; i++) { const q = mesh(new THREE.PlaneGeometry(.27, .8), nm, xb - .12, 1.86, z - .27 + i * .27, G, false); q.rotation.y = -Math.PI / 2; q.geometry = q.geometry.clone(); const uv = q.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + 2 - i) / 3); }
+  }
+  const fluo = glowMat(null, null, 1.1, 1.7, { color: '#F6F9FF', emissive: 0xf2f6ff });
+  for (const x of [kxA + 1.0, kxA + 3.2]) { box(1.3, .05, .24, std('#E9E9E6'), x, H - .03, za + 1.1, G, false); box(1.2, .03, .14, fluo, x, H - .065, za + 1.1, G, false); }
+
+  // ---------- three small tables along the right wall: a wooden bench with red cushions against the wall,
+  // two round stools on the aisle side, a metal-shaded lamp over each
+  const tableM = std('#ffffff', { map: tex(T.hinoki, .6, 1), roughness: .45 });
+  const shadeM = new THREE.MeshStandardMaterial({ color: '#2E3036', side: THREE.DoubleSide, roughness: .4, metalness: .6 });
+  const bulb = glowMat(null, null, 1.4, 2.4, { color: '#FFE2B0', emissive: 0xffc070 });
+  const tz = zb - .95;
+  [fx + 2.0, fx + 4.15, fx + 6.3].forEach((x, ti) => {
+    box(1.1, .05, .7, tableM, x, F + .72, tz, G);
+    box(.08, .7, .08, legM, x, F + .35, tz, G); box(.5, .04, .4, legM, x, F + .02, tz, G, false);
+    // tray: chopsticks, condiments, napkins, a menu stand
+    box(.3, .02, .14, darkWood, x + .3, F + .755, tz, G, false);
+    box(.08, .1, .12, darkWood, x + .2, F + .81, tz, G, false);
+    cyl(.02, .02, .1, std('#7A2A1A'), x + .3, F + .815, tz, 8, G, false); cyl(.02, .02, .1, std('#E8E2D2'), x + .36, F + .815, tz, 8, G, false); box(.06, .08, .1, std('#F4F1EA'), x + .42, F + .8, tz, G, false);
+    // bench against the wall (seats face away from the wall)
+    const bzc = zb - .3;
+    box(1.2, .06, .45, darkWood, x, F + .44, bzc, G); box(1.16, .06, .41, redSeat, x, F + .5, bzc, G);
+    box(1.2, .55, .06, darkWood, x, F + .8, zb - .06, G, false); box(1.14, .4, .05, redSeat, x, F + .82, zb - .11, G, false);
+    for (const sx of [-.57, .57]) { box(.06, .44, .4, darkWood, x + sx, F + .22, bzc, G); box(.06, .05, .42, darkWood, x + sx, F + .72, bzc - .02, G, false); box(.05, .25, .05, darkWood, x + sx, F + .6, bzc - .2, G, false); }
+    for (const sx of [-.27, .27]) addSeat(x + sx, bzc, Math.PI, 1.15);
+    // two round stools on the aisle side
+    for (const sx of [-.27, .27]) {
+      const s = group(x + sx, F, zb - 1.65); G.add(s);
+      cyl(.16, .16, .05, legM, 0, .46, 0, 18, s); cyl(.15, .15, .04, redSeat, 0, .5, 0, 18, s);
+      for (const [a, b] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) box(.03, .46, .03, metal('#2E3036'), a, .23, b, s);
+      cyl(.13, .13, .02, metal('#2E3036'), 0, .16, 0, 16, s, false);
+      addSeat(x + sx, zb - 1.65, 0, 1.15);
+    }
+    if (ti === 1) ramenBowl(G, x - .25, F + .745, tz - .1, 'shoyu');
+    if (ti !== 2) cyl(.035, .03, .1, glassM, x - .05, F + .795, tz - .15, 10, G, false);
+    // a lamp with a metal shade
+    cyl(.006, .006, H - 2.15, std('#222'), x, (H + 2.15) / 2, tz, 4, G, false);
+    mesh(new THREE.ConeGeometry(.22, .16, 18, 1, true), shadeM, x, 2.1, tz, G, false);
+    mesh(new THREE.SphereGeometry(.06, 10, 8), bulb, x, 2.02, tz, G, false);
+  });
+
+  // two small tables for two in the middle of the room, between the counter and the wall tables
+  const roundStool = (x, z, ry) => {
+    const s = group(x, F, z); G.add(s);
+    cyl(.16, .16, .05, legM, 0, .46, 0, 18, s); cyl(.15, .15, .04, redSeat, 0, .5, 0, 18, s);
+    for (const [a, b] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) box(.03, .46, .03, metal('#2E3036'), a, .23, b, s);
+    cyl(.13, .13, .02, metal('#2E3036'), 0, .16, 0, 16, s, false);
+    addSeat(x, z, ry, 1.15);
+  };
+  const t2z = zf + 2.1;
+  [xb - 3.9, xb - 1.9].forEach((x, ti) => {
+    box(.7, .05, .7, tableM, x, F + .72, t2z, G);
+    box(.08, .7, .08, legM, x, F + .35, t2z, G); box(.4, .04, .4, legM, x, F + .02, t2z, G, false);
+    box(.08, .1, .12, darkWood, x, F + .8, t2z - .2, G, false);                           // chopsticks
+    cyl(.02, .02, .1, std('#7A2A1A'), x - .05, F + .795, t2z + .22, 8, G, false); cyl(.02, .02, .1, std('#E8E2D2'), x + .02, F + .795, t2z + .22, 8, G, false);
+    roundStool(x - .6, t2z, Math.PI / 2); roundStool(x + .6, t2z, -Math.PI / 2);       // facing each other across the table
+    if (ti === 0) cyl(.035, .03, .1, glassM, x + .15, F + .795, t2z, 10, G, false);
+    cyl(.006, .006, H - 2.15, std('#222'), x, (H + 2.15) / 2, t2z, 4, G, false);
+    mesh(new THREE.ConeGeometry(.22, .16, 18, 1, true), shadeM, x, 2.1, t2z, G, false);
+    mesh(new THREE.SphereGeometry(.06, 10, 8), bulb, x, 2.02, t2z, G, false);
+  });
+
+  // ---------- on the walls and in the corners
+  const poster = (t, x, z, w, h, ry, info, y = 2.05) => sign({ tex: t, w, h, frameColor: '#3A2618', day: .3, night: .45 }, x, y, z, ry, info);
+  poster(T.osusume, fx + 3.1, zb - .03, .9, .68, Math.PI, hint.osusumeMiso, 2.2);
+  poster(T.beer, fx + 5.25, zb - .03, .45, .6, Math.PI, hint.namaBiru, 2.2);
+  poster(T.fuji, fx + 1.4, za + .03, .6, .8, 0, hint.fuji);
+  // a shelf on the back wall: maneki-neko, daruma, a plant; an old TV on a bracket in the corner
+  { const sz = zf + 3.0, sx = xb - .14;
+    box(.26, .04, 1.0, darkWood, sx, 2.3, sz, G);
+    for (const dz of [-.4, .4]) box(.2, .12, .03, beamM, sx + .02, 2.23, sz + dz, G, false);
+    manekiNeko(G, sx - .02, 2.32, sz - .25, -Math.PI / 2, 1.1);
+    const da = mesh(new THREE.SphereGeometry(.08, 14, 10), std('#C8322B', { roughness: .35 }), sx, 2.4, sz + .1, G, false); da.scale.y = 1.1;
+    mesh(new THREE.CircleGeometry(.045, 14), std('#F4EEDF'), sx - .078, 2.42, sz + .1, G, false).rotation.y = -Math.PI / 2;
+    const pp = plantPot(0, 0, 0, .45); pp.position.set(sx, 2.32, sz + .38); G.add(pp); }
+  { const x = xb - .45, z = zb - .45, tv = group(x, 2.6, z, -Math.PI * .75); G.add(tv);
+    box(.55, .42, .45, std('#D9D2C0', { roughness: .5 }), 0, 0, 0, tv);
+    mesh(new THREE.PlaneGeometry(.38, .3), glowMat(null, null, .5, 1.0, { color: '#9FB8B0', emissive: 0x9fd0c0 }), -.04, .01, .226, tv, false);
+    box(.08, .3, .08, metal('#3A3D44'), 0, -.36, -.1, tv, false); }
+  // water server against the back wall, with glasses and the self-service sign
+  { const x = xb - .25, z = zf + 1.7;
+    box(.36, 1.0, .4, std('#ECEDEA', { roughness: .4 }), x, F + .5, z, G);
+    box(.38, .04, .42, steelDark, x, F + 1.02, z, G, false);
+    cyl(.14, .14, .4, glassM, x, F + 1.25, z, 14, G, false);
+    box(.06, .04, .04, std('#2F6FB8'), x - .19, F + .72, z - .08, G, false); box(.06, .04, .04, std('#D8433F'), x - .19, F + .72, z + .08, G, false);
+    for (let i = 0; i < 4; i++) cyl(.032, .028, .09, glassM, x - .08 + Math.floor(i / 2) * .1, F + 1.09, z - .05 + (i % 2) * .1, 10, G, false);
+    sign({ lines: [{ t: 'お水は', size: .3, color: '#3A2A22' }, { t: 'セルフサービス', size: .22, color: '#2F6FB8' }], w: .5, h: .36, bg: '#FFF8EC', fg: '#3A2A22', frameColor: '#6E4F3E' }, xb - .02, 1.95, z, -Math.PI / 2, hint.omizu); }
+  // beer crates and a plant in the nook by the window
+  for (let i = 0; i < 3; i++) { const c = group(fx + .45 + (i === 1 ? .48 : 0), F + (i === 2 ? .31 : 0), za + .35); G.add(c); box(.46, .3, .34, std(pick(['#3E6FA8', '#C8322B', '#3E6FA8'])), 0, .15, 0, c); for (let k = 0; k < 6; k++) cyl(.04, .04, .3, std('#3A2418'), -.15 + (k % 3) * .15, .38, -.08 + Math.floor(k / 3) * .16, 6, c, false); }
+  { const pp = plantPot(0, 0, 0, .9); pp.position.set(fx + .45, F, za + 1.1); G.add(pp); }
+  // paper menu strips (短冊) along the back wall, over the water server
+  [['唐揚げ', '450円', 'karaage'], ['枝豆', '300円', 'edamame'], ['味玉', '100円', 'ajitama'], ['メンマ', '150円', 'menma'], ['半ライス', '100円', 'hanRaisu'], ['ウーロン茶', '250円', 'oolong']]
+    .forEach(([name, price, h], i) => sign({ tex: T.tag(name, price, true), w: .24, h: .72, frame: false, day: .3, night: .5 }, xb - .02, 2.55, zf + .35 + i * .38, -Math.PI / 2, hint[h]).rotation.z = (i % 2 ? .03 : -.03));
+  // a glass-door drinks fridge against the back wall, lit inside
+  { const x = xb - .33, z = zb - 2.5, w = .72;
+    const fg = group(x, F, z, -Math.PI / 2); G.add(fg);                  // in here the door faces +z
+    const cab = std('#2A2E36', { roughness: .4, metalness: .3 });                // a hollow cabinet, so the bottles show through the glass
+    box(w, 1.85, .06, cab, 0, .925, -.27, fg); box(w, .25, .6, cab, 0, .125, 0, fg); box(w, .2, .6, cab, 0, 1.75, 0, fg);
+    for (const sx of [-1, 1]) box(.05, 1.85, .6, cab, sx * (w / 2 - .025), .925, 0, fg);
+    box(w - .1, 1.4, .02, glowMat(null, null, .7, 1.1, { color: '#F4FAFF', emissive: 0xe8f4ff }), 0, .95, -.23, fg, false);   // the lit back of the inside
+    for (let r = 0; r < 4; r++) {
+      const y = .35 + r * .36;
+      box(w - .12, .02, .45, std('#C9CED4', { metalness: .5, roughness: .3 }), 0, y, .05, fg, false);
+      for (let k = 0; k < 6; k++) { const c = pick(['#2E7D32', '#8B4A1C', '#E8A92E', '#F4F1EA', '#2F6FB8', '#C8322B']); cyl(.03, .03, r === 3 ? .14 : .24, std(c, { roughness: .3 }), -.25 + k * .1, y + (r === 3 ? .08 : .13), .12, 10, fg, false); }
+    }
+    box(w - .06, 1.5, .02, glassM, 0, 1.0, .31, fg, false);
+    for (const y of [.25, 1.75]) box(w, .06, .04, std('#3A3D44'), 0, y, .31, fg, false);
+    box(.03, .5, .04, steel, w / 2 - .08, 1.0, .34, fg, false);
+    sign({ lines: [{ t: 'ドリンク', size: .55, color: '#FFFFFF' }], w: w - .04, h: .2, bg: '#C8322B', fg: '#FFF', frame: false, day: .6, night: 1.0 }, 0, 1.97, .31, 0, hint.drink, fg); }
+  // a stack of beer crates next to the fridge
+  for (let i = 0; i < 3; i++) { const c = group(xb - .3, F + i * .31, zb - 3.35 + (i === 1 ? .04 : 0), -Math.PI / 2 + (i - 1) * .08); G.add(c); box(.46, .3, .34, std(['#C8322B', '#3E6FA8', '#E8C540'][i]), 0, .15, 0, c); for (let k = 0; k < 6; k++) cyl(.04, .04, .3, std('#3A2418'), -.15 + (k % 3) * .15, .38, -.08 + Math.floor(k / 3) * .16, 6, c, false); }
+  // a tall plant in the corner under the TV
+  { const pp = plantPot(0, 0, 0, 1.3); pp.position.set(xb - .35, F, zb - 1.25); G.add(pp); }
+  RAMEN.xMax = xb - .4;
+
+  // ---------- warm light inside
+  for (const [x, z] of [[fx + 2.4, dz], [fx + 5.5, zf + 1.4]]) { const l = new THREE.PointLight(0xffc890, 4, 9, 1.3); l.position.set(x, H - .5, z); scene.add(l); }
+  requestAnimationFrame(ramenTick);
+}
+
+// the steam over the pots drifts up and fades, only while you are near enough to see it
+let _ramenLast = 0;
+function ramenTick(now) {
+  requestAnimationFrame(ramenTick);
+  const dt = Math.min(.05, (now - (_ramenLast || now)) / 1000); _ramenLast = now;
+  const near = Math.abs(player.pos.z - (RAMEN.za + RAMEN.zb) / 2) < 14 && player.pos.x > -2;
+  for (const s of RAMEN.steam) {
+    s.m.visible = near; if (!near) continue;
+    s.d = (s.d + dt * .35) % 1;
+    const k = s.d, a = s.d * 20 + s.z * 7;
+    s.m.position.set(s.x + Math.sin(a) * s.r * .4 * k, s.y + k * .9, s.z + Math.cos(a * .7) * s.r * .4 * k);
+    s.m.scale.setScalar(.6 + k * 2.2);
+    s.m.material.opacity = .28 * Math.sin(k * Math.PI);
+  }
+}
 //@src 180-road.js
 // ================================================================ the road
 function ground() {
@@ -6441,7 +7015,11 @@ function buildStreet() {
   plantCluster(1, 8);
   B = building(1, 6, -12, { h: 16, wall: '#E3D3C3', style: 'cladding', floors: 5, cols: 4, balcony: '#F7EDE8', lit: .5, ground: 'entrance' });
   vending(1, 1.4, '#3E7CD6'); vending(1, .2, '#F4F4F2');
-  B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false });
+  // ラーメン 一番 (walk-in): as with the school, the old closed building is built and thrown away first, only so the
+  // street's random numbers stay as they were; its front (wafuFront, signs, banners) is still built for real
+  ghostBuild(() => { B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false }); });
+  isolated(() => buildRamenShop(building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false, interior: true })));   // 176
+  placeRamenCook();   // 36985-ramen-cook.js
   wafuFront(B, '麺', hint.ramen);
   sign({ text: 'ラーメン 一番', w: 3.4, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, -Math.PI / 2, hint.ramen); blade(B, 'ラーメン', ['#D8433F', '#FFFFFF', '#F2C230'], hint.ramen);
   nobori(1, -13.2, 'ラーメン', '#D8433F', '#FFFFFF'); nobori(1, -14.1, '餃子', '#F2C230', '#B8322B');
@@ -8006,7 +8584,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Tab') { e.preventDefault(); document.body.classList.add('peek'); return; }
-  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
+  if (e.key === 'Escape' && !e.repeat && !locked() && !document.body.classList.contains('touring') && !talking && lessonStep < 0 && !vendOpen && !TM.open && card.style.display !== 'block' && !nbkEl.classList.contains('on')) settingsOpen();
 }, true);
 addEventListener('keyup', e => { if (e.key === 'Tab' && !setEl.classList.contains('on')) document.body.classList.remove('peek'); });
 addEventListener('blur', () => document.body.classList.remove('peek'));
@@ -8851,6 +9429,7 @@ const VERBS = {
 let seated = null, seatTarget = null, seatAnim = null, actAnim = null, holding = null, eyeY = 1.62, seatLabel = '';
 const seatBtn = document.getElementById('seat');
 const angleTo = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));      // b, unwrapped to be near a
+const seatedActs = [];   // { when, word, act }: what E does while you sit, instead of standing up (eating at the ramen counter: 36985)
 const onSitHooks = [];   // f(seat), called once you've sat down (e.g. 362-class-begins.js)
 function sitDown(s) {
   sfxSit(s);   // 3690-sound-effects.js
@@ -8970,7 +9549,8 @@ function holdDrink(d, hot) {
 function toggleSeat() {
   if (vendOpen) return;
   if (seatAnim || actAnim) return;
-  if (seated) standUp();
+  const sa = seated && seatedActs.find(a => a.when());
+  if (sa) sa.act(); else if (seated) standUp();
   else if (seatTarget) seatTarget.seat ? sitDown(seatTarget.seat) : seatTarget.act();
   else if (holding) drink();
 }
@@ -8994,7 +9574,8 @@ function findTarget() {
 }
 function updateSeatPrompt() {
   seatTarget = seated || seatAnim || actAnim ? null : findTarget();
-  const key = seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
+  const sa = seated && seatedActs.find(a => a.when());
+  const key = sa ? sa.word() : seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
   const v = VERBS[key], en = lang === 'en';
   const label = v ? `<kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // bottom-center action pill (index.html)
   if (label !== seatLabel) { seatLabel = label; seatBtn.innerHTML = label; }
@@ -9002,6 +9583,179 @@ function updateSeatPrompt() {
   document.body.classList.toggle('can-use', !!label && !seated);
 }
 
+//@src 361-ramen-ticket-machine.js
+// ---------------------------------------------------------------- ラーメン 一番: the meal-ticket machine (券売機)
+// Like a real one: first you put money in (お金を入れてください), then the buttons you can afford light up
+// (ボタンを押してください). A button prints a 食券 and keeps the rest as credit, so you can add 味玉 or 大盛り.
+// The おつり lever gives back what's left; walking away does it for you. Money comes out of the がま口 (327-hud.js).
+// Then, sitting down at the counter with a ticket puts it on the counter in front of you, the way you hand it over.
+// The machine itself is built in 176-build-ramen-shop.js, which calls openTicketMachine().
+const TICKET_MENU = [
+  { id: 'shoyu', r: [['醤油', 'しょうゆ'], ['ラーメン', '']], ro: 'shōyu rāmen', en: 'Soy-sauce ramen', zh: '酱油拉面', price: 780, yomi: 'ななひゃくはちじゅう', c: '#D8433F' },
+  { id: 'miso', r: [['味噌', 'みそ'], ['ラーメン', '']], ro: 'miso rāmen', en: 'Miso ramen', zh: '味噌拉面', price: 850, yomi: 'はっぴゃくごじゅう', c: '#D8433F' },
+  { id: 'shio', r: [['塩', 'しお'], ['ラーメン', '']], ro: 'shio rāmen', en: 'Salt ramen', zh: '盐味拉面', price: 780, yomi: 'ななひゃくはちじゅう', c: '#D8433F' },
+  { id: 'tonkotsu', r: [['とんこつ', '']], ro: 'tonkotsu (rāmen)', en: 'Pork-bone broth ramen', zh: '豚骨拉面', price: 880, yomi: 'はっぴゃくはちじゅう', c: '#D8433F' },
+  { id: 'tsukemen', r: [['つけ', ''], ['麺', 'めん']], ro: 'tsukemen', en: 'Dipping noodles', zh: '蘸面', price: 880, yomi: 'はっぴゃくはちじゅう', c: '#D8433F' },
+  { id: 'kaedama', r: [['替', 'か'], ['え', ''], ['玉', 'だま']], ro: 'kaedama', en: 'More noodles for your leftover soup', zh: '加面', price: 150, yomi: 'ひゃくごじゅう', c: '#E8873A' },
+  { id: 'gyoza', r: [['餃子', 'ぎょうざ']], ro: 'gyōza', en: 'Gyoza (pan-fried dumplings)', zh: '煎饺', price: 380, yomi: 'さんびゃくはちじゅう', c: '#3C8D5D' },
+  { id: 'chahan', r: [['チャーハン', '']], ro: 'chāhan', en: 'Fried rice', zh: '炒饭', price: 600, yomi: 'ろっぴゃく', c: '#3C8D5D' },
+  { id: 'raisu', r: [['ライス', '']], ro: 'raisu', en: 'A bowl of rice', zh: '米饭', price: 150, yomi: 'ひゃくごじゅう', c: '#3C8D5D' },
+  { id: 'oomori', r: [['大盛', 'おおも'], ['り', '']], ro: 'ōmori', en: 'Large portion (more noodles)', zh: '大份', price: 100, yomi: 'ひゃく', c: '#2F6FB8' },
+  { id: 'ajitama', r: [['味玉', 'あじたま']], ro: 'ajitama', en: 'Seasoned soft-boiled egg (topping)', zh: '溏心蛋（配料）', price: 100, yomi: 'ひゃく', c: '#2F6FB8' },
+  { id: 'biru', r: [['生', 'なま'], ['ビール', '']], ro: 'nama bīru', en: 'Draft beer', zh: '生啤酒', price: 500, yomi: 'ごひゃく', c: '#C9A030' },
+];
+const TM = { open: false, credit: 0, tickets: [], printed: [], change: 0, placed: [] };
+VERBS.shokken = { r: [['食券', 'しょっけん'], ['を', ''], ['買', 'か'], ['う', '']], ro: 'shokken o kau', en: 'Buy a meal ticket', zh: '买餐券' };
+
+const tmEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#tm{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;display:none;padding:0 14px 14px;font-family:var(--font)}
+#tm.on{display:block}
+#tm .th{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -14px 10px;padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.12);background:linear-gradient(90deg,rgba(216,67,63,.28),rgba(216,67,63,0) 60%);border-radius:14px 14px 0 0}
+#tm .th b{font-size:24px;font-weight:900}
+#tm .th rt{font-size:11px}
+#tm .say{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#111;color:#7FE07A;font-weight:900;font-size:18px;box-shadow:inset 0 0 0 2px #2A2E36}
+#tm .say rt{color:#7FE07A;font-size:9px}
+#tm .say small{font-weight:600;font-size:12px;color:#9FB89A}
+#tm .say .amt{margin-left:auto;font:700 20px monospace}
+#tm .tg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;border-radius:10px;background:linear-gradient(#F1F3F5,#D9DDE2);box-shadow:inset 0 0 0 3px #1D2B4A}
+#tm .bt{position:relative;border:0;border-radius:8px;padding:8px 4px 7px;color:#fff;font:900 14px var(--font);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 3px 0 rgba(0,0,0,.25);filter:saturate(.25) brightness(.8);transition:filter .15s,transform .08s}
+#tm .bt rt{font-size:8px;color:#FFF3C8}
+#tm .bt small{font-weight:700;font-size:12px;color:#FFF6D8}
+#tm .bt i{position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;background:#55606E}
+#tm .bt.lit{filter:none}
+#tm .bt.lit i{background:#9FE09A;box-shadow:0 0 6px #9FE09A}
+#tm .bt.lit:hover{transform:translateY(-1px)}
+#tm .bt:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+#tm .info{min-height:40px;margin:8px 2px 0;font-size:13px;color:#C5D0E6}
+#tm .info b{color:#fff;font-size:15px}
+#tm .money{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#tm .money .sp{flex:1}
+#tm .tray{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:52px;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+#tm .tray em{font-style:normal;font-size:12px;color:#8E9CB0}
+#tm .tk3{padding:6px 16px 6px 18px;--n:6px;color:var(--ink2);font-size:13px;font-weight:900;animation:tmPrint .45s ease-out}
+#tm .tk3 small{display:block;font:700 9px var(--latin);letter-spacing:.12em;color:var(--hanko)}
+#tm .tk3 rt{font-size:7px}
+#tm .coin{padding:6px 12px;border-radius:999px;background:linear-gradient(#E8D27A,#B8962E);color:#3A2A10;font-weight:900;font-size:13px;animation:tmPrint .45s ease-out}
+@keyframes tmPrint{0%{transform:translateY(-14px);opacity:0}100%{transform:none;opacity:1}}
+#tm .bt .bt-tr{font:600 10px/1.2 var(--latin);color:#FFF3C8}
+#tm .thsub{font-size:12px;color:#C5D0E6}
+#tm .money-tr{margin:4px 2px 0;font-size:12px;color:#C5D0E6}
+#tm .pk{display:none;margin-top:8px;font-size:12px;color:#C5D0E6;text-align:right}
+body.no-trans #tm .pk{display:block}
+body.peek #tm .pk{visibility:hidden}
+#hud .pop.get{color:#9FE09A}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'tm'; el.className = 'glass'; document.body.appendChild(el);
+  return el;
+})();
+
+const tmEn = () => lang === 'en';
+const tmTr = (en, zh) => tmEn() ? en : zh;
+function tmSay() {
+  // what the machine's little display says right now
+  if (TM.printed.length && TM.justPrinted) return [[['食券', 'しょっけん'], ['をお', ''], ['取', 'と'], ['りください', '']], 'shokken o otori kudasai', tmTr('Please take your ticket', '请取走餐券')];
+  if (TM.credit <= 0) return [[['お', ''], ['金', 'かね'], ['を', ''], ['入', 'い'], ['れてください', '']], 'okane o irete kudasai', tmTr('Please put in money', '请投入钱')];
+  return [[['ボタンを', ''], ['押', 'お'], ['してください', '']], 'botan o oshite kudasai', tmTr('Please press a button', '请按按钮')];
+}
+// Translations follow the settings (328): with なれてきた or 日本語だけ they hide until you hold Tab, so the panel says so.
+// Every English or Chinese bit is a .tr (translation) or .ro (romaji) span, so nothing shows that the settings hide,
+// and the separators live inside those spans (no stray "·" when they're hidden).
+const TM_SHORT = { shoyu: ['Soy sauce ramen', '酱油拉面'], miso: ['Miso ramen', '味噌拉面'], shio: ['Salt ramen', '盐味拉面'], tonkotsu: ['Pork-bone ramen', '豚骨拉面'],
+  tsukemen: ['Dipping noodles', '蘸面'], kaedama: ['Extra noodles', '加面'], gyoza: ['Gyoza', '煎饺'], chahan: ['Fried rice', '炒饭'], raisu: ['Rice', '米饭'],
+  oomori: ['Large size', '大份'], ajitama: ['Seasoned egg', '溏心蛋'], biru: ['Draft beer', '生啤酒'] };
+const tmT = (en, zh) => `<span class="tr">${tmTr(en, zh)}</span>`;
+function tmPaint() {
+  const [r, ro, tr] = tmSay();
+  tmEl.innerHTML = `
+<div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="tr thsub">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
+<div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span><span class="tr"> · ${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
+<div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><span class="tr bt-tr">${tmTr(...TM_SHORT[m.id])}</span><small>${m.price}円</small></button>`).join('')}</div>
+<div class="info">${TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
+<div class="money">
+  <button class="btn ticket" data-in="1000"><span class="tk"></span><span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
+  <button class="btn2" data-in="100"><span>${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
+  <span class="sp"></span>
+  <button class="btn2" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
+</div>
+<div class="money-tr">${tmT('Put in a 1000-yen note or a 100-yen coin', '投入1000日元纸币或100日元硬币')}</div>
+<div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmT('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}
+  ${TM.printed.map(m => `<span class="ticket tk3"><span class="tk"></span><small>食券 · No.${String(m.no).padStart(3, '0')}</small>${rubyHTML(m.r)}</span>`).join('')}
+  ${TM.change ? `<span class="coin">${rubyHTML([['おつり', '']])} ${TM.change}円</span>` : ''}</div>
+<div class="pk"><kbd>Tab</kbd> ${tmTr('hold for the translation', '按住显示翻译')}</div>`;
+}
+// hovering a button reads it out: the name, its reading, what it is, the price in words
+function tmInfo(m) {
+  const box = tmEl.querySelector('.info'); if (!box) return;
+  box.innerHTML = `<b>${rubyHTML(m.r)}</b> <span class="ro">${m.ro}</span>${tmT(' · ' + m.en, ' · ' + m.zh)}<br>${rubyHTML([[m.price + '円', m.yomi + 'えん']])}`
+    + (TM.credit < m.price ? tmT(` · put in ${m.price - TM.credit} yen more`, ` · 还需投入${m.price - TM.credit}日元`) : '');
+}
+function openTicketMachine() {
+  if (TM.open) return;
+  TM.open = true; TM.printed = []; TM.change = 0; TM.justPrinted = false;
+  sfxVendOpen(); if (locked()) document.exitPointerLock();
+  tmPaint(); tmEl.classList.add('on');
+}
+function closeTicketMachine() {
+  if (!TM.open) return;
+  if (TM.credit) tmReturnChange();
+  TM.open = false; tmEl.classList.remove('on');
+  if (TM.printed.length) toast(`${rubyHTML([['食券', 'しょっけん']])}: ${TM.printed.map(m => rubyHTML(m.r)).join('・')} — ${tmTr('sit at the counter to hand it over', '坐到柜台前交给厨师')}`, 3200);
+}
+function tmInsert(n) {
+  if (yen < n) { toast(tmTr(`Not enough in your wallet (${yen}円)`, `钱包里的钱不够（${yen}日元）`)); return; }
+  walletPay(n); TM.credit += n; TM.justPrinted = false; TM.change = 0;
+  sfxLevel('ticket'); if (n >= 1000) sfxHiss(0, .5, .05, { f: 1500, q: .8, a: .05 }); else { sfxBell(3800, 0, .04, .25); sfxBell(4200, .08, .03, .2); }
+  tmPaint();
+}
+function tmBuy(m) {
+  if (TM.credit < m.price) { tmInfo(m); sfxLevel('ticket'); sfxTone(300, 0, .12, .05, { type: 'square' }); return; }
+  TM.credit -= m.price; TM.justPrinted = true;
+  const t = { ...m, no: 101 + TM.tickets.length };
+  TM.tickets.push(t); TM.printed.push(t);
+  // ピッ, then the printer whirs and the ticket drops
+  sfxLevel('ticket'); sfxTone(2000, 0, .1, .12); sfxTone(4000, 0, .07, .02);
+  sfxTone(180, .12, .5, .03, { type: 'sawtooth', bp: 900, a: .05 }); sfxHiss(.12, .5, .03, { f: 2600, q: 1.2, a: .08 });
+  tmPaint();
+}
+function tmReturnChange() {
+  if (!TM.credit) return;
+  const c = TM.credit; TM.credit = 0; TM.change = c; TM.justPrinted = false;
+  yen += c; hudPaint(); hudPop('.wal', `+${c}<small>円</small>`, 'get');
+  sfxLevel('ticket'); for (let i = 0; i < Math.min(6, 1 + c / 100); i++) sfxBell(3400 + Math.random() * 1200, .05 + i * .07, .035, .25);
+  if (TM.open) tmPaint();
+}
+tmEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x !== undefined) closeTicketMachine();
+  else if (b.dataset.in) tmInsert(+b.dataset.in);
+  else if (b.dataset.change !== undefined) tmReturnChange();
+  else if (b.dataset.i) tmBuy(TICKET_MENU[+b.dataset.i]);
+});
+['mouseover', 'focusin'].forEach(t => tmEl.addEventListener(t, e => { const b = e.target.closest('.bt'); if (b) tmInfo(TICKET_MENU[+b.dataset.i]); }));
+addEventListener('keydown', e => {   // (328-settings.js leaves Esc alone while the machine is open)
+  if (!TM.open) return;
+  if (e.key === 'Escape') closeTicketMachine();
+  const n = +e.key; if (n >= 1 && n <= 9 && !e.repeat) tmBuy(TICKET_MENU[n - 1]);
+});
+// walking away closes it (and gives you your change)
+setInterval(() => { if (TM.open && RAMEN.machine && Math.hypot(player.pos.x - RAMEN.machine.x, player.pos.z - RAMEN.machine.z) > 2.6) closeTicketMachine(); }, 400);
+
+// sitting at the counter with tickets: you put them on the counter in front of you
+onSitHooks.push(s => {
+  if (!RAMEN.stools || !RAMEN.stools.includes(s)) return;                      // only at the counter (176 lists its stools)
+  const fresh = TM.tickets.filter(t => !TM.placed.includes(t));
+  if (!fresh.length) return;
+  fresh.forEach((t, i) => {
+    const tk = canvasTex(128, 64, (g, W, H) => { g.fillStyle = '#F4F1E6'; g.fillRect(0, 0, W, H); g.fillStyle = '#B8322B'; g.fillRect(0, 0, W, 10); canvasText(g, t.r.map(p => p[0]).join(''), W / 2, 36, 20, '#1D2B4A', 900, 'center', W - 12); canvasText(g, `No.${t.no}`, W - 22, 55, 10, '#5A6782', 700); });
+    const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), o = -.08 + i * .07;     // toward the counter, then side by side
+    const m = mesh(new THREE.PlaneGeometry(.12, .06), std('#ffffff', { map: tk, roughness: .9 }), s.x + fx * .62 - fz * o, 1.084 + i * .002, s.z + fz * .62 + fx * o, scene, false);
+    m.rotation.set(-Math.PI / 2, 0, s.yaw + (i - 1) * .12);              // reads the right way up from the stool m.userData.noCollide = true; dynamic.add(m);
+    t.mesh = m; TM.placed.push(t);                                          // the cook (36985) picks it up
+  });
+  toast(`${rubyHTML([['食券', 'しょっけん'], ['を', ''], ['カウンターに', ''], ['置', 'お'], ['きました', '']])}<br><small>${tmTr('You put your ticket on the counter. The cook will come for it.', '你把餐券放在了柜台上。厨师会来取。')}</small>`, 3000);
+});
 //@src 362-class-begins.js
 // ---------------------------------------------------------------- class begins: the first lesson at the 初級クラス blackboard
 // Sit at any classroom desk: the school chime rings (キーンコーンカーンコーン) and Tanaka-sensei's first lesson opens
@@ -12533,6 +13287,222 @@ addEventListener('keydown', e => {
   if (!e.repeat && (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e')) noteClose();
 }, true);
 addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImmediatePropagation(); }, true);
+//@src 36985-ramen-cook.js
+// ---------------------------------------------------------------- the cook (大将) of ラーメン 一番 (the shop: 176, the 券売機: 361)
+// He works at the stockpots inside the L counter. Walk in and he calls いらっしゃいませ！ Sit at the counter with your
+// 食券 (361 puts them in front of you) and he comes over, takes them and says your order back (醤油ラーメンですね！).
+// A moment at the pots, then he brings the bowl (and the gyoza, rice, beer…) and sets it in front of you: お待たせしました！
+// Press E to eat (いただきます, a few bites, ごちそうさまでした). Leave and he calls ありがとうございました！ and clears up.
+// His lines show as a caption low on the screen, like the café pair's (368987).
+VOICES.taisho = 'Satoshi'; BUILTIN_VOICE.taisho = { like: /otoya|hattori|ichiro|keita|male/i, pitch: .82 };   // 364-voice.js
+VERBS.taberu = { r: [['食', 'た'], ['べる', '']], ro: 'taberu', en: 'Eat', zh: '吃' };
+
+// what the menu buttons are called when he reads them back (the ticket's own name, as written on the 券売機)
+const COOK_LINES = {
+  irasshai: { jp: 'いらっしゃいませ！', ro: 'Irasshaimase!', en: 'Welcome!', zh: '欢迎光临！' },
+  wait: { jp: '{少々|しょうしょう} お{待|ま}ちください。', ro: 'Shōshō omachi kudasai.', en: 'Just a moment, please.', zh: '请稍等。' },
+  omatase: { jp: 'お{待|ま}たせしました！', ro: 'Omatase shimashita!', en: 'Sorry to keep you waiting!', zh: '让您久等了！' },
+  itadaki: { who: 'me', jp: 'いただきます。', ro: 'Itadakimasu.', en: '(Said before eating.) Thank you for the food.', zh: '我开动了。' },
+  gochiso: { who: 'me', jp: 'ごちそうさまでした。', ro: 'Gochisōsama deshita.', en: '(Said after eating.) That was delicious, thank you.', zh: '我吃好了，谢谢款待。' },
+  arigato: { jp: 'ありがとうございました！ またどうぞ！', ro: 'Arigatō gozaimashita! Mata dōzo!', en: 'Thank you very much! Come again!', zh: '非常感谢！欢迎再来！' },
+};
+// "…ですね！": one line per dish, so the voice harvest (3699) can make each of them ahead of time
+const cookOrderLine = names => {
+  const jp = `はい、${names.map(m => m.r.map(([k, f]) => f ? `{${k}|${f}}` : k).join('')).join('と ')}ですね！`;
+  return { jp, ro: `Hai, ${names.map(m => m.ro.split(',')[0]).join(' to ')} desu ne!`, en: `Okay: ${names.map(m => m.en.split(',')[0].split(' (')[0]).join(' and ')}, right?`, zh: `好的，${names.map(m => m.zh.split('，')[0]).join('和')}，对吧！` };
+};
+const RAMEN_COOK_TALKS = [
+  { who: 'taisho', lines: [COOK_LINES.irasshai, COOK_LINES.wait, COOK_LINES.omatase, COOK_LINES.arigato, ...TICKET_MENU.map(m => cookOrderLine([m]))] },
+  { who: 'me', lines: [COOK_LINES.itadaki, COOK_LINES.gochiso] },
+];
+
+// ---- the caption, low on the screen
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: `
+#ramenCap{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);z-index:3;pointer-events:none;opacity:0;
+  transform:translate(-50%,6px);transition:opacity .3s,transform .3s;max-width:min(560px,calc(100% - 32px));
+  background:rgba(16,24,42,.62);-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:5px 16px 7px;font:700 16px var(--font);text-align:center}
+#ramenCap.on{opacity:1;transform:translate(-50%,0)}
+#ramenCap b{display:block;font-size:10px;font-weight:700;opacity:.75;letter-spacing:.06em;margin-bottom:1px}
+#ramenCap b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#D8553F;margin-right:6px;vertical-align:1px}
+#ramenCap.me b::before{background:#9FE09A}
+#ramenCap small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:1px}
+#ramenCap rt{font-size:9px;opacity:.8}
+body.shot #ramenCap{display:none}
+` }));
+const ramenCapEl = Object.assign(document.createElement('div'), { id: 'ramenCap' });
+document.body.appendChild(ramenCapEl);
+const COOK_NAME = { taisho: { jp: '{大将|たいしょう}', en: 'The cook', zh: '老板' }, me: { jp: 'わたし', en: 'You', zh: '我' } };
+let ramenCapT = 0, ramenCapSayT = 0;
+function cookSay(l) {
+  const who = l.who || 'taisho', N = COOK_NAME[who], rb = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  ramenCapEl.className = who;
+  ramenCapEl.innerHTML = `<b>${rb(N.jp)} · ${lang === 'en' ? N.en : N.zh}</b>${rb(l.jp)}<small>${lang === 'en' ? `<span class="ro">${l.ro} · </span><span class="tr">${l.en}</span>` : `<span class="tr">${l.zh}</span>`}</small>`;
+  const est = voiceClean(l.jp).length * .13;
+  ramenCapT = est + 2.2; ramenCapSayT = est;
+  speak(l.jp, who, undefined, ms => { if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+}
+
+// ---- the cook: a black T-shirt, an indigo apron and a white towel tied round his head
+const COOK3D = makePerson3d({ skin: '#EBC3A0', hair: '#26211E', shirt: '#2B2C31', apron: '#24345A', apronLogo: '#F2E8D4', pants: '#26282E', shoes: '#1C1C1E', scale: 1.02 });
+{ const head = COOK3D.rig.neck.children.find(c => c.isGroup), towel = new THREE.MeshStandardMaterial({ color: '#F4F2EC', roughness: .9 });
+  const band = new THREE.Mesh(new THREE.TorusGeometry(.158, .03, 8, 32), towel); band.rotation.x = Math.PI / 2 - .25; band.position.set(0, .085, -.01); head.add(band);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), towel); knot.position.set(0, .12, -.15); knot.scale.set(1.3, .8, .8); head.add(knot);
+  for (const m of [band, knot]) { m.userData.noCollide = true; dynamic.add(m); } }
+scene.add(COOK3D.root);
+COOK3D.root.visible = false;   // until the shop is built
+
+// ---- what he serves: a ramen bowl (176's ramenBowl), gyoza, fried rice, a bowl of rice, a beer
+const COOK_BROTH = { shoyu: 'shoyu', miso: 'miso', shio: 'tonkotsu', tonkotsu: 'tonkotsu', tsukemen: 'shoyu' };
+function cookDish(id) {
+  const g = new THREE.Group(), white = std('#FBF8F1', { roughness: .3 });
+  const plate = r => cyl(r, r - .015, .015, white, 0, .008, 0, 24, g, false);
+  let food = [];
+  if (COOK_BROTH[id]) {
+    const b = ramenBowl(g, 0, 0, 0, COOK_BROTH[id], true);
+    food = b.children.slice(2, -2);                       // soup and toppings (not the bowl, not the chopsticks)
+    g.userData.soup = food[0];
+  } else if (id === 'gyoza') {
+    plate(.12);
+    for (let i = 0; i < 5; i++) { const d = mesh(new THREE.SphereGeometry(.03, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#D9A55A', { roughness: .5 }), -.07 + i * .035, .015, 0, g, false); d.scale.set(.6, .75, 1.15); d.rotation.y = .25; food.push(d); }
+  } else if (id === 'chahan') {
+    plate(.12);
+    const d = mesh(new THREE.SphereGeometry(.08, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), std('#E0B660', { roughness: .8 }), 0, .015, 0, g, false); d.scale.y = .6; food.push(d);
+    for (let i = 0; i < 8; i++) food.push(box(.012, .006, .012, std(i % 2 ? '#6FB040' : '#C8322B'), Math.cos(i) * .045, .05, Math.sin(i * 1.7) * .045, g, false));
+  } else if (id === 'raisu') {
+    cyl(.065, .04, .06, std('#ffffff', { map: ramenTex().bowl, roughness: .3 }), 0, .03, 0, 18, g, false);
+    const d = mesh(new THREE.SphereGeometry(.06, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#F7F5EE', { roughness: .8 }), 0, .05, 0, g, false); d.scale.y = .55; food.push(d);
+  } else if (id === 'biru') {
+    mesh(new THREE.CylinderGeometry(.042, .04, .15, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#EAF4F8', transparent: true, opacity: .25, roughness: .05, depthWrite: false, side: THREE.DoubleSide }), 0, .075, 0, g, false);
+    const beer = cyl(.039, .037, .12, std('#E8A92E', { roughness: .2 }), 0, .062, 0, 16, g, false);
+    const foam = cyl(.04, .04, .03, std('#FBF7EC', { roughness: .9 }), 0, .135, 0, 16, g, false);
+    const h = mesh(new THREE.TorusGeometry(.03, .007, 8, 16, Math.PI), std('#EAF4F8', { transparent: true, opacity: .5 }), .045, .075, 0, g, false); h.rotation.z = -Math.PI / 2;
+    food = [foam]; g.userData.beer = beer;                                   // the beer goes down as you drink
+  } else if (id === 'ajitama' || id === 'solo-egg') {
+    plate(.07);
+    for (const x of [-.022, .022]) { const e = mesh(new THREE.SphereGeometry(.024, 12, 8), std('#F7F1E2'), x, .03, 0, g, false); e.scale.set(1, .75, 1.25); const y = mesh(new THREE.CircleGeometry(.012, 12), std('#E8902A', { roughness: .3 }), x, .049, 0, g, false); y.rotation.x = -Math.PI / 2; food.push(e, y); }
+  } else return null;                                     // 替え玉 and 大盛り go into the bowl, not on their own plate
+  g.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
+  g.userData.food = food;
+  return g;
+}
+
+// ---- where he stands to serve each counter stool, and where the dishes go in front of it
+function cookSpots(s) {
+  const kxA = RAMEN.fx + 3.6, kz = RAMEN.za + 2.2, F = .16;
+  const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);                       // from the stool toward the counter
+  const along = [-fz, fx];                                                  // side by side along the counter
+  const stand = Math.abs(fz) > .5
+    ? [Math.min(Math.max(s.x, kxA + .45), RAMEN.xb - 1.0), kz - .75, 0]     // the long leg: across the work table, facing you
+    : [kxA + .4, Math.min(Math.max(s.z, RAMEN.za + .95), kz - .6), -Math.PI / 2];   // the short leg: facing you across it
+  const put = i => { const o = [0, .27, -.27, .5][i] || 0; return new THREE.Vector3(s.x + fx * .55 + along[0] * o, F + .92, s.z + fz * .55 + along[1] * o); };
+  return { stand, put };
+}
+
+function placeRamenCook() {
+  const P = COOK3D, kxA = RAMEN.fx + 3.6, kz = RAMEN.za + 2.2, F = .16;
+  const home = [kxA + 1.85, kz - 1.0, Math.PI], boiler = [kxA + 3.25, kz - 1.0, Math.PI];
+  P.root.position.set(home[0], F, home[1]); P.root.rotation.y = home[2]; P.root.visible = true; P.speed = 1.2;
+  const S = { inside: false, order: null, phase: '', t: 0, served: [], bites: 0, eating: false, idleT: 4, carry: null };
+  RAMEN.cook = S;
+  const arrived = () => !P.target || !P.path.length && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
+  const go = spot => P.goTo(...spot);
+  const clearServed = () => { for (const d of S.served) scene.remove(d); S.served = []; S.bites = 0; S.eating = false; };
+
+  // the E key while seated (360): eat, as long as there is something left in front of you
+  seatedActs.push({
+    when: () => S.served.length && S.bites < 4 && RAMEN.stools.includes(seated.seat) && S.servedAt === seated.seat,
+    word: () => 'taberu',
+    act: () => {
+      if (S.bites === 0) cookSay(COOK_LINES.itadaki);
+      S.bites++;
+      sfxLevel('ticket'); sfxHiss(0, .35, .05, { f: 900, q: .8 }); sfxHiss(.42, .3, .04, { f: 1100, q: .8 });   // ずるずる
+      for (const d of S.served) {
+        const br = d.userData.beer; if (br) { const k = 1 - S.bites / 4; br.scale.y = Math.max(.02, k); br.position.y = .002 + .06 * k; br.visible = k > 0; }
+        const food = d.userData.food, n = Math.ceil(food.length * S.bites / 4);
+        if (d.userData.soup) { d.userData.soup.position.y = .085 - S.bites * .012; food.slice(1).forEach((m, i) => { m.visible = i >= n - 1 && S.bites < 4; }); }
+        else food.forEach((m, i) => { m.visible = i >= n && S.bites < 4; });
+      }
+      if (S.bites === 4) setTimeout(() => { cookSay(COOK_LINES.gochiso); S.thank = 3.2; }, 900);
+      const p0 = player.pitch, pe = Math.min(p0, -.4);                       // lean in over the bowl, and stay looking at it
+      playAnim(.9, k => { player.pitch = p0 + (pe - p0) * Math.min(1, k * 2) - Math.sin(k * Math.PI) * .18; }, () => {});
+    },
+  });
+
+  people3dStage.push(dt => {
+    ramenCapT -= dt; ramenCapSayT -= dt;
+    ramenCapEl.classList.toggle('on', ramenCapT > 0 && !SHOT && !talking);
+    const inside = inRamen(player.pos.x, player.pos.z);
+    // in and out of the door
+    if (inside && !S.inside) { S.inside = true; setTimeout(() => { if (S.inside) { cookSay(COOK_LINES.irasshai); P.act('nod'); } }, 600); }
+    if (!inside && S.inside) {
+      S.inside = false;
+      if (S.served.length || S.order) cookSay(COOK_LINES.arigato);
+      clearServed(); if (S.carry) { P.root.remove(S.carry.g); S.carry = null; }
+      S.order = null; S.phase = ''; go(home);
+    }
+    // after ごちそうさまでした
+    if (S.thank && (S.thank -= dt) <= 0) { S.thank = 0; cookSay(COOK_LINES.arigato); P.act('bow'); }
+    // tickets on the counter in front of you: he comes to take them
+    if (!S.order && seated && RAMEN.stools.includes(seated.seat)) {
+      const fresh = TM.placed.filter(t => !t.taken);
+      if (fresh.length) {
+        fresh.forEach(t => { t.taken = true; });
+        S.order = { seat: seated.seat, items: fresh }; S.phase = 'take';
+        if (S.served.length && S.bites >= 4) clearServed();   // a new order: the empty bowls go
+        const sp = cookSpots(seated.seat).stand; P.goTo(sp[0], sp[1], sp[2]);
+      }
+    }
+    const O = S.order;
+    if (O && S.phase === 'take' && arrived()) {
+      S.phase = 'took'; S.t = 0; P.act('offer');
+      setTimeout(() => {
+        for (const t of O.items) if (t.mesh) { scene.remove(t.mesh); t.mesh = null; }
+        sfxCloth(0, .2, .25);
+        cookSay(cookOrderLine(O.items));
+      }, 700);
+    } else if (O && S.phase === 'took' && (S.t += dt) > 3.4) {
+      S.phase = 'cook'; S.t = 0; cookSay(COOK_LINES.wait); go(boiler);
+    } else if (O && S.phase === 'cook' && arrived()) {
+      // at the noodle boiler, then the pots: the noodles go in, the soup goes on
+      S.t += dt;
+      if (S.t > 2.5 && !S.atPots) { S.atPots = true; go(home); }
+      if (S.t > 6.5) {
+        S.atPots = false; S.phase = 'bring';
+        const ids = O.items.map(t => t.id), main = ids.find(id => COOK_BROTH[id]);
+        const extra = ids.filter(id => !COOK_BROTH[id] && (id !== 'ajitama' || !main));          // with a ramen, the 味玉 goes in the bowl
+        // just 替え玉 or 大盛り on their own: a bowl of noodles in soup all the same
+        const list = main ? [main, ...extra] : extra.some(id => ['gyoza', 'chahan', 'raisu', 'biru', 'ajitama'].includes(id)) ? extra : ['shoyu'];
+        const dishes = [...new Set(list)].map(cookDish).filter(Boolean);
+        const g = new THREE.Group(); g.position.set(0, .98, .3); dishes.forEach((d, i) => { d.position.set((i - (dishes.length - 1) / 2) * .26, 0, 0); g.add(d); });
+        P.root.add(g); S.carry = { g, dishes };
+        const sp = cookSpots(O.seat).stand; P.goTo(sp[0], sp[1], sp[2]);
+      }
+    } else if (O && S.phase === 'bring' && arrived()) {
+      S.phase = 'serve'; S.t = 0; P.act('offer');
+      setTimeout(() => {
+        if (!S.carry) return;
+        const { put } = cookSpots(O.seat);
+        if (S.served.length) clearServed();
+        S.carry.dishes.forEach((d, i) => { const p = put(i); d.position.copy(p); d.rotation.y = O.seat.yaw; scene.add(d); S.served.push(d); });
+        P.root.remove(S.carry.g); S.carry = null; S.servedAt = O.seat; S.bites = 0;
+        sfxTone(900, 0, .06, .05); cookSay(COOK_LINES.omatase);
+        if (seated && seated.seat === O.seat) setTimeout(() => S.bites === 0 && toast(`<kbd>E</kbd> ${rubyHTML([['いただきます', '']])}<br><small>${tmTr('Press E to eat.', '按E开吃。')}</small>`, 2600), 2400);
+      }, 900);
+    } else if (O && S.phase === 'serve' && (S.t += dt) > 2.2) {
+      S.order = null; S.phase = ''; go(home);
+    }
+    // between orders he works at the pots: a stir, a look at the boiler now and then
+    if (!S.order && arrived() && (S.idleT -= dt) <= 0) {
+      S.idleT = 5 + Math.random() * 5;
+      const atHome = Math.abs(P.root.position.x - home[0]) < .1;
+      if (inside && Math.random() < .4) go(atHome ? boiler : home); else P.act('nod');
+    }
+    P.speaking = ramenCapSayT > 0 && ramenCapEl.className !== 'me';
+    const near = inside && Math.hypot(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z) < 4.5;
+    P.update(dt, near && (S.order || ramenCapT > 0) ? camera.position : null);
+  });
+}
 //@src 3699-voice-harvest.js
 // ---------------------------------------------------------------- voice harvest (?debug only): every line the game can say, for offline voices
 // voiceHarvest() lists { voiceId, rate, text } for each line, exactly as speak() would send it to Inworld (364-voice.js),
@@ -12541,7 +13511,7 @@ addEventListener('keyup', e => { if (noteEl.classList.contains('on')) e.stopImme
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
 // (the 駅員さん's first replies are put into EKIIN when the talk starts (3686), so they're listed here on their own)
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {
@@ -12639,7 +13609,7 @@ function frame() {
     const inSchoolZ = player.pos.z > 4.1 && player.pos.z < 25.9;      // walls and the gate do the rest
     const inSakuraZ = player.pos.z > SKS.z1 && player.pos.z < SKS.z0;   // さくら荘's yard, stairs and corridor (2591)
     const inStation = player.fy > 1 || (player.pos.z > STA.zS + .2 && player.pos.z < STA.zN - .2);
-    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? sakurasouMinX() : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : 5.6);
+    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? sakurasouMinX() : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : RAMEN.fx && player.pos.z > RAMEN.za && player.pos.z < RAMEN.zb ? RAMEN.xMax : 5.6);
     const nz = THREE.MathUtils.clamp(player.pos.z + dir.z * speed * dt, WALK_MIN, WALK_MAX);
     moveTo(nx, player.pos.z);
     moveTo(player.pos.x, nz);
@@ -12721,6 +13691,6 @@ Promise.race([
     player.pos.set(s.x, 0, s.z); eyeY = s.eye; player.yaw = 2.7; player.pitch = .12;
   }
   document.getElementById('loading').remove();
-  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, cafeDoor, goalReach, startTalk, scene, colliders });
+  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, cafeDoor, goalReach, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
   frame();
 });

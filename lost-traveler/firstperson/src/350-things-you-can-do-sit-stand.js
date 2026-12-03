@@ -14,6 +14,7 @@ const VERBS = {
 let seated = null, seatTarget = null, seatAnim = null, actAnim = null, holding = null, eyeY = 1.62, seatLabel = '';
 const seatBtn = document.getElementById('seat');
 const angleTo = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));      // b, unwrapped to be near a
+const seatedActs = [];   // { when, word, act }: what E does while you sit, instead of standing up (eating at the ramen counter: 36985)
 const onSitHooks = [];   // f(seat), called once you've sat down (e.g. 362-class-begins.js)
 function sitDown(s) {
   sfxSit(s);   // 3690-sound-effects.js
