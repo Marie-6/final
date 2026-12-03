@@ -1,6 +1,6 @@
 // ================================================================ ラーメン 一番 (walk-in)
 // The ramen shop on the right side of the street, between the office block (z -12) and the tall block (z -22).
-// From the street it keeps its old wafu front (lattice, noren, red lanterns, the menu board: wafuFront in 120).
+// From the street: the wafu front of 120 (noren, red lanterns, menu board) without its lattice, and glass windows (177).
 // Inside, x runs from the street wall (6) to the kitchen's back wall, z from -22 to -12:
 //   the door, a wooden 引き戸 you open yourself, in the middle of the front, the 券売機 just inside to the right,
 //   a small L-shaped counter with six tall stools in the back-left corner under a little tiled roof, the open kitchen
@@ -77,20 +77,26 @@ function buildRamenShop(B) {
   box(.2, H - 2.1, kb - za + .1, plaster, xb + .1, (2.1 + H) / 2, (za - .1 + kb) / 2, G);
   wallSet(zb + .1 - kb, xb + .1, (kb + zb + .1) / 2, -Math.PI / 2);
 
-  // ---------- the street wall, from inside: plaster with lattice windows, the door in the middle
+  // ---------- the street wall, from inside: plaster with big glass windows (you see the counter from the street),
+  // the door in the middle. The outside of the front (frames, sashes, posters) is 177-ramen-street-front.js.
   const DW = 1.05, d0 = dz - DW, d1 = dz + DW;
-  const outWall = std(shade('#EFE6D6', .95));
+  const outWall = std(shade('#EFE6D6', .95)), wy0 = 1.15, wy1 = 2.4;
+  RAMEN.win = []; RAMEN.wy0 = wy0; RAMEN.wy1 = wy1; RAMEN.DW = DW;
   for (const [a, b] of [[za - .1, d0], [d1, zb + .1]]) {
-    const len = b - a, m = (a + b) / 2;
-    box(.16, H, len, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, H / 2, m, G);
+    const len = b - a, m = (a + b) / 2, wm = [plaster, outWall, plaster, plaster, plaster, plaster];
+    // the window: wide on the counter side, narrower past the ticket machine on the other
+    const w0 = a < dz ? a + .35 : d1 + 1.4, w1 = b - .35;
+    RAMEN.win.push([w0, w1]);
+    box(.16, wy0, len, wm, fx + .08, wy0 / 2, m, G);                                  // below the window
+    box(.16, H - wy1, len, wm, fx + .08, (wy1 + H) / 2, m, G);                        // above it
+    for (const [p, q] of [[a, w0], [w1, b]]) box(.16, wy1 - wy0, q - p, wm, fx + .08, (wy0 + wy1) / 2, (p + q) / 2, G);   // either side
+    box(.03, wy1 - wy0, w1 - w0, glassM, fx + .1, (wy0 + wy1) / 2, (w0 + w1) / 2, G, false);
     box(.04, .95, len, std('#ffffff', { map: tex(T.wainscot, Math.max(1, Math.round(len / .9)), 1) }), fx + .18, F + .475, m, G, false);
     box(.06, .06, len, beamM, fx + .19, F + .97, m, G, false);
-    // a lattice window lit by the street, in a dark frame, with a sill; away from the door (the ticket machine stands there)
-    const ww = 1.6, m2 = a < dz ? a + .35 + ww / 2 : b - .35 - ww / 2, lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set(ww / 1.6, 1);
-    const win = mesh(cardGeo, glowMat(lt, lt, .45, .2, { roughness: .8 }), fx + .165, 1.85, m2, G, false); win.rotation.y = Math.PI / 2; win.scale.set(ww, 1.2, 1);
-    for (const y of [1.22, 2.48]) box(.06, .06, ww + .1, beamM, fx + .19, y, m2, G, false);
-    for (const z of [m2 - ww / 2, m2 + ww / 2]) box(.06, 1.3, .06, beamM, fx + .19, 1.85, z, G, false);
-    box(.14, .04, ww + .1, beamM, fx + .22, 1.2, m2, G, false);
+    // dark frame and a sill on the inside
+    for (const y of [wy0, wy1]) box(.08, .06, w1 - w0 + .1, beamM, fx + .19, y, (w0 + w1) / 2, G, false);
+    for (const z of [w0, w1]) box(.08, wy1 - wy0, .06, beamM, fx + .19, (wy0 + wy1) / 2, z, G, false);
+    box(.16, .04, w1 - w0 + .1, beamM, fx + .24, wy0 - .02, (w0 + w1) / 2, G, false);
   }
   box(.16, H - 2.4, 2 * DW, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, (2.4 + H) / 2, dz, G);
   for (const z of [d0, d1]) box(.24, 2.4 - F, .08, beamM, fx + .08, (2.4 + F) / 2, z, G);

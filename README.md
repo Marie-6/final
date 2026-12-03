@@ -36,5 +36,12 @@ Voice, text and mouths now stay in sync. I added recorded footsteps, a sound for
 ### 8. A real start and a story (Nov 29–30)
 The game now opens with a **title screen on a moving train**, passing the sea, the countryside and Mt. Fuji, with a recorded train sound and a Japanese/English announcement. When you arrive at みなと, the Day 1 story begins: make your passport, find the school, ask the station staff the way, order at the café, find a place to live at さくら荘, write your diary in Room 201, and sleep into Day 2. Your game saves, so つづける / CONTINUE picks up where you stopped.
 
+### 9. Fixing flickering stripes all over the map (Dec 3)
+On the ramen shop front I saw dark dashed stripes flickering under the roof. This is called **z-fighting**: two surfaces sit in exactly the same place, so the computer can't decide which one is in front and keeps switching between them. Here the dark ceiling of the ramen shop ended exactly on the building's front wall. When I scanned the whole map, I found about 2,500 more places like this (window frames, signs, the station, the street). Instead of fixing them one by one, I added one step when the game loads ([`295-coplanar-faces.js`](lost-traveler/firstperson/src/295-coplanar-faces.js)). It finds every pair of surfaces that overlap in the same spot and moves the smaller one a few millimetres: details like frames and signs come forward, and pieces that should be hidden go behind the wall. New buildings I add later are fixed the same way.
+
+| Before | After |
+|---|---|
+| ![Before: dark dashed stripes flicker under the ramen shop roof](lost-traveler/firstperson/shots/zfight_before.png) | ![After: the wall under the roof is clean](lost-traveler/firstperson/shots/zfight_after.jpg) |
+
 ### How I keep track
 Every big decision, the options I considered and why I chose one are written in [`lost-traveler/design/02-decision-log.md`](lost-traveler/design/02-decision-log.md), and each day of the story has its own design doc in [`lost-traveler/design/`](lost-traveler/design/).

@@ -1586,10 +1586,10 @@ const roofTileTex = canvasTex(128, 128, (g, w, h) => { for (let y = 0; y < h; y 
 roofTileTex.wrapS = roofTileTex.wrapT = THREE.RepeatWrapping;
 const latticeTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#F3E6C8'; g.fillRect(0, 0, w, h); g.fillStyle = '#5A3E2B'; for (let x = 0; x < w; x += 21) g.fillRect(x, 0, 9, h); g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12); g.fillRect(0, h * .55, w, 8); });
 latticeTex.wrapS = latticeTex.wrapT = THREE.RepeatWrapping;
-function wafuFront(B, norenText, info) {
+function wafuFront(B, norenText, info, o = {}) {   // o.lattice: false leaves the shop glass open (the ramen shop, 177)
   const len = B.len, ry = B.n > 0 ? Math.PI / 2 : -Math.PI / 2, s0 = B.n > 0 ? -1 : 1, gh = B.groundH;
   // wooden lattice over the shop glass, leaving the door
-  for (const [u0, u1] of [[.3, len / 2 - 1.05], [len / 2 + 1.05, len - .3]]) {
+  if (o.lattice !== false) for (const [u0, u1] of [[.3, len / 2 - 1.05], [len / 2 + 1.05, len - .3]]) {
     const lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set((u1 - u0) / 1.6, 1);
     const p = mesh(cardGeo, glowMat(lt, lt, 0, .55, { roughness: .8 }), B.out(.03), 1.45, B.uToZ((u0 + u1) / 2), scene, false); p.rotation.y = ry; p.scale.set(u1 - u0, 2.5, 1);
   }
@@ -3257,7 +3257,7 @@ AREA_BADGE.ramen = 'ラーメン 一番<small>Ramen shop · rāmen-ya · tap the
 //@src 176-build-ramen-shop.js
 // ================================================================ ラーメン 一番 (walk-in)
 // The ramen shop on the right side of the street, between the office block (z -12) and the tall block (z -22).
-// From the street it keeps its old wafu front (lattice, noren, red lanterns, the menu board: wafuFront in 120).
+// From the street: the wafu front of 120 (noren, red lanterns, menu board) without its lattice, and glass windows (177).
 // Inside, x runs from the street wall (6) to the kitchen's back wall, z from -22 to -12:
 //   the door, a wooden 引き戸 you open yourself, in the middle of the front, the 券売機 just inside to the right,
 //   a small L-shaped counter with six tall stools in the back-left corner under a little tiled roof, the open kitchen
@@ -3334,20 +3334,26 @@ function buildRamenShop(B) {
   box(.2, H - 2.1, kb - za + .1, plaster, xb + .1, (2.1 + H) / 2, (za - .1 + kb) / 2, G);
   wallSet(zb + .1 - kb, xb + .1, (kb + zb + .1) / 2, -Math.PI / 2);
 
-  // ---------- the street wall, from inside: plaster with lattice windows, the door in the middle
+  // ---------- the street wall, from inside: plaster with big glass windows (you see the counter from the street),
+  // the door in the middle. The outside of the front (frames, sashes, posters) is 177-ramen-street-front.js.
   const DW = 1.05, d0 = dz - DW, d1 = dz + DW;
-  const outWall = std(shade('#EFE6D6', .95));
+  const outWall = std(shade('#EFE6D6', .95)), wy0 = 1.15, wy1 = 2.4;
+  RAMEN.win = []; RAMEN.wy0 = wy0; RAMEN.wy1 = wy1; RAMEN.DW = DW;
   for (const [a, b] of [[za - .1, d0], [d1, zb + .1]]) {
-    const len = b - a, m = (a + b) / 2;
-    box(.16, H, len, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, H / 2, m, G);
+    const len = b - a, m = (a + b) / 2, wm = [plaster, outWall, plaster, plaster, plaster, plaster];
+    // the window: wide on the counter side, narrower past the ticket machine on the other
+    const w0 = a < dz ? a + .35 : d1 + 1.4, w1 = b - .35;
+    RAMEN.win.push([w0, w1]);
+    box(.16, wy0, len, wm, fx + .08, wy0 / 2, m, G);                                  // below the window
+    box(.16, H - wy1, len, wm, fx + .08, (wy1 + H) / 2, m, G);                        // above it
+    for (const [p, q] of [[a, w0], [w1, b]]) box(.16, wy1 - wy0, q - p, wm, fx + .08, (wy0 + wy1) / 2, (p + q) / 2, G);   // either side
+    box(.03, wy1 - wy0, w1 - w0, glassM, fx + .1, (wy0 + wy1) / 2, (w0 + w1) / 2, G, false);
     box(.04, .95, len, std('#ffffff', { map: tex(T.wainscot, Math.max(1, Math.round(len / .9)), 1) }), fx + .18, F + .475, m, G, false);
     box(.06, .06, len, beamM, fx + .19, F + .97, m, G, false);
-    // a lattice window lit by the street, in a dark frame, with a sill; away from the door (the ticket machine stands there)
-    const ww = 1.6, m2 = a < dz ? a + .35 + ww / 2 : b - .35 - ww / 2, lt = latticeTex.clone(); lt.needsUpdate = true; lt.repeat.set(ww / 1.6, 1);
-    const win = mesh(cardGeo, glowMat(lt, lt, .45, .2, { roughness: .8 }), fx + .165, 1.85, m2, G, false); win.rotation.y = Math.PI / 2; win.scale.set(ww, 1.2, 1);
-    for (const y of [1.22, 2.48]) box(.06, .06, ww + .1, beamM, fx + .19, y, m2, G, false);
-    for (const z of [m2 - ww / 2, m2 + ww / 2]) box(.06, 1.3, .06, beamM, fx + .19, 1.85, z, G, false);
-    box(.14, .04, ww + .1, beamM, fx + .22, 1.2, m2, G, false);
+    // dark frame and a sill on the inside
+    for (const y of [wy0, wy1]) box(.08, .06, w1 - w0 + .1, beamM, fx + .19, y, (w0 + w1) / 2, G, false);
+    for (const z of [w0, w1]) box(.08, wy1 - wy0, .06, beamM, fx + .19, (wy0 + wy1) / 2, z, G, false);
+    box(.16, .04, w1 - w0 + .1, beamM, fx + .24, wy0 - .02, (w0 + w1) / 2, G, false);
   }
   box(.16, H - 2.4, 2 * DW, [plaster, outWall, plaster, plaster, plaster, plaster], fx + .08, (2.4 + H) / 2, dz, G);
   for (const z of [d0, d1]) box(.24, 2.4 - F, .08, beamM, fx + .08, (2.4 + F) / 2, z, G);
@@ -3645,6 +3651,94 @@ function ramenTick(now) {
     s.m.scale.setScalar(.6 + k * 2.2);
     s.m.material.opacity = .28 * Math.sin(k * Math.PI);
   }
+}
+//@src 177-ramen-street-front.js
+// ================================================================ ラーメン 一番: the front, from the street
+// Instead of the closed wooden lattice of wafuFront (120), the shop shows its inside, as real ramen shops do: big
+// glass windows in dark wooden sliding sashes over a dark board wainscot, so from the street you see the warm room,
+// the counter and people eating, and know you can walk in. A 餃子 photo poster taped inside the glass and a 営業中 plaque
+// by the door. The window openings themselves (RAMEN.win, wy0, wy1) are cut in 176-build-ramen-shop.js.
+// Called once from 260-build-everything.js, after wafuFront(B, '麺', hint.ramen, { lattice: false }).
+Object.assign(hint, {
+  eigyochu: { ruby: [['営業中', 'えいぎょうちゅう']], ro: 'eigyōchū', en: 'Open (for business)', zh: '营业中' },
+});
+
+// dark vertical boards, for the wall under the windows
+const ramenBoardTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = '#4A2F20'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 32) {
+    g.fillStyle = x % 64 ? '#53352A' : '#4A2F20'; g.fillRect(x, 0, 32, h);
+    g.fillStyle = 'rgba(255,220,180,.05)'; for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 7, 0, 1, h);
+    g.fillStyle = '#24160F'; g.fillRect(x, 0, 3, h);
+  }
+  g.fillStyle = '#2A1A12'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 10, w, 10);
+});
+ramenBoardTex.wrapS = ramenBoardTex.wrapT = THREE.RepeatWrapping;
+
+// a photo poster for the window: the dish seen from above on a warm background, its name and price underneath
+function ramenPosterTex(name, price, broth, bg) {
+  const T = ramenTex();
+  return canvasTex(256, 352, (g, w, h) => {
+    g.fillStyle = '#FFFDF6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = bg; g.fillRect(10, 10, w - 20, 236);
+    const r = g.createRadialGradient(w / 2, 128, 20, w / 2, 128, 130); r.addColorStop(0, 'rgba(255,240,200,.45)'); r.addColorStop(1, 'rgba(0,0,0,.25)');
+    g.fillStyle = r; g.fillRect(10, 10, w - 20, 236);
+    if (broth) {   // a bowl from above: white rim, the soup texture from 175 inside it
+      g.fillStyle = '#1E1A18'; g.beginPath(); g.arc(w / 2, 128, 100, 0, 7); g.fill();
+      g.fillStyle = '#F6F1E6'; g.beginPath(); g.arc(w / 2, 128, 92, 0, 7); g.fill();
+      g.save(); g.beginPath(); g.arc(w / 2, 128, 78, 0, 7); g.clip(); g.drawImage(T.broth[broth].image, w / 2 - 78, 50, 156, 156); g.restore();
+    } else {       // gyoza: five golden dumplings on a plate
+      g.fillStyle = '#F6F1E6'; g.beginPath(); g.ellipse(w / 2, 132, 104, 70, 0, 0, 7); g.fill();
+      for (let i = 0; i < 5; i++) {
+        const x = w / 2 - 68 + i * 34;
+        g.fillStyle = '#E7C98E'; g.beginPath(); g.ellipse(x, 132, 18, 46, .25, 0, 7); g.fill();
+        g.fillStyle = '#B9752F'; g.beginPath(); g.ellipse(x + 4, 140, 10, 34, .25, 0, 7); g.fill();
+      }
+    }
+    g.fillStyle = '#C0392B'; g.fillRect(10, 18, 92, 34);
+    g.fillStyle = '#FFF'; g.font = '900 24px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('おすすめ', 56, 36);
+    g.fillStyle = '#2B2120'; g.font = '900 40px "Zen Maru Gothic"'; g.fillText(name, w / 2, 282);
+    g.fillStyle = '#C0392B'; g.font = '900 36px "Zen Maru Gothic"'; g.fillText(price, w / 2, 328);
+  });
+}
+
+function ramenFront(B) {
+  if (!RAMEN.win) return;
+  const ry = B.n > 0 ? Math.PI / 2 : -Math.PI / 2, s = B.out(1) < B.out(0) ? 1 : -1;   // s: +1 if inward is +x
+  const fx = B.out(0), wy0 = RAMEN.wy0, wy1 = RAMEN.wy1, dz = B.zc, DW = RAMEN.DW;
+  const frameM = std('#2E1D14', { roughness: .6 }), sillM = std('#3A2618', { roughness: .55 });
+  const card = (mat, x, y, z, w, h) => { const p = mesh(cardGeo, mat, x, y, z, scene, false); p.rotation.y = ry; p.scale.set(w, h, 1); return p; };
+  // the whole front edge to edge, the door left out
+  const z0 = Math.min(B.uToZ(0), B.uToZ(B.len)), z1 = Math.max(B.uToZ(0), B.uToZ(B.len));
+  for (const [a, b] of [[z0 + .3, dz - DW], [dz + DW, z1 - .3]]) {
+    // board wainscot up to the window sill, and a thin cap on it
+    const bt = ramenBoardTex.clone(); bt.needsUpdate = true; bt.repeat.set((b - a) / 1.0, 1);
+    card(std('#ffffff', { map: bt, roughness: .75 }), B.out(.012), wy0 / 2, (a + b) / 2, b - a, wy0);
+    box(.07, .05, b - a, sillM, B.out(.03), wy0 - .02, (a + b) / 2);
+  }
+  for (const [w0, w1] of RAMEN.win) {
+    const wm = (w0 + w1) / 2, ww = w1 - w0, n = Math.max(2, Math.round(ww / .8)), ty = wy1 - .38;
+    // a deeper sill outside, the outer frame, and the sashes: n sliding panes under a row of fixed lights
+    box(.16, .05, ww + .16, sillM, B.out(.06), wy0 - .03, wm);
+    for (const y of [wy0 + .03, wy1 - .03]) box(.07, .06, ww + .1, frameM, B.out(.02), y, wm, scene, false);
+    for (const z of [w0, w1]) box(.07, wy1 - wy0, .07, frameM, B.out(.02), (wy0 + wy1) / 2, z, scene, false);
+    box(.05, .045, ww, frameM, B.out(-.02), ty, wm, scene, false);                      // transom
+    for (let i = 1; i < n; i++) box(.05, wy1 - wy0, .045, frameM, B.out(-.02), (wy0 + wy1) / 2, w0 + ww * i / n, scene, false);
+  }
+  // a photo poster taped inside the glass of the window past the ticket machine, at the end away from the door
+  const wb = RAMEN.win[1], pos = [
+    [ramenPosterTex('餃子', '380円', null, '#3A2A20'), wb[1] - .5, hint.gyoza],
+  ];
+  for (const [t, z, info] of pos) sign({ tex: t, w: .44, h: .6, frame: false, day: .35, night: .7 }, fx + s * .08, wy0 + .42, z, ry, info).traverse(o => o.userData.noCollide = true);
+  // a wooden 営業中 plaque hanging on a cord by the door
+  const pz = dz - DW - .2;
+  const pt = canvasTex(96, 224, (g, w, h) => {
+    g.fillStyle = '#B8322B'; g.fillRect(0, 0, w, h); g.strokeStyle = '#F4E3C3'; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#FFF'; g.font = '900 54px "Zen Maru Gothic"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [...'営業中'].forEach((c, i) => g.fillText(c, w / 2, 48 + i * 64));
+  });
+  sign({ tex: pt, w: .22, h: .52, frameColor: '#3A2618', day: .35, night: .8 }, B.out(.06), 1.55, pz, ry, hint.eigyochu).traverse(o => o.userData.noCollide = true);
+  for (const dzc of [-.08, .08]) { const c = box(.005, .2, .005, std('#E8DCC0'), B.out(.06), 1.88, pz + dzc, scene, false); c.rotation.x = dzc * 2.5; c.userData.noCollide = true; }
 }
 //@src 180-road.js
 // ================================================================ the road
@@ -7021,7 +7115,7 @@ function buildStreet() {
   ghostBuild(() => { B = building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false }); });
   isolated(() => buildRamenShop(building(1, -12, -22, { h: 8, wall: '#EFE6D6', style: 'plaster', floors: 2, cols: 2, ground: 'shop', ac: .7, shutter: false, posters: false, interior: true })));   // 176
   placeRamenCook();   // 36985-ramen-cook.js
-  wafuFront(B, '麺', hint.ramen);
+  wafuFront(B, '麺', hint.ramen, { lattice: false }); ramenFront(B);   // 177: glass windows instead of the lattice
   sign({ text: 'ラーメン 一番', w: 3.4, h: .7, bg: '#6E4F3E', fg: '#FFF1D6', frameColor: '#4A3426', grad: true }, B.out(.16), B.groundH + .75, B.zc, -Math.PI / 2, hint.ramen); blade(B, 'ラーメン', ['#D8433F', '#FFFFFF', '#F2C230'], hint.ramen);
   nobori(1, -13.2, 'ラーメン', '#D8433F', '#FFFFFF'); nobori(1, -14.1, '餃子', '#F2C230', '#B8322B');
   building(1, -22, -40, { h: 22, wall: '#E8E4DC', style: 'cladding', bars: true, floors: 6, cols: 6, balcony: '#EEF1F5', lit: .45, ground: 'entrance' });
@@ -7310,6 +7404,168 @@ composer.addPass(bloom);
 composer.addPass(grade);
 composer.addPass(new OutputPass());
 
+//@src 295-coplanar-faces.js
+// ================================================================ coplanar faces (no z-fighting)
+// Two faces that lie in the same plane, overlap and face the same way flicker in stripes (z-fighting): a slab's end flush
+// with a wall, a frame flush with a facade, two kerbs at the same height. Rather than hunting each one by hand, this pass
+// runs once after buildStreet() and before mergeStatic() (370) and moves meshes a few mm apart:
+//   - in each plane the biggest face stays, smaller overlapping ones step away by EPS (more if they overlap each other too);
+//   - a mesh deep along the normal (> 1 m: a slab or wall running through the surface) steps behind the plane, so the
+//     big surface covers it; otherwise it is a detail on the surface (frame, sign, trim) and steps out in front.
+// Takes about 1 s at startup. With ?debug it logs how many pairs it found; ?debug&zscan scans again and logs what is left.
+const COPLANAR_EPS = .005, COPLANAR_TOL = .004;
+
+// a test for "is this point inside a solid box": faces pressed against another solid can't be seen, so they never flicker
+function boxSolids(meshes) {
+  const grid = new Map(), C = 4, inv = new Map(), bb = new THREE.Box3();
+  for (const o of meshes) {
+    if (o.geometry.type !== 'BoxGeometry') continue;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m.transparent || m.visible === false) continue;
+    bb.setFromObject(o);
+    if ((bb.max.x - bb.min.x) * (bb.max.z - bb.min.z) / (C * C) > 400) continue;     // the ground and the like: never in front of a face
+    inv.set(o, new THREE.Matrix4().copy(o.matrixWorld).invert());
+    for (let x = Math.floor(bb.min.x / C); x <= Math.floor(bb.max.x / C); x++) for (let z = Math.floor(bb.min.z / C); z <= Math.floor(bb.max.z / C); z++) { const k = x + ',' + z; (grid.get(k) || grid.set(k, []).get(k)).push(o); }
+  }
+  const q = new THREE.Vector3();
+  return pt => (grid.get(Math.floor(pt.x / C) + ',' + Math.floor(pt.z / C)) || []).some(o => {
+    q.copy(pt).applyMatrix4(inv.get(o)); const g = o.geometry.parameters;
+    return Math.abs(q.x) < g.width / 2 && Math.abs(q.y) < g.height / 2 && Math.abs(q.z) < g.depth / 2;
+  });
+}
+
+// every pair of different-looking, same-facing, overlapping coplanar faces among `meshes` that can be seen
+function coplanarPairs(meshes) {
+  const V = THREE.Vector3, tris = [], inSolid = boxSolids(meshes), probe = new V();
+  meshes.forEach((o, id) => {
+    const g = o.geometry, pos = g.attributes.position, idx = g.index, M = o.matrixWorld;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const total = idx ? idx.count : pos.count;
+    const groups = g.groups.length ? g.groups : [{ start: 0, count: total, materialIndex: 0 }];
+    const gt = g.type;
+    if (/Sphere|Torus|Lathe|Tube|Capsule|Icosa|Dodeca|Octa|Tetra/.test(gt)) return;   // round: never flush with a flat face
+    for (const gr of groups) {
+      if (gt === 'CylinderGeometry' && gr === groups[0] && groups.length > 1) continue;   // a cylinder's side (its caps are flat)
+      const mat = mats[gr.materialIndex] || mats[0];
+      if (!mat || mat.visible === false || mat.polygonOffset || (mat.transparent && !mat.depthWrite) || mat.colorWrite === false) continue;
+      const look = (mat.color ? mat.color.getHexString() : '') + '|' + (mat.map ? mat.map.uuid : '') + '|' + (mat.emissiveMap ? mat.emissiveMap.uuid : '');
+      for (let i = gr.start, end = Math.min(gr.start + gr.count, total); i + 2 < end; i += 3) {
+        const p = [0, 1, 2].map(k => new V().fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(M));
+        const n = new V().subVectors(p[1], p[0]).cross(new V().subVectors(p[2], p[0]));
+        const a = n.length(); if (a < 1e-5) continue; n.divideScalar(a);
+        if (n.y < -.9 && p[0].y < .2) continue;                      // undersides on the ground: never seen
+        tris.push({ n, d: n.dot(p[0]), p, id, look, area: a / 2 });
+      }
+    }
+  });
+  const nk = n => `${Math.round(n.x * 50)},${Math.round(n.y * 50)},${Math.round(n.z * 50)}`;
+  const B = new Map();
+  for (const t of tris) { const k = nk(t.n) + '|' + Math.round(t.d / (COPLANAR_TOL * 2)); (B.get(k) || B.set(k, []).get(k)).push(t); }
+  // 2D triangles shrunk by 2 cm so faces that only touch along an edge don't count
+  const shrink = P => { const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3; return P.map(([x, y]) => { const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1, s = Math.max(0, l - .02) / l; return [cx + dx * s, cy + dy * s]; }); };
+  const sep = (A, C) => { for (const P of [A, C]) for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3], nx = b[1] - a[1], ny = a[0] - b[0]; let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const q of A) { const v = q[0] * nx + q[1] * ny; a0 = Math.min(a0, v); a1 = Math.max(a1, v); } for (const q of C) { const v = q[0] * nx + q[1] * ny; c0 = Math.min(c0, v); c1 = Math.max(c1, v); } if (a1 <= c0 + 1e-7 || c1 <= a0 + 1e-7) return true; } return false; };
+  const pairs = new Map();
+  for (const [k, list] of B) {
+    const [nks, dk] = k.split('|'), cand = list.concat(B.get(nks + '|' + (+dk + 1)) || []);
+    if (cand.length < 2 || cand.every(t => t.look === cand[0].look)) continue;   // one look only: nothing can flicker
+    const n0 = list[0].n, u = new V(1, 0, 0); if (Math.abs(n0.x) > .9) u.set(0, 1, 0); u.cross(n0).normalize(); const w = new V().crossVectors(n0, u);
+    const P = cand.map(t => shrink(t.p.map(q => [q.dot(u), q.dot(w)])));
+    const G = new Map();
+    cand.forEach((t, i) => { const xs = P[i].map(q => q[0]), ys = P[i].map(q => q[1]); const x0 = Math.floor(Math.min(...xs)), x1 = Math.floor(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.floor(Math.max(...ys)); if ((x1 - x0 + 1) * (y1 - y0 + 1) > 4000) return; for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const c = gx * 65536 + gy; (G.get(c) || G.set(c, []).get(c)).push(i); } });
+    for (const cell of G.values()) for (let a = 0; a < cell.length; a++) for (let b = a + 1; b < cell.length; b++) {
+      const i = cell[a], j = cell[b], A = cand[i], C = cand[j];
+      if (A.id === C.id || A.look === C.look || Math.abs(A.d - C.d) > COPLANAR_TOL) continue;
+      const pk = Math.min(A.id, C.id) + ':' + Math.max(A.id, C.id) + ':' + nks;
+      if (pairs.has(pk) || sep(P[i], P[j])) continue;
+      const sm = A.area < C.area ? A : C;                                  // just in front of the smaller face: inside a solid?
+      if (inSolid(probe.copy(sm.p[0]).add(sm.p[1]).add(sm.p[2]).divideScalar(3).addScaledVector(n0, .01))) continue;
+      pairs.set(pk, { a: A.id, b: C.id, n: n0, d: A.d, dA: A.d, dB: C.d, at: A.p[0], plane: k });
+    }
+  }
+  // the area each mesh has in each plane, to tell the small face from the big one
+  const area = new Map();
+  for (const t of tris) { const k = t.id + '|' + nk(t.n) + '|' + Math.round(t.d / (COPLANAR_TOL * 2)); area.set(k, (area.get(k) || 0) + t.area); }
+  const faceArea = (id, n, d) => (area.get(id + '|' + nk(n) + '|' + Math.round(d / (COPLANAR_TOL * 2))) || 0) + (area.get(id + '|' + nk(n) + '|' + (Math.round(d / (COPLANAR_TOL * 2)) + 1)) || 0) + (area.get(id + '|' + nk(n) + '|' + (Math.round(d / (COPLANAR_TOL * 2)) - 1)) || 0);
+  return [...pairs.values()].map(p => Object.assign(p, { areaA: faceArea(p.a, p.n, p.d), areaB: faceArea(p.b, p.n, p.d) }));
+}
+
+// how far a mesh reaches along a world direction
+function meshDepthAlong(o, n) {
+  const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox; let lo = 1e9, hi = -1e9;
+  for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).dot(n); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  return hi - lo;
+}
+
+function fixCoplanar() {
+  const t0 = performance.now(), meshes = [];
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry?.attributes.position) return;   // tappable (dynamic) meshes too: 5 mm never matters
+    for (let p = o.parent; p; p = p.parent) if (p === train) return;
+    if ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) > 600) return;   // trees, people, round things: not flat panels
+    meshes.push(o);
+  });
+  // one plane at a time: the faces in it that overlap get layers, biggest first, each the lowest layer none of its
+  // overlapping neighbours already has. Layer 0 stays; a detail comes out k * EPS, a deep mesh goes k * EPS behind.
+  // A mesh moves once per axis (a second move along x would undo the first); one that already moved along this axis,
+  // for its other side, keeps the layer that move gave it here, and its neighbours step around it.
+  const pairs = coplanarPairs(meshes), planes = new Map(), shift = new Map();   // shift: mesh -> world offset so far
+  for (const p of pairs) {
+    const P = planes.get(p.plane) || planes.set(p.plane, { n: p.n, area: new Map(), nb: new Map(), d: new Map() }).get(p.plane);
+    P.d.set(p.a, p.dA); P.d.set(p.b, p.dB);
+    P.area.set(p.a, Math.max(P.area.get(p.a) || 0, p.areaA)); P.area.set(p.b, Math.max(P.area.get(p.b) || 0, p.areaB));
+    for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) (P.nb.get(x) || P.nb.set(x, []).get(x)).push(y);
+  }
+  const done = new Set();
+  let moved = 0;
+  for (const P of planes.values()) {
+    const level = new Map(), axis = [P.n.x, P.n.y, P.n.z].map(v => Math.round(Math.abs(v) * 10)).join();   // +x and -x are one axis
+    const order = [...P.area.keys()].sort((a, b) => P.area.get(b) - P.area.get(a)), ref = P.d.get(order[0]);
+    for (const id of order) {
+      const o = meshes[id], off = P.d.get(id) - ref + (shift.get(o)?.dot(P.n) || 0);   // where its face is now, from the biggest
+      if (done.has(o.uuid + axis)) { level.set(id, Math.round(off / COPLANAR_EPS)); continue; }
+      const sgn = meshDepthAlong(o, P.n) > 1 ? -1 : 1, used = new Set((P.nb.get(id) || []).filter(j => level.has(j)).map(j => level.get(j)));
+      let k = 0; while (used.has(k * sgn)) k++;
+      level.set(id, k * sgn);
+      if (Math.abs(k * sgn * COPLANAR_EPS - off) < 1e-5) continue;
+      const dir = P.n.clone().multiplyScalar(k * sgn * COPLANAR_EPS - off);
+      shift.set(o, (shift.get(o) || new THREE.Vector3()).add(dir));
+      if (o.parent) dir.applyMatrix3(new THREE.Matrix3().setFromMatrix4(o.parent.matrixWorld).invert());   // world offset -> parent space
+      o.position.add(dir); o.updateMatrixWorld(true);
+      done.add(o.uuid + axis); moved++;
+    }
+  }
+  // a few are left where two planes pulled one mesh two ways, or a move made a new pair: look again and step one face of
+  // each pair still flush one more EPS (round 0 the whole scene, then only the meshes that were in a pair)
+  const inPair = [...new Set(pairs.flatMap(p => [meshes[p.a], meshes[p.b]]))];
+  for (let round = 0; round < 3; round++) {
+    scene.updateMatrixWorld(true);
+    const set = round ? inPair : meshes, left = coplanarPairs(set), stepped = new Set();   // first round: everything (moves can make new pairs)
+    for (const p of left) {
+      const o = set[p.areaA <= p.areaB ? p.a : p.b], axis = [p.n.x, p.n.y, p.n.z].map(v => Math.round(Math.abs(v) * 10)).join();
+      if (stepped.has(o)) continue;
+      stepped.add(o); moved++;
+      if (done.has(o.uuid + axis) && o.geometry.type === 'BoxGeometry' && meshDepthAlong(o, p.n) > .5) {
+        // moved along this axis already and flush again: pinned at both ends (a wall between two slabs). Shorten it by
+        // 2 EPS along that axis instead, so both ends go behind what they touch.
+        const loc = p.n.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(o.matrixWorld).invert()), a = Math.abs(loc.x) > Math.abs(loc.y) ? (Math.abs(loc.x) > Math.abs(loc.z) ? 'x' : 'z') : (Math.abs(loc.y) > Math.abs(loc.z) ? 'y' : 'z');
+        const ext = meshDepthAlong(o, p.n); o.scale[a] *= (ext - 2 * COPLANAR_EPS) / ext;
+        o.updateMatrixWorld(true); continue;
+      }
+      done.add(o.uuid + axis);
+      const dir = p.n.clone().multiplyScalar(meshDepthAlong(o, p.n) > 1 ? -COPLANAR_EPS : COPLANAR_EPS);
+      if (o.parent) dir.applyMatrix3(new THREE.Matrix3().setFromMatrix4(o.parent.matrixWorld).invert());
+      o.position.add(dir); o.updateMatrixWorld(true);
+    }
+    if (!left.length) break;
+  }
+  if (params.has('debug')) {
+    console.log(`[coplanar] ${pairs.length} pairs, ${moved} meshes moved, ${Math.round(performance.now() - t0)} ms`);
+    // ?debug&zscan: scan again after the fix; what is left goes to window._coplanarLeft (a, b index _coplanarMeshes)
+    if (params.has('zscan')) { scene.updateMatrixWorld(true); const left = coplanarPairs(meshes); window._coplanarLeft = left; window._coplanarMeshes = meshes; console.log(`[coplanar] left after the fix: ${left.length}`); }
+  }
+}
 //@src 300-merge-static-meshes.js
 // ================================================================ merge static meshes (fewer draw calls)
 function mergeStatic() {
@@ -14000,6 +14256,7 @@ Promise.race([
   new Promise(r => setTimeout(r, 4000))
 ]).then(() => {
   buildStreet();
+  fixCoplanar();                                 // 295: no z-fighting between flush faces
   buildColliders();
   mergeStatic();
   buildTraffic();                                // built after merging: the cars move (312)

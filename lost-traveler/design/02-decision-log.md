@@ -93,3 +93,9 @@ How the project got from "I'm out of ideas" to a playable prototype. Each entry 
 - **Why:** a native Japanese voice teaches better pronunciation than an English voice reading Japanese, and giving each speaker a different voice (old man, young woman, narrator) lets players tell them apart by sound.
 - **Also decided:** Tanaka-sensei is now a man, to match his voice. Lesson phrases play at 0.8x so learners can follow; conversations stay at normal speed.
 - **Safety:** the API key lives in a private `key.js` that never goes to GitHub, and the built-in voice takes over if anything fails.
+
+## 16. The ramen shop shows its inside
+
+- **First try:** the ramen shop used the same closed wooden lattice front as the izakaya.
+- **Decided:** big glass windows in dark wooden sliding sashes over a dark board wall, with a 餃子 photo poster taped inside the glass and a 営業中 plaque by the door. The izakaya keeps the lattice.
+- **Why:** real ramen shops let you see the counter and people eating from the street. Seeing the warm room tells players they can walk in, and the poster and the plaque are something to read.
