@@ -310,6 +310,7 @@ function buildRamenShop(B) {
     cyl(.02, .02, .1, std('#7A2A1A'), x - .05, F + .795, t2z + .22, 8, G, false); cyl(.02, .02, .1, std('#E8E2D2'), x + .02, F + .795, t2z + .22, 8, G, false);
     roundStool(x - .6, t2z, Math.PI / 2); roundStool(x + .6, t2z, -Math.PI / 2);       // facing each other across the table
     if (ti === 0) cyl(.035, .03, .1, glassM, x + .15, F + .795, t2z, 10, G, false);
+    if (ti === 1) RAMEN.pairTable = { x, z: t2z, y: F + .745, seat: F + .52 };   // さき and りょう eat here at night (368989)
     cyl(.006, .006, H - 2.15, std('#222'), x, (H + 2.15) / 2, t2z, 4, G, false);
     mesh(new THREE.ConeGeometry(.22, .16, 18, 1, true), shadeM, x, 2.1, t2z, G, false);
     mesh(new THREE.SphereGeometry(.06, 10, 8), bulb, x, 2.02, t2z, G, false);

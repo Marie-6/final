@@ -3,10 +3,11 @@
 // turned a little toward each other. When you are in the café and within about 3 m, they talk: one line at a time, the speaker's mouth
 // moves and the other one listens, nods, smiles. If you walk away they pause; come back after a while and they start over.
 // Their armchairs are taken while they are there (you can't sit on them); at other times of day the nook is free again.
-const CAFE_PAIR = {
-  saki: makePerson3d({ skin: '#F1CFB2', hair: '#3A2A22', hairStyle: 'bob', lashes: true, lips: '#C9776E', shirt: '#E9D6B8', pants: '#5A6B4E', shoes: '#4A3A30', scale: .96 }),
-  ryo: makePerson3d({ skin: '#E4BC98', hair: '#1F1A17', shirt: '#8A9A74', pants: '#3E4656', shoes: '#2E2A26', glasses: true, scale: 1.02 }),
+const CAFE_PAIR_LOOK = {   // (also their night selves at the ramen shop, 368989)
+  saki: { skin: '#F1CFB2', hair: '#3A2A22', hairStyle: 'bob', lashes: true, lips: '#C9776E', shirt: '#E9D6B8', pants: '#5A6B4E', shoes: '#4A3A30', scale: .96 },
+  ryo: { skin: '#E4BC98', hair: '#1F1A17', shirt: '#8A9A74', pants: '#3E4656', shoes: '#2E2A26', glasses: true, scale: 1.02 },
 };
+const CAFE_PAIR = { saki: makePerson3d(CAFE_PAIR_LOOK.saki), ryo: makePerson3d(CAFE_PAIR_LOOK.ryo) };
 for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
 {
   const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 } };
@@ -49,7 +50,8 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }
     else S.away = 0;
     // the next line when the last one is done (they hold the chat while you talk to someone or walk off)
-    if (near && !talking && !cafePairShowing() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
+    // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
+    if (near && !talking && !cafePairSpeaking() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
       const l = CAFE_PAIR_LINES[S.i];
       S.line = l; cafePairSay(l);
       const P = CAFE_PAIR[l.who], L = CAFE_PAIR[other(l.who)];
@@ -57,7 +59,7 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       L.face = (l.re && l.re.face) || '';
       if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
       S.i = (S.i + 1) % CAFE_PAIR_LINES.length;
-      S.wait = S.i === 0 ? 9 : .5 + Math.random() * .6;   // after the last line, a quiet pause over their coffee before it starts again
+      S.wait = S.i === 0 ? 9 : .15 + Math.random() * .3;   // after the last line, a quiet pause over their coffee before it starts again
     }
     if (S.line && !cafePairShowing()) { S.line = null; for (const P of Object.values(CAFE_PAIR)) P.face = ''; }
     const who = S.line && S.line.who;
@@ -65,7 +67,9 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       const P = CAFE_PAIR[w], o = other(w);
       P.speaking = who === w && cafePairSpeaking();
       // a sip of coffee now and then: never in the middle of their own line, and not both at once
-      if (who !== w && !cafeSipping(rigs[w]) && !cafeSipping(rigs[o]) && (S.sipIn[w] -= dt) <= 0) { cafeSip(rigs[w]); S.sipIn[w] = 7 + Math.random() * 6; }
+      // close by, a sip only fits while the other one still has a long way to go in their line (or in the pause after the last)
+      const room = !near || (who ? who !== w && cafePairSayT > CAFE_SIP_LEN + .3 : S.i === 0 && S.wait > CAFE_SIP_LEN);
+      if (room && !cafeSipping(rigs[w]) && !cafeSipping(rigs[o]) && (S.sipIn[w] -= dt) <= 0) { cafeSip(rigs[w]); S.sipIn[w] = 7 + Math.random() * 6; }
       P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
       cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
     }

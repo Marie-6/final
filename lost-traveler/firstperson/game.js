@@ -3567,6 +3567,7 @@ function buildRamenShop(B) {
     cyl(.02, .02, .1, std('#7A2A1A'), x - .05, F + .795, t2z + .22, 8, G, false); cyl(.02, .02, .1, std('#E8E2D2'), x + .02, F + .795, t2z + .22, 8, G, false);
     roundStool(x - .6, t2z, Math.PI / 2); roundStool(x + .6, t2z, -Math.PI / 2);       // facing each other across the table
     if (ti === 0) cyl(.035, .03, .1, glassM, x + .15, F + .795, t2z, 10, G, false);
+    if (ti === 1) RAMEN.pairTable = { x, z: t2z, y: F + .745, seat: F + .52 };   // さき and りょう eat here at night (368989)
     cyl(.006, .006, H - 2.15, std('#222'), x, (H + 2.15) / 2, t2z, 4, G, false);
     mesh(new THREE.ConeGeometry(.22, .16, 18, 1, true), shadeM, x, 2.1, t2z, G, false);
     mesh(new THREE.SphereGeometry(.06, 10, 8), bulb, x, 2.02, t2z, G, false);
@@ -11526,10 +11527,11 @@ function cafeSipPose(R, dt) {
 // turned a little toward each other. When you are in the café and within about 3 m, they talk: one line at a time, the speaker's mouth
 // moves and the other one listens, nods, smiles. If you walk away they pause; come back after a while and they start over.
 // Their armchairs are taken while they are there (you can't sit on them); at other times of day the nook is free again.
-const CAFE_PAIR = {
-  saki: makePerson3d({ skin: '#F1CFB2', hair: '#3A2A22', hairStyle: 'bob', lashes: true, lips: '#C9776E', shirt: '#E9D6B8', pants: '#5A6B4E', shoes: '#4A3A30', scale: .96 }),
-  ryo: makePerson3d({ skin: '#E4BC98', hair: '#1F1A17', shirt: '#8A9A74', pants: '#3E4656', shoes: '#2E2A26', glasses: true, scale: 1.02 }),
+const CAFE_PAIR_LOOK = {   // (also their night selves at the ramen shop, 368989)
+  saki: { skin: '#F1CFB2', hair: '#3A2A22', hairStyle: 'bob', lashes: true, lips: '#C9776E', shirt: '#E9D6B8', pants: '#5A6B4E', shoes: '#4A3A30', scale: .96 },
+  ryo: { skin: '#E4BC98', hair: '#1F1A17', shirt: '#8A9A74', pants: '#3E4656', shoes: '#2E2A26', glasses: true, scale: 1.02 },
 };
+const CAFE_PAIR = { saki: makePerson3d(CAFE_PAIR_LOOK.saki), ryo: makePerson3d(CAFE_PAIR_LOOK.ryo) };
 for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
 {
   const S = { placed: false, on: false, i: 0, wait: 2, away: 99, line: null, seats: [], heads: {}, sipIn: { saki: 3, ryo: 6 } };
@@ -11572,7 +11574,8 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }
     else S.away = 0;
     // the next line when the last one is done (they hold the chat while you talk to someone or walk off)
-    if (near && !talking && !cafePairShowing() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
+    // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
+    if (near && !talking && !cafePairSpeaking() && !cafeSipping(rigs[CAFE_PAIR_LINES[S.i].who]) && (S.wait -= dt) <= 0) {   // (a speaker finishes their sip first)
       const l = CAFE_PAIR_LINES[S.i];
       S.line = l; cafePairSay(l);
       const P = CAFE_PAIR[l.who], L = CAFE_PAIR[other(l.who)];
@@ -11580,7 +11583,7 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       L.face = (l.re && l.re.face) || '';
       if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
       S.i = (S.i + 1) % CAFE_PAIR_LINES.length;
-      S.wait = S.i === 0 ? 9 : .5 + Math.random() * .6;   // after the last line, a quiet pause over their coffee before it starts again
+      S.wait = S.i === 0 ? 9 : .15 + Math.random() * .3;   // after the last line, a quiet pause over their coffee before it starts again
     }
     if (S.line && !cafePairShowing()) { S.line = null; for (const P of Object.values(CAFE_PAIR)) P.face = ''; }
     const who = S.line && S.line.who;
@@ -11588,9 +11591,219 @@ for (const P of Object.values(CAFE_PAIR)) { scene.add(P.root); P.root.visible = 
       const P = CAFE_PAIR[w], o = other(w);
       P.speaking = who === w && cafePairSpeaking();
       // a sip of coffee now and then: never in the middle of their own line, and not both at once
-      if (who !== w && !cafeSipping(rigs[w]) && !cafeSipping(rigs[o]) && (S.sipIn[w] -= dt) <= 0) { cafeSip(rigs[w]); S.sipIn[w] = 7 + Math.random() * 6; }
+      // close by, a sip only fits while the other one still has a long way to go in their line (or in the pause after the last)
+      const room = !near || (who ? who !== w && cafePairSayT > CAFE_SIP_LEN + .3 : S.i === 0 && S.wait > CAFE_SIP_LEN);
+      if (room && !cafeSipping(rigs[w]) && !cafeSipping(rigs[o]) && (S.sipIn[w] -= dt) <= 0) { cafeSip(rigs[w]); S.sipIn[w] = 7 + Math.random() * 6; }
       P.update(dt, cafeSipping(rigs[w]) ? null : S.heads[o]);   // they look at each other (or ahead, at the cup, while drinking)
       cafeSipPose(rigs[w], dt);   // cup on the saucer in the lap, or the sip
+    }
+    cafePairBubble(dt);
+  });
+}
+//@src 3689885-ramen-pair-eat.js
+// ---------------------------------------------------------------- eating ramen with chopsticks, for a seated person (used by 368989)
+// The right hand holds a pair of 割り箸 over the bowl; the left hand rests on the table at the bowl's side. A bite: the
+// chopsticks dip into the soup, lift a few noodles (they hang straight down from the tips), the person leans in and brings
+// them up to the mouth, slurps them up (the noodles get shorter) and the hand goes back over the bowl.
+// Both arms are placed with CAFE_SIP's two-bone IK (3689875), in the upper body's space, so the leaning is free.
+//   const rig = ramenEatRig(person, bowl)   ramenBite(rig)   ramenBiting(rig)   ramenEatPose(rig, dt)  ← after person.update
+const RAMEN_EAT = (() => {
+  const TIP = .2;                                          // from the fist to the chopstick tips
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const MOUTH = V(0, .6, .155);                            // in the upper body's space, with the head bent a little over the bowl
+  // key poses: time (s) · where the tips are (from the bowl's rim centre, or from the mouth) · which way the sticks point
+  // (fist → tips) · lean of the body · head bent down · how long the noodles hang
+  const KEYS = [
+    { t: 0, from: 'bowl', at: V(-.02, .05, -.03), dir: V(.3, -.4, .85), lean: 0, head: .04, n: 0 },        // held over the bowl
+    { t: .45, from: 'bowl', at: V(0, -.025, 0), dir: V(.25, -.65, .7), lean: .05, head: .14, n: 0 },        // down into the soup
+    { t: .95, from: 'bowl', at: V(-.01, .17, -.03), dir: V(.4, -.3, .85), lean: .07, head: .14, n: .15 },   // a few noodles lifted out
+    { t: 1.5, from: 'mouth', at: V(-.02, -.09, .14), dir: V(.7, -.1, .4), lean: .12, head: .2, n: .15 },   // up toward the face
+    { t: 1.9, from: 'mouth', at: V(0, -.01, .02), dir: V(.75, .15, -.45), lean: .14, head: .2, n: .13 },   // at the mouth
+    { t: 2.6, from: 'mouth', at: V(0, -.01, .02), dir: V(.75, .15, -.45), lean: .14, head: .18, n: 0 },    // slurped up
+    { t: 3.3, from: 'bowl', at: V(-.02, .05, -.03), dir: V(.3, -.4, .85), lean: 0, head: .04, n: 0 },      // back over the bowl
+  ];
+  for (const k of KEYS) k.dir.normalize();
+  return { TIP, MOUTH, KEYS, LEFT: V(.13, -.05, -.03), LEN: KEYS[KEYS.length - 1].t };
+})();
+function ramenEatRig(P, bowl) {
+  const right = P.hands[0], left = P.hands[1], upper = P.rig.upper;
+  const arms = [right, left].map((hand, i) => ({ hand, el: hand.parent, sh: hand.parent.parent, s: i ? 1 : -1 }));
+  // the chopsticks, along the hand's z (see 3689875: CAFE_SIP.turn puts the hand's z where we point it)
+  const stickM = std('#E6CB98', { roughness: .6 }), noodleM = std('#EFD98C', { roughness: .45 });
+  const sticks = new THREE.Group(); right.add(sticks);
+  for (const dx of [-.007, .007]) { const s = box(.006, .006, RAMEN_EAT.TIP + .05, stickM, 0, 0, (RAMEN_EAT.TIP - .05) / 2, sticks, false); s.position.x = dx; s.rotation.y = -dx * 1.5; }
+  // the noodles at the tips: a few strands hanging down (kept upright in the world whatever the hand does)
+  const nood = new THREE.Group(); nood.position.set(0, 0, RAMEN_EAT.TIP); right.add(nood);
+  const strand = new THREE.CylinderGeometry(.0025, .0025, 1, 4); strand.translate(0, -.5, 0);
+  for (const [x, z] of [[-.006, 0], [.004, .005], [.002, -.006], [-.002, .003]]) { const m = new THREE.Mesh(strand, noodleM); m.position.set(x, 0, z); nood.add(m); }
+  nood.visible = false;
+  for (const g of [sticks, nood]) g.traverse(o => { if (o.isMesh) { o.userData.noCollide = true; dynamic.add(o); } });
+  const B = new THREE.Vector3(); bowl.updateWorldMatrix(true, false); bowl.getWorldPosition(B); B.y += .1;   // the rim's centre
+  return { P, arms, upper, neck: P.rig.neck, sticks, nood, B, t: -1, bl: new THREE.Vector3(), T: new THREE.Vector3(), tip: new THREE.Vector3(),
+    d: new THREE.Vector3(), x: new THREE.Vector3(), y: new THREE.Vector3(), Qr: new THREE.Quaternion(), Ql: new THREE.Quaternion(), q: new THREE.Quaternion() };
+}
+const ramenBite = R => { if (R.t < 0) R.t = 0; };
+const ramenBiting = R => R.t >= 0;
+function ramenEatPose(R, dt) {
+  const K = RAMEN_EAT.KEYS;
+  let a = K[0], b = a, f = 0;
+  if (R.t >= 0) {
+    R.t += dt;
+    if (R.t >= RAMEN_EAT.LEN) R.t = -1;
+    else { let i = 0; while (K[i + 1].t < R.t) i++; a = K[i]; b = K[i + 1]; f = (R.t - a.t) / (b.t - a.t); f = f * f * (3 - 2 * f); }
+  }
+  const lerp = (u, w) => u + (w - u) * f;
+  // lean in first, then find the bowl in the upper body's space
+  R.upper.rotation.x += lerp(a.lean, b.lean);
+  R.P.root.updateMatrixWorld(true);
+  R.bl.copy(R.B); R.upper.worldToLocal(R.bl);
+  const from = k => k.from === 'bowl' ? R.bl : RAMEN_EAT.MOUTH;
+  R.tip.copy(from(a)).add(a.at); R.T.copy(from(b)).add(b.at); R.tip.lerp(R.T, f);
+  R.d.copy(a.dir).lerp(b.dir, f).normalize();
+  // the right hand: its z along the chopsticks, its y as close to up as it can be
+  R.y.set(0, 1, 0).addScaledVector(R.d, -R.d.y).normalize();
+  R.x.crossVectors(R.y, R.d);
+  CAFE_SIP.turn(R.Qr, R.x, R.y, R.d);
+  R.T.copy(R.tip).addScaledVector(R.d, -RAMEN_EAT.TIP);
+  CAFE_SIP.reach(R.arms[0], R.T, R.Qr);
+  // the left hand: on the table beside the bowl, steadying it
+  R.T.copy(R.bl).add(RAMEN_EAT.LEFT);
+  R.Ql.identity();
+  CAFE_SIP.reach(R.arms[1], R.T, R.Ql);
+  // the head bends over the bowl; the eyes half close while slurping
+  if (R.neck) R.neck.rotation.x += lerp(a.head, b.head);
+  if (R.t > 1.9 && R.t < 2.5) R.P.blink = .2;
+  // the noodles: upright in the world, as long as they hang
+  const n = lerp(a.n, b.n);
+  R.nood.visible = n > .005;
+  if (R.nood.visible) {
+    R.P.root.updateMatrixWorld(true);
+    R.nood.parent.getWorldQuaternion(R.q); R.nood.quaternion.copy(R.q.invert());
+    R.nood.children.forEach((m, i) => { m.scale.y = n * (1 - i * .12); });
+  }
+}
+//@src 368989-ramen-pair-3d.js
+// ---------------------------------------------------------------- さき and りょう at night: ramen at ラーメン一番 (the shop: 176, eating: 3689885)
+// At noon they sit over coffee in the café (368988) and end up saying they'll go for ramen together (368987). At night
+// (夜) they are at the second table for two in the middle of the ramen shop, a bowl each (miso for her, a 大盛り shōyu for
+// him), eating with chopsticks between lines and still chatting. As in the café you only overhear them up close: inside
+// the shop and within about 3 m of their table. Their lines use the café caption (cafePairSay, 368987).
+// They are a second pair of figures with the same looks (CAFE_PAIR_LOOK), so the café cups and the chopsticks never mix.
+const RAMEN_PAIR_LINES = [
+  { who: 'saki', face: 'smile', jp: 'ここの ラーメン、おいしいね！', ro: 'Koko no rāmen, oishii ne!', en: 'The ramen here is good, isn’t it!', zh: '这里的拉面真好吃呢！', re: { act: 'nod' } },
+  { who: 'ryo', face: 'smile', jp: 'うん。ぼくは {毎週|まいしゅう} {来|き}てるよ。', ro: 'Un. Boku wa maishū kiteru yo.', en: 'Yeah. I come here every week.', zh: '嗯。我每周都来。' },
+  { who: 'saki', face: 'surprised', jp: 'コーヒーは {毎日|まいにち}、ラーメンは {毎週|まいしゅう}？', ro: 'Kōhī wa mainichi, rāmen wa maishū?', en: 'Coffee every day, and ramen every week?', zh: '咖啡每天，拉面每周？', re: { face: 'smile' } },
+  { who: 'ryo', jp: 'さきちゃんは {何|なに}ラーメン？', ro: 'Saki-chan wa nani rāmen?', en: 'What kind of ramen did you get, Saki?', zh: '早纪吃的什么拉面？' },
+  { who: 'saki', face: 'smile', jp: 'みそラーメン。りょうくんは？', ro: 'Miso rāmen. Ryō-kun wa?', en: 'Miso ramen. How about you, Ryō?', zh: '味噌拉面。阿亮呢？' },
+  { who: 'ryo', face: 'smile', act: 'nod', jp: 'しょうゆ。それから {大盛|おおも}り！', ro: 'Shōyu. Sorekara ōmori!', en: 'Shōyu. And a large serving!', zh: '酱油的。还要大碗！', re: { face: 'surprised' } },
+  { who: 'saki', face: 'surprised', jp: 'えー！ {多|おお}いね！', ro: 'Ē! Ōi ne!', en: 'Whoa! That’s a lot!', zh: '欸！好多啊！' },
+  { who: 'ryo', jp: '{昼|ひる}ごはん、{食|た}べなかったから。', ro: 'Hirugohan, tabenakatta kara.', en: 'Because I didn’t eat lunch.', zh: '因为我没吃午饭嘛。', re: { face: 'annoyed' } },
+  { who: 'saki', face: 'annoyed', jp: 'もう…。{明日|あした}は ちゃんと {食|た}べてね。', ro: 'Mō…. Ashita wa chanto tabete ne.', en: 'Honestly… Eat properly tomorrow, okay?', zh: '真是的……明天要好好吃饭哦。' },
+  { who: 'ryo', face: 'smile', act: 'nod', jp: 'はい、はい。{明日|あした}も ラーメン！', ro: 'Hai, hai. Ashita mo rāmen!', en: 'Okay, okay. Ramen again tomorrow!', zh: '好啦好啦。明天也吃拉面！', re: { face: 'smile' } },
+];
+// the second chat: plans for the weekend
+const RAMEN_PAIR_LINES_2 = [
+  { who: 'ryo', jp: 'さきちゃん、{週末|しゅうまつ}は {何|なに}を する？', ro: 'Saki-chan, shūmatsu wa nani o suru?', en: 'Saki, what are you doing this weekend?', zh: '早纪，周末做什么？' },
+  { who: 'saki', jp: 'うーん、まだ わからない。りょうくんは？', ro: 'Ūn, mada wakaranai. Ryō-kun wa?', en: 'Hmm, I don’t know yet. How about you, Ryō?', zh: '嗯……还不知道。阿亮呢？' },
+  { who: 'ryo', face: 'smile', jp: '{海|うみ}に {行|い}きたいな。', ro: 'Umi ni ikitai na.', en: 'I’d like to go to the sea.', zh: '我想去海边。', re: { face: 'surprised' } },
+  { who: 'saki', face: 'smile', jp: '{海|うみ}！ いいね！ {電車|でんしゃ}で {行|い}く？', ro: 'Umi! Ii ne! Densha de iku?', en: 'The sea! Nice! Shall we go by train?', zh: '海边！好啊！坐电车去吗？' },
+  { who: 'ryo', act: 'nod', jp: 'うん。{電車|でんしゃ}で すぐだよ。', ro: 'Un. Densha de sugu da yo.', en: 'Yeah. It’s not far by train.', zh: '嗯。坐电车很快就到。' },
+  { who: 'saki', face: 'smile', jp: 'じゃあ、わたしは おにぎりを {作|つく}るね！', ro: 'Jā, watashi wa onigiri o tsukuru ne!', en: 'Then I’ll make rice balls!', zh: '那我来做饭团！', re: { face: 'smile' } },
+  { who: 'ryo', face: 'smile', jp: 'やった！ ぼくは {飲|の}み{物|もの}を {買|か}うよ。', ro: 'Yatta! Boku wa nomimono o kau yo.', en: 'Yay! I’ll buy the drinks.', zh: '太好了！我来买饮料。' },
+  { who: 'saki', jp: '{何時|なんじ}に {会|あ}う？', ro: 'Nanji ni au?', en: 'What time shall we meet?', zh: '几点见面？' },
+  { who: 'ryo', jp: '{九時|くじ}は どう？', ro: 'Kuji wa dō?', en: 'How about nine?', zh: '九点怎么样？', re: { face: 'annoyed' } },
+  { who: 'saki', face: 'annoyed', jp: 'うーん、{十時|じゅうじ}が いい。{朝|あさ}は ねむいから。', ro: 'Ūn, jūji ga ii. Asa wa nemui kara.', en: 'Hmm, ten is better. I’m sleepy in the morning.', zh: '嗯……十点比较好。早上很困嘛。', re: { face: 'smile' } },
+  { who: 'ryo', face: 'smile', act: 'nod', jp: 'いいよ。じゃあ、{十時|じゅうじ}に {駅|えき}で。', ro: 'Ii yo. Jā, jūji ni eki de.', en: 'Sure. Then ten o’clock, at the station.', zh: '好啊。那就十点车站见。', re: { face: 'smile', act: 'nod' } },
+];
+// the third chat: hot soup, and his glasses steam up
+const RAMEN_PAIR_LINES_3 = [
+  { who: 'ryo', face: 'surprised', jp: 'あつっ！', ro: 'Atsu!', en: 'Ow, hot!', zh: '好烫！', re: { face: 'surprised' } },
+  { who: 'saki', jp: 'だいじょうぶ？ ゆっくり {食|た}べて。', ro: 'Daijōbu? Yukkuri tabete.', en: 'Are you okay? Eat slowly.', zh: '没事吧？慢慢吃。' },
+  { who: 'ryo', face: 'smile', jp: 'ラーメンは あつい ときが いちばん おいしいから。', ro: 'Rāmen wa atsui toki ga ichiban oishii kara.', en: 'Ramen tastes best when it’s hot, you know.', zh: '拉面要趁热吃才最好吃嘛。' },
+  { who: 'saki', face: 'surprised', jp: 'あ、りょうくん、メガネが {白|しろ}い！', ro: 'A, Ryō-kun, megane ga shiroi!', en: 'Oh, Ryō, your glasses are all white!', zh: '啊，阿亮，你的眼镜都白了！' },
+  { who: 'ryo', face: 'surprised', jp: 'え？ ほんとだ。なにも {見|み}えない！', ro: 'E? Honto da. Nani mo mienai!', en: 'Huh? You’re right. I can’t see a thing!', zh: '诶？真的。什么都看不见！', re: { face: 'smile' } },
+  { who: 'saki', face: 'smile', act: 'offer', jp: 'ふふ。はい、ティッシュ。', ro: 'Fufu. Hai, tisshu.', en: 'Hehe. Here, a tissue.', zh: '呵呵。给，纸巾。' },
+  { who: 'ryo', face: 'smile', act: 'nod', jp: 'ありがとう。', ro: 'Arigatō.', en: 'Thanks.', zh: '谢谢。' },
+  { who: 'saki', face: 'smile', jp: 'ここ、また {来|こ}ようね。', ro: 'Koko, mata koyō ne.', en: 'Let’s come here again.', zh: '下次再来这里吧。', re: { act: 'nod' } },
+  { who: 'ryo', face: 'smile', jp: 'うん。{今度|こんど}は ぎょうざも {食|た}べよう。', ro: 'Un. Kondo wa gyōza mo tabeyō.', en: 'Yeah. Next time let’s have gyōza too.', zh: '嗯。下次也吃饺子吧。', re: { face: 'smile', act: 'nod' } },
+];
+// one after the other, with a quiet pause over their bowls between them
+const RAMEN_PAIR_CHATS = [RAMEN_PAIR_LINES, RAMEN_PAIR_LINES_2, RAMEN_PAIR_LINES_3];
+for (const T of CAFE_PAIR_TALKS) for (const C of RAMEN_PAIR_CHATS) T.lines.push(...C.filter(l => l.who === T.who));   // so the voice harvest (3699) has them too
+const RAMEN_PAIR = { saki: makePerson3d(CAFE_PAIR_LOOK.saki), ryo: makePerson3d(CAFE_PAIR_LOOK.ryo) };
+for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible = false; P.sit = true; }
+{
+  const S = { placed: false, on: false, c: 0, i: 0, prev: null, eater: null, eatIn: 0, sinceBite: { saki: 0, ryo: 0 }, wait: 2, away: 99, line: null, seats: [], heads: {}, rigs: {}, biteIn: { saki: 1.5, ryo: 4 } };
+  const other = who => who === 'saki' ? 'ryo' : 'saki';
+  if (params.has('debug')) window.ramenPair = { S, P: RAMEN_PAIR, bite: ramenBite };   // ?debug: ramenPair.bite(ramenPair.S.rigs.ryo)
+  people3dStage.push(dt => {
+    if (!S.placed) {
+      const T = RAMEN.pairTable; if (!T) return;   // once the shop is built (176)
+      S.bowls = new THREE.Group(); S.bowls.visible = false; scene.add(S.bowls);
+      // she sits on the stool on the door side, he on the far side, facing each other across the table
+      for (const [who, sx, kind] of [['saki', -1, 'miso'], ['ryo', 1, 'shoyu']]) {
+        const P = RAMEN_PAIR[who], ax = T.x + sx * .6, face = Math.atan2(-sx, 0);
+        P.root.position.set(ax + Math.sin(face) * .04, T.seat + .02 - .82, T.z); P.root.rotation.y = face;   // hips on the stool
+        const bowl = ramenBowl(S.bowls, T.x + sx * .2, T.y, T.z, kind, false);
+        if (who === 'ryo') bowl.scale.setScalar(1.15);   // 大盛り
+        S.rigs[who] = ramenEatRig(P, bowl);
+        const k = seats.findIndex(s => Math.hypot(s.x - ax, s.z - T.z) < .2); if (k >= 0) S.seats.push(seats[k]);
+        S.heads[who] = new THREE.Vector3(ax, 1.3, T.z);
+      }
+      S.bowls.traverse(o => { if (o.isMesh) { o.userData.noCollide = true; dynamic.add(o); } });
+      S.T = T; S.placed = true;
+    }
+    // here only at night (and not while you are sitting on one of their stools)
+    const here = current === 'yoru' && !(seated && S.seats.includes(seated.seat));
+    if (here !== S.on) {
+      S.on = here;
+      for (const P of Object.values(RAMEN_PAIR)) P.root.visible = here;
+      S.bowls.visible = here;
+      for (const s of S.seats) { const k = seats.indexOf(s); if (here && k >= 0) seats.splice(k, 1); else if (!here && k < 0) seats.push(s); }
+      if (!here) { if (S.line) cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
+    }
+    if (!here) return;
+    // you overhear them only up close: inside the shop and within about 3 m of their table
+    const near = inRamen(player.pos.x, player.pos.z) && Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z) < 3.2;
+    // step away mid-line (or the cook starts talking, 36985) and it stops; they pick that line up again after
+    if ((!near || ramenCapT > 0) && S.line && cafePairShowing()) {
+      if (cafePairSpeaking()) stopVoice();
+      cafePairHide(); if (S.prev) [S.c, S.i] = S.prev; S.wait = 1; S.eater = null;
+    }
+    if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }   // (away a while: the chat they were on, from its start)
+    else S.away = 0;
+    // the listener eats while the other one talks: the bite starts just after the line does and is swallowed about when it
+    // ends, then they answer
+    if (S.eater && (S.eatIn -= dt) <= 0) { if (near) ramenBite(S.rigs[S.eater]); S.eater = null; }
+    // the next line when the last one is done (a speaker swallows their bite first)
+    // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
+    if (near && !talking && ramenCapT <= 0 && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
+      const C = RAMEN_PAIR_CHATS[S.c], l = C[S.i];
+      S.prev = [S.c, S.i];
+      S.line = l; cafePairSay(l);
+      const P = RAMEN_PAIR[l.who], L = RAMEN_PAIR[other(l.who)];
+      P.face = l.face || ''; if (l.act) setTimeout(() => P.act(l.act), 400);
+      L.face = (l.re && l.re.face) || '';
+      if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
+      S.i++;
+      if (S.i >= C.length) { S.i = 0; S.c = (S.c + 1) % RAMEN_PAIR_CHATS.length; }   // that chat is over: on to the next one
+      S.wait = S.i === 0 ? 9 : .15 + Math.random() * .3;   // between chats, a quiet pause over their bowls
+      // does the listener eat during this line? Often, and each of them at least every third time they listen
+      const lis = other(l.who);
+      if (++S.sinceBite[lis] >= 3 || Math.random() < .45) { S.sinceBite[lis] = 0; S.eater = lis; S.eatIn = .25 + Math.random() * .35; }
+    }
+    if (S.line && !cafePairShowing()) { S.line = null; for (const P of Object.values(RAMEN_PAIR)) P.face = ''; }
+    const who = S.line && S.line.who;
+    for (const w of ['saki', 'ryo']) {
+      const P = RAMEN_PAIR[w], R = S.rigs[w];
+      P.speaking = who === w && cafePairSpeaking();
+      // a bite now and then, never in the middle of their own line
+      // close by, a bite only fits while the other one still has a long way to go in their line (or in the pause after the
+      // last line), so the reply is never held up by a mouthful
+      const room = !near || (who ? who !== w && cafePairSayT > RAMEN_EAT.LEN + .3 : S.i === 0 && S.wait > RAMEN_EAT.LEN);
+      if (room && !ramenBiting(R) && (S.biteIn[w] -= dt) <= 0) { ramenBite(R); S.biteIn[w] = 3.5 + Math.random() * 4.5; }
+      P.update(dt, ramenBiting(R) ? null : S.heads[other(w)]);   // they look at each other (or down at the bowl, eating)
+      ramenEatPose(R, dt);
     }
     cafePairBubble(dt);
   });
