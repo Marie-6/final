@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------- 駅員さん in 3D, inside みなと駅's 窓口 office
-// She works at her desk at the back of the office (210-build-the-station.js). Ask at the window (3686) and she comes
-// to the glass, looks at you, talks, bows and points; when the talk ends she goes back to her desk.
+// Until you've met her she stands at the window, waiting for you. After that she works at her desk at the back of the
+// office (210-build-the-station.js), checking the small screen. Ask at the window (3686) and she comes to the glass,
+// looks at you, talks, bows and points; when the talk ends she goes back to her desk.
 // She glances up when you walk past the window.
 const EKIIN3D = makePerson3d({
   skin: '#F6D7BF', hair: '#2A211C', hairStyle: 'bob', bun: true, shirt: '#EEF1F3', vest: '#1D2B4A', tie: '#7DB83A',
@@ -10,12 +11,12 @@ people3d.ekiin = EKIIN3D;
 scene.add(EKIIN3D.root);
 {
   const P = EKIIN3D, FL = .15, DESK = [9.75, -89.4, Math.PI / 2], WIN = [9.3, -87.6, -Math.PI / 2];
-  P.root.position.set(DESK[0], FL, DESK[1]); P.root.rotation.y = DESK[2];
-  const S = { here: false, backIn: 0, line: null, act: null, still: 0 };
+  P.root.position.set(WIN[0], FL, WIN[1]); P.root.rotation.y = WIN[2];
+  const S = { here: true, backIn: 0, line: null, act: null, still: 0 };
   people3dStage.push(dt => {
     const T = talking && talking.script.who === 'ekiin' ? talking : null;
-    if (T && !S.here) { S.here = true; S.backIn = 0; P.goTo(WIN[0], WIN[1], WIN[2]); }
-    if (!T && S.here) {
+    if ((T || !talkMet.has('ekiin')) && !S.here) { S.here = true; S.backIn = 0; P.goTo(WIN[0], WIN[1], WIN[2]); }
+    if (!T && talkMet.has('ekiin') && S.here) {
       S.here = false; S.backIn = .9; S.line = null; S.act = null; P.face = '';
       if (S.marked) { S.marked = false; setTimeout(() => { goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved'); }, 400); }
     }

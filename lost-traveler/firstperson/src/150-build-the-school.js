@@ -226,8 +226,8 @@ function buildSchool() {
   lamp(-17.4, 15, false); lamp(-20.6, 15, false);
   light(-18.8, 15, .8);
 
-  // ================= 職員室: the teachers' room (closed for now)
-  slidingDoor(dT[0], dT[1], -1, 0, false);
+  // ================= 職員室: the teachers' room. The door opens; the room inside is 152-build-teachers-room.js
+  slidingDoor(dT[0], dT[1], -1, 0);
   plate('職員室', 11.3, hint.shokuin);
 
   // ================= the stairs to the second floor (roped off): two flights around a landing
