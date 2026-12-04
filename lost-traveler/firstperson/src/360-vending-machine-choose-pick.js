@@ -90,7 +90,7 @@ function findTarget() {
 function updateSeatPrompt() {
   seatTarget = seated || seatAnim || actAnim ? null : findTarget();
   const sa = seated && seatedActs.find(a => a.when());
-  const key = sa ? sa.word() : seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? 'nomu' : '';
+  const key = sa ? sa.word() : seated ? 'tatsu' : seatTarget ? (seatTarget.seat ? 'suwaru' : seatTarget.word()) : holding && !actAnim ? (holding.food ? 'taberu' : 'nomu') : '';
   const v = VERBS[key], en = lang === 'en';
   const label = v ? `<kbd>E</kbd><span class="v"><b>${paperRuby(v.r)}</b><small>${en ? `<span class="ro">${v.ro} · </span>${v.en}` : v.zh}</small></span>` : '';   // bottom-center action pill (index.html)
   if (label !== seatLabel) { seatLabel = label; seatBtn.innerHTML = label; }
