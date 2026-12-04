@@ -99,3 +99,11 @@ How the project got from "I'm out of ideas" to a playable prototype. Each entry 
 - **First try:** the ramen shop used the same closed wooden lattice front as the izakaya.
 - **Decided:** big glass windows in dark wooden sliding sashes over a dark board wall, with a 餃子 photo poster taped inside the glass and a 営業中 plaque by the door. The izakaya keeps the lattice.
 - **Why:** real ramen shops let you see the counter and people eating from the street. Seeing the warm room tells players they can walk in, and the poster and the plaque are something to read.
+
+## 17. What you buy at the konbini goes home with you
+
+- **Your question:** where can players put what they've bought? Take it home, or set it down on any table?
+- **Decided:** take it home. In room 201, **P** puts your shopping on the dining table (テーブルに 置く) and takes it back (テーブルから 取る). By the fridge, P opens the door and puts the cold things away (冷蔵庫に 入れる) or takes them out again (冷蔵庫から 出す). The cold things are drinks, onigiri, sandwiches, bento, sweets and ice. Everything stays where you put it in the save.
+- **Considered:** setting things down on any table in town. We left it for later, so goods don't pile up around the street.
+- **Why P and not E:** E already sits, talks and eats, so a key of its own keeps putting things down from mixing with those.
+- **Why:** each action teaches a verb you really use at home (置く, 取る, 入れる, 出す), and carrying your shopping back to さくら荘 fits the story of settling into a new home.
