@@ -64,5 +64,14 @@ If you carry goods to the register, you can say お会計、お願いします. 
 
 Every line he says and every reply you can give is recorded, so the store works with sound for everyone. The only exception is the spoken total, which changes with every basket; it's shown on the receipt and in the subtitle.
 
+### 11. Taking your shopping home (Dec 4)
+What you buy no longer disappears: you carry it home to your room at さくら荘. A new key, **P**, puts things away, so it never mixes with E (sit, talk, eat). By the fridge, P is 冷蔵庫に入れる: the door swings open and the drinks, onigiri and pudding go onto the shelves. At the dining table, P is テーブルに置く: everything else comes out of the bag onto the free placemats, next to the cups and the fruit bowl. P again takes things back out (冷蔵庫から出す, テーブルから取る). Your game saves what's in your hands, on the table and in the fridge, so it's all still there the next day.
+
+| By the fridge | Into the fridge |
+|---|---|
+| ![Holding the shopping bag by the fridge; the P button says 冷蔵庫に入れる](lost-traveler/firstperson/shots/home_1_fridge.jpg) | ![The fridge door is open, with the tea and the onigiri on a shelf](lost-traveler/firstperson/shots/home_2_fridge_open.jpg) |
+| **At the dining table** | **On the table** |
+| ![At the dining table with the bag; the P button says テーブルに置く](lost-traveler/firstperson/shots/home_3_table.jpg) | ![The chips and the apple on a placemat; the P button now says テーブルから取る](lost-traveler/firstperson/shots/home_4_table_set.jpg) |
+
 ### How I keep track
 Every big decision, the options I considered and why I chose one are written in [`lost-traveler/design/02-decision-log.md`](lost-traveler/design/02-decision-log.md), and each day of the story has its own design doc in [`lost-traveler/design/`](lost-traveler/design/).
