@@ -13,7 +13,7 @@ const sfx = { out: null, noise: null, doors: new Map(), rest: null, cafe: { o: 0
 const SFX_LEVEL = {
   sit: .276, stand: .841, slideDoor: .18, hingeOpen: .676, hingeClose: .158, autoDoor: .716, shopBell: .072, deskBell: .091,
   vendOpen: .484, buy: .077, canOpen: .15, drink: .141, pourExtras: .153, pour: .067, flush: .124, tap: .166, gate: .285,
-  announce: .11, melody: .158, trainDoors: .086, wheel: .288, airHiss: .052,
+  announce: .11, knock: .3, melody: .158, trainDoors: .086, wheel: .288, airHiss: .052,
 };
 function sfxLevel(k) { sfx.mul = SFX_LEVEL[k] ?? 1; }
 function sfxAC() {
@@ -167,7 +167,18 @@ function sfxShopBell() {
 }
 // the bell on the school's reception ledge (チーン♪): a talk line with sfx: 'bell' rings it (366-talk-tanaka.js)
 function sfxDeskBell() { sfxLevel('deskBell'); if (!sfxClip('bell', 0, .8)) sfxBell(1900, 0, .12, 1.5); }
-const SFX_LINE = { bell: sfxDeskBell };
+// knocking on a wooden door (コンコン): two knuckle raps, each a dull thud of the panel, a short knock tone and a tiny click
+function sfxKnock() {
+  sfxLevel('knock');
+  [[0, 1], [.2, .85]].forEach(([t, v]) => {
+    const f = sfxRnd(175, 200);
+    sfxHiss(t, .1, .35 * v, { type: 'lowpass', f: 900, q: .8, a: .002 });   // the panel
+    sfxTone(f, t, .13, .3 * v, { f2: f * .75, a: .002 });                  // its body ringing
+    sfxTone(f * 2.3, t, .05, .08 * v, { a: .001 });
+    sfxHiss(t, .025, .12 * v, { f: 2600, q: 2, a: .001 });                  // the knuckle
+  });
+}
+const SFX_LINE = { bell: sfxDeskBell, knock: sfxKnock };
 // ---- vending machine
 function sfxVendOpen() { sfxLevel('vendOpen'); sfxTone(1800, 0, .08, .1); }
 // coins drop in, a button ピッ, the machine whirs, the drink falls: ガコン!, then you reach down and pick it up

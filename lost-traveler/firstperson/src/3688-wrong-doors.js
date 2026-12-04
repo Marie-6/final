@@ -4,7 +4,7 @@
 // The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
 VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
 Object.assign(VOICES, { shoten: 'Satoshi', shika: 'Asuka', kuraya: 'Haruto' });   // 364-voice.js: Inworld's Japanese voices
-const KNOCK = { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
+const KNOCK = { by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
 const WRONG_DOORS = [
   { x: -5.3, z: 31, script: { who: 'shoten', name: '店員さん', lines: [KNOCK,
     { jp: 'はい？ ここは {本屋|ほんや}ですよ。', ro: 'Hai? Koko wa hon-ya desu yo.', en: 'Yes? This is a bookshop!', zh: '你好？这里是书店哦。', face: 'surprised' },
