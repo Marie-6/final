@@ -59,6 +59,7 @@ function holdGlass() {
 }
 function drink() {
   const H = holding; if (!H) return;
+  if (H.eat) return H.eat();   // food from the konbini register: a bite at a time (36987)
   sfxDrink(!!H.drink);   // a can or bottle opens first
   playAnim(1.6, k => {
     const up = Math.min(1, k / .3), down = Math.max(0, (k - .8) / .2);

@@ -13,6 +13,7 @@ Spoken lines use Inworld text-to-speech (model `inworld-tts-2`). Each speaker ke
 | 駅員さん (station staff) | Olivia | | Normal |
 | 佐藤さん (Satō-san) | Rupert | | Normal |
 | ミンジュ (classmate) | Hina | Young, native Japanese voice | Normal |
+| 店員さん (みなとマート clerk) | Fish Audio `d738c70d…` (shared with the bike man) | Chosen by @Marie for the konbini staff | Normal |
 | Wrong doors: bookshop clerk / dentist receptionist / くらや shopkeeper | Satoshi / Asuka / Haruto | Inworld has only four native Japanese voices (Satoshi, Haruto, Asuka, Hina), so these short parts reuse them | Normal |
 | Narrator: signs, the 手帳, the diary, the passport, the class lesson's 🔊 Listen buttons | Jason or Hina, picked in 設定 | Jason reads like a guide, not a character; Hina is a native Japanese voice | 0.8x |
 

@@ -11,7 +11,8 @@
 //   right, past the ATM and the copy machine: the counter (レジ) with two registers, the hot-snack warmer, the 肉まん
 //   steamer, the oden pot and the self-serve coffee machine; behind it the cigarette wall and two microwaves;
 //   an ice-cream freezer in the middle of the queue.
-// No clerk and no buying yet: those come with Satō-san's breakfast errand on Day 2.
+// The clerk at the register and the hot food he sells: 36986-konbini-clerk-talk.js, 36987-konbini-clerk-3d.js.
+// Paying for the goods off the shelves comes with Satō-san's breakfast errand on Day 2.
 const KONBINI = { fx: 0, za: 0, zb: 0, xb: 0, xMin: 0, dz: 0, panels: [], open: 0, dir: 0, fridge: [] };   // fridge: the glass doors, { g, open, target, x, z } (3612 opens them)
 function inKonbini(x, z) { return KONBINI.fx && x < KONBINI.fx - .1 && x > KONBINI.xb && z > KONBINI.za && z < KONBINI.zb; }
 
