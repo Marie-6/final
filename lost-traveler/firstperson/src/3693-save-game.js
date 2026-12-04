@@ -20,7 +20,7 @@ function saveSpotTake() {
 function saveWrite() {
   if (!saveOn) return;
   saveSpotTake();
-  const s = JSON.stringify({ v: 1, day: gameDay, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot });
+  const s = JSON.stringify({ v: 1, day: gameDay, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot, home: homeSave() });   // home: your konbini shopping (36989)
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
@@ -33,6 +33,7 @@ function saveLoad() {
   for (const it of s.nb || []) notebookSave(it);          // 3405: fills the 手帳 and the HUD word count
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
+  homeLoad(s.home);                                       // 36989: what you bought, in your hands, on the table, in the fridge
   if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
   if (goalStep === 7) { gameDay = Math.max(gameDay, 2); goalStep = 8; }   // saved on the Day 1 クリア card (slept, or saved before waking existed): it's the next morning, day 2's first mission (329)
   if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 7 ? 'asa' : goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
