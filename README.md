@@ -43,5 +43,26 @@ On the ramen shop front I saw dark dashed stripes flickering under the roof. Thi
 |---|---|
 | ![Before: dark dashed stripes flicker under the ramen shop roof](lost-traveler/firstperson/shots/zfight_before.png) | ![After: the wall under the roof is clean](lost-traveler/firstperson/shots/zfight_after.jpg) |
 
+### 10. A konbini you can shop in (Dec 3–4)
+みなとマート is now a convenience store you can walk into. The shelves and fridges are stocked, and you can pick things up or carry them in a basket. A clerk (店員さん) stands behind the register with his own voice. He calls いらっしゃいませ！ when you come in, and you talk to him the same way as the other characters.
+
+You can ask for a 肉まん or one of the hot snacks in the warmer (からあげ, コロッケ, フランク…). He walks to the steamer or the warmer, takes it out with tongs and comes back. Then comes the real konbini routine: the point card, the bag, and the price, which he says only in kana so you have to listen for the number. You pay from your wallet, and you can eat the food a bite at a time.
+
+| Walking in | Talking to the clerk |
+|---|---|
+| ![Inside みなとマート: shelves, fridges, and the clerk behind the register](lost-traveler/firstperson/shots/konbini_1_store.jpg) | ![The clerk says いらっしゃいませ！ and you choose what to say](lost-traveler/firstperson/shots/konbini_2_greeting.jpg) |
+| **He fetches your 肉まん** | **Listening for the price** |
+| ![The clerk takes a meat bun out of the steamer](lost-traveler/firstperson/shots/konbini_3_steamer.jpg) | ![He says the price in kana and you pick the number you heard](lost-traveler/firstperson/shots/konbini_4_price.jpg) |
+
+If you carry goods to the register, you can say お会計、お願いします. He picks up each item by hand, passes it over the scanner and sets it down, and each beep adds a line to the receipt. Then he asks ご一緒に肉まんやホットスナックはいかがですか？, the way real clerks do. After the point card and the bag, he reads out the total, and you leave with a レジ袋 in one hand and your hot food in the other.
+
+| Scanning one item at a time | "A meat bun or a hot snack with that?" |
+|---|---|
+| ![The clerk lifts a ramen cup from the basket while the receipt fills in](lost-traveler/firstperson/shots/konbini_5_scanning.jpg) | ![He offers a meat bun or a hot snack; the receipt shows the subtotal](lost-traveler/firstperson/shots/konbini_6_offer.jpg) |
+| **The total** | **Paid: the bag and the からあげ** |
+| ![He says the total, 1,105円, and the receipt shows every item](lost-traveler/firstperson/shots/konbini_7_total.jpg) | ![After paying: the shopping bag in one hand, the fried chicken in the other](lost-traveler/firstperson/shots/konbini_8_paid.jpg) |
+
+Every line he says and every reply you can give is recorded, so the store works with sound for everyone. The only exception is the spoken total, which changes with every basket; it's shown on the receipt and in the subtitle.
+
 ### How I keep track
 Every big decision, the options I considered and why I chose one are written in [`lost-traveler/design/02-decision-log.md`](lost-traveler/design/02-decision-log.md), and each day of the story has its own design doc in [`lost-traveler/design/`](lost-traveler/design/).

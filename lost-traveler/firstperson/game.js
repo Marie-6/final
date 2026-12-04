@@ -16036,7 +16036,7 @@ function kbClerkPose(dt) {
   A.el.rotation.set(A.el.rotation.x + (-Math.acos(Math.min(1, Math.max(-1, u.dot(f)))) - A.el.rotation.x) * w, 0, 0);
   A.hand.rotation.set(0, 0, 0);
 }
-// what you carry home: a white レジ袋 with the tops of your goods showing, or the goods loose in your arms
+// what you carry home: a white レジ袋 (left hand) with the tops of your goods showing, or the goods loose in your arms
 let kbBoughtView = null;
 function kbBoughtRedraw() {
   if (kbBoughtView) camera.remove(kbBoughtView);
@@ -16049,7 +16049,7 @@ function kbBoughtRedraw() {
     mesh(new THREE.BoxGeometry(.2, .2, .1), bagM, 0, 0, 0, v, false);
     for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.035, .006, 6, 16, Math.PI), bagM, s * .05, .1, 0, v, false);
     B.slice(0, 3).forEach((it, i) => { const m = kbModel(it, .07); m.position.set(-.06 + i * .06, .08, (i % 2) * .02); v.add(m); });
-    v.position.set(.27, -.27, -.55); v.rotation.set(.15, -.3, 0);
+    v.position.set(-.27, -.27, -.55); v.rotation.set(.15, .3, 0);   // in your left hand: the right one is for hot food (36987)
   } else {
     B.slice(0, 8).forEach((it, i) => { const m = kbModel(it, .075); m.position.set(-.1 + (i % 4) * .065, Math.floor(i / 4) * .06, 0); v.add(m); });
     v.position.set(0, -.34, -.5); v.rotation.set(.5, 0, 0);
