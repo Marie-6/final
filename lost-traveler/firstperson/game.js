@@ -1635,6 +1635,7 @@ function areaAt(x, z) {
   if (player.fy > 1) return 'kaidan';
   if (x > STA.x0 && z < STA.zN && z > STA.zS) return x > STA.gx ? 'nai' : 'eki';
   if (inRamen(x, z)) return 'ramen';   // 176-build-ramen-shop.js
+  if (inKonbini(x, z)) return 'konbini';   // 179-build-konbini.js
   if (cafeDoor.z && x > cafeDoor.x + .2) return restroom.door && x > restroom.x + .1 ? 'wc' : 'cafe';
   if (z > 4 && z < 26 && x < -6.3) {
     if (x > SCH.fx) return 'yard';
@@ -3871,6 +3872,971 @@ function ramenFront(B) {
   });
   sign({ tex: pt, w: .22, h: .52, frameColor: '#3A2618', day: .35, night: .8 }, B.out(.06), 1.55, pz, ry, hint.eigyochu).traverse(o => o.userData.noCollide = true);
   for (const dzc of [-.08, .08]) { const c = box(.005, .2, .005, std('#E8DCC0'), B.out(.06), 1.88, pz + dzc, scene, false); c.rotation.x = dzc * 2.5; c.userData.noCollide = true; }
+}
+//@src 178-konbini-textures.js
+// ================================================================ みなとマート (walk-in konbini): sign readings and textures
+// The store is built in 179-build-konbini.js; its goods in 1785-konbini-goods.js. All the packaging here is made up:
+// no real brands, only the kind of thing a Japanese konbini sells, labelled in simple Japanese you can tap and read.
+Object.assign(hint, {
+  kbOnigiri: { ruby: [['おにぎり', ''], ['・', ''], ['お', ''], ['弁当', 'べんとう']], ro: 'onigiri, obentō', en: 'Rice balls and boxed lunches', zh: '饭团・便当' },
+  kbPan: { ruby: [['パン', ''], ['・', ''], ['サンドイッチ', '']], ro: 'pan, sandoitchi', en: 'Bread and sandwiches', zh: '面包・三明治' },
+  kbNomimono: { ruby: [['飲', 'の'], ['み', ''], ['物', 'もの']], ro: 'nomimono', en: 'Drinks', zh: '饮料' },
+  kbOkashi: { ruby: [['お', ''], ['菓子', 'かし']], ro: 'okashi', en: 'Sweets and snacks', zh: '零食' },
+  kbCupmen: { ruby: [['カップめん', '']], ro: 'kappu-men', en: 'Cup noodles', zh: '杯面' },
+  kbNichiyo: { ruby: [['日用品', 'にちようひん']], ro: 'nichiyōhin', en: 'Everyday goods: tissues, batteries, toothbrushes…', zh: '日用品' },
+  kbZasshi: { ruby: [['雑誌', 'ざっし']], ro: 'zasshi', en: 'Magazines', zh: '杂志' },
+  kbAisu: { ruby: [['アイス', '']], ro: 'aisu', en: 'Ice cream', zh: '冰淇淋' },
+  kbAjiVanilla: { ruby: [['バニラ', ''], ['味', 'あじ']], ro: 'banira aji', en: 'Vanilla flavour', zh: '香草味' },
+  kbAjiIchigo: { ruby: [['いちご', ''], ['味', 'あじ']], ro: 'ichigo aji', en: 'Strawberry flavour', zh: '草莓味' },
+  kbAjiMatcha: { ruby: [['まっちゃ', ''], ['味', 'あじ']], ro: 'maccha aji', en: 'Matcha (green tea) flavour', zh: '抹茶味' },
+  kbAjiChoco: { ruby: [['チョコ', ''], ['味', 'あじ']], ro: 'choko aji', en: 'Chocolate flavour', zh: '巧克力味' },
+  kbAjiSoda: { ruby: [['ソーダ', ''], ['味', 'あじ']], ro: 'sōda aji', en: 'Soda flavour', zh: '苏打味' },
+  kbAjiMango: { ruby: [['マンゴー', ''], ['味', 'あじ']], ro: 'mangō aji', en: 'Mango flavour', zh: '芒果味' },
+  kbAjiBars: { ruby: [['アイスバー', '']], ro: 'aisu bā', en: 'Ice-cream bars (boxes)', zh: '冰棍（盒装）' },
+  kbReji: { ruby: [['レジ', '']], ro: 'reji', en: 'The register: pay here', zh: '收银台' },
+  kbToire: { ruby: [['トイレ', '']], ro: 'toire', en: 'Toilet', zh: '厕所' },
+  kbStaff: { ruby: [['関係者', 'かんけいしゃ'], ['以外', 'いがい'], ['立入禁止', 'たちいりきんし']], ro: 'kankeisha igai tachiiri kinshi', en: 'Staff only', zh: '非工作人员禁止入内' },
+  kbHotSnack: { ruby: [['ホットスナック', '']], ro: 'hotto sunakku', en: 'Hot snacks: fried chicken, croquettes, steamed buns. Ask at the register', zh: '热食：炸鸡、可乐饼、肉包，在收银台点' },
+  kbKaraage: { ruby: [['からあげ', ''], ['220', 'にひゃくにじゅう'], ['円', 'えん']], ro: 'karaage, nihyaku-nijū en', en: 'Japanese fried chicken, 220 yen', zh: '日式炸鸡，220日元' },
+  kbNikuman: { ruby: [['肉', 'にく'], ['まん', ''], ['150', 'ひゃくごじゅう'], ['円', 'えん']], ro: 'nikuman, hyaku-gojū en', en: 'Steamed pork bun, 150 yen', zh: '肉包，150日元' },
+  kbOden: { ruby: [['おでん', ''], ['はじめました', '']], ro: 'oden hajimemashita', en: 'We have started selling oden (a sign every konbini puts up when it gets cold)', zh: '关东煮开卖了' },
+  kbCoffee: { ruby: [['いれたて', ''], ['コーヒー', ''], ['R', 'アール'], ['100', 'ひゃく'], ['円', 'えん']], ro: 'iretate kōhī, āru hyaku en', en: 'Freshly made coffee, regular 100 yen. Buy a cup at the register, then pour it yourself', zh: '现煮咖啡，中杯100日元。先在收银台买杯子，再自己接' },
+  kbShinhatsubai: { ruby: [['新発売', 'しんはつばい']], ro: 'shinhatsubai', en: 'New! (just on sale)', zh: '新品上市' },
+  kbOsusume: { ruby: [['おすすめ', '']], ro: 'osusume', en: 'Recommended', zh: '推荐' },
+  kbKago: { ruby: [['かご', ''], ['を', ''], ['どうぞ', '']], ro: 'kago o dōzo', en: 'Please take a basket', zh: '请用购物篮' },
+  kbJidoDoa: { ruby: [['自動', 'じどう'], ['ドア', '']], ro: 'jidō doa', en: 'Automatic door', zh: '自动门' },
+});
+AREA_BADGE.konbini = 'みなとマート<small>Konbini · convenience store · tap the signs to read them</small>';
+
+// ---------------------------------------------------------------- the goods: one atlas of 8 × 8 package faces
+// shape: what is drawn in the cell. bag (crimped top and bottom), box, cup (a noodle cup's side), bread (a clear bag with
+// the bread inside), oni (an onigiri's face: rice, nori, a label), sand (a sandwich cut open), bento (a lunch from above),
+// mag (a magazine cover), ice (an ice cream from above), sweet (a dessert pack).
+const KB_GOODS = [
+  // 0–9: bags of snacks
+  { shape: 'bag', bg: '#F7D64A', band: '#C8322B', name: 'ポテチ', sub: 'うすしお', pic: ['#F2B84A', '#E8A33A'] },
+  { shape: 'bag', bg: '#4FA35A', band: '#FFFFFF', name: 'ポテチ', sub: 'のりしお', pic: ['#F2C25A', '#2E6B34'] },
+  { shape: 'bag', bg: '#D8433F', band: '#FFE27A', name: 'ポテチ', sub: 'コンソメ', pic: ['#F2B84A', '#E8A33A'] },
+  { shape: 'bag', bg: '#F28C3A', band: '#FFFFFF', name: 'えびせん', sub: 'えび', pic: ['#F6C08A', '#E86F4A'] },
+  { shape: 'bag', bg: '#F49AB8', band: '#FFFFFF', name: 'ポップコーン', sub: 'キャラメル', pic: ['#FFF2C8', '#E8C070'] },
+  { shape: 'bag', bg: '#8A5A3A', band: '#F3E2C2', name: 'せんべい', sub: 'しょうゆ', pic: ['#C98A4A', '#6E4022'] },
+  { shape: 'bag', bg: '#7A4FB0', band: '#FFFFFF', name: 'グミ', sub: 'ぶどう', pic: ['#B07AE0', '#5A2E90'] },
+  { shape: 'bag', bg: '#FFB3C7', band: '#E8527A', name: 'グミ', sub: 'もも', pic: ['#FFD2DC', '#F08AA4'] },
+  { shape: 'bag', bg: '#7EC8EA', band: '#FFFFFF', name: 'ラムネ', sub: 'ソーダ', pic: ['#FFFFFF', '#BFE6F6'] },
+  { shape: 'bag', bg: '#24324F', band: '#F2C230', name: 'あられ', sub: 'のりまき', pic: ['#E8C070', '#1E2A22'] },
+  // 10–19: boxes of sweets
+  { shape: 'box', bg: '#5A2E1E', band: '#E2B23A', name: 'チョコ', sub: 'ミルク', pic: ['#7A4A2E', '#3A1E12'] },
+  { shape: 'box', bg: '#F28AA8', band: '#FFFFFF', name: 'いちご', sub: 'チョコ', pic: ['#E8527A', '#FFFFFF'] },
+  { shape: 'box', bg: '#3E6FB8', band: '#FFFFFF', name: 'クッキー', sub: 'バター', pic: ['#E8C070', '#C8963A'] },
+  { shape: 'box', bg: '#F3E2C2', band: '#C8322B', name: 'ビスケット', sub: 'ミルク', pic: ['#E8C070', '#B8863A'] },
+  { shape: 'box', bg: '#C8322B', band: '#FFFFFF', name: 'スティック', sub: 'チョコ', pic: ['#E8C070', '#5A2E1E'], sticks: true },
+  { shape: 'box', bg: '#F2C230', band: '#8A4A1E', name: 'キャラメル', sub: '12つぶ', pic: ['#C8863A', '#8A4A1E'] },
+  { shape: 'box', bg: '#3EA88A', band: '#FFFFFF', name: 'ガム', sub: 'ミント', pic: ['#BFF0E0', '#FFFFFF'] },
+  { shape: 'box', bg: '#E8A33A', band: '#FFFFFF', name: 'のどあめ', sub: 'はちみつ', pic: ['#F6D26A', '#C8863A'] },
+  { shape: 'box', bg: '#D9B98A', band: '#6E4022', name: 'ワッフル', sub: 'メープル', pic: ['#E8B060', '#B07A3A'] },
+  { shape: 'box', bg: '#FFFFFF', band: '#E8527A', name: 'ドーナツ', sub: '4こ入り', pic: ['#F6C08A', '#F49AB8'] },
+  // 20–27: cup noodles
+  { shape: 'cup', bg: '#FFFFFF', band: '#D8433F', name: 'しょうゆ', sub: 'カップめん' },
+  { shape: 'cup', bg: '#FFFFFF', band: '#2F6FB8', name: 'シーフード', sub: 'カップめん' },
+  { shape: 'cup', bg: '#FFFFFF', band: '#E8A80A', name: 'カレー', sub: 'カップめん' },
+  { shape: 'cup', bg: '#F3E2C2', band: '#E86F2A', name: 'きつね', sub: 'うどん' },
+  { shape: 'cup', bg: '#E8F0E0', band: '#3E8A4A', name: 'たぬき', sub: 'そば' },
+  { shape: 'cup', bg: '#FFF2E0', band: '#F28C3A', name: 'やきそば', sub: 'ソース' },
+  { shape: 'cup', bg: '#F3E2C2', band: '#8A5A3A', name: 'みそ', sub: 'ラーメン' },
+  { shape: 'cup', bg: '#222428', band: '#FFFFFF', name: 'とんこつ', sub: 'ラーメン' },
+  // 28–33: bread in clear bags
+  { shape: 'bread', bg: '#9ED36A', band: '#2E7A34', name: 'メロンパン', pic: ['#F2D37A', '#D9A84A'] },
+  { shape: 'bread', bg: '#C8322B', band: '#FFFFFF', name: 'あんぱん', pic: ['#B8722E', '#8A4A1E'] },
+  { shape: 'bread', bg: '#E8A80A', band: '#8A3A1E', name: 'カレーパン', pic: ['#C8863A', '#8A5A2A'] },
+  { shape: 'bread', bg: '#3E6FB8', band: '#FFFFFF', name: '食パン', pic: ['#F6E6C0', '#D9A84A'], loaf: true },
+  { shape: 'bread', bg: '#F2C230', band: '#8A4A1E', name: 'クリームパン', pic: ['#F2C25A', '#D9A040'] },
+  { shape: 'bread', bg: '#F49AB8', band: '#FFFFFF', name: 'ロールケーキ', pic: ['#FFF0E8', '#F49AB8'], roll: true },
+  // 34–41: everyday goods
+  { shape: 'box', bg: '#BFE0F0', band: '#2F6FB8', name: 'ティッシュ', sub: '5こ', pic: ['#FFFFFF', '#DDEEF6'] },
+  { shape: 'box', bg: '#222428', band: '#F2C230', name: 'でんち', sub: '4本', pic: ['#F2C230', '#C8322B'] },
+  { shape: 'box', bg: '#FFFFFF', band: '#3EA8D8', name: 'はブラシ', sub: 'ふつう', pic: ['#3EA8D8', '#FFFFFF'] },
+  { shape: 'box', bg: '#F4F6FA', band: '#7A9AC8', name: 'マスク', sub: '7まい', pic: ['#FFFFFF', '#C8D8EC'] },
+  { shape: 'box', bg: '#3EB0A0', band: '#FFFFFF', name: 'せんざい', sub: 'つめかえ', pic: ['#BFF0E8', '#FFFFFF'] },
+  { shape: 'box', bg: '#F28C3A', band: '#FFFFFF', name: 'ノート', sub: 'A5', pic: ['#FFFFFF', '#F6D2B0'] },
+  { shape: 'box', bg: '#E8EEF4', band: '#222428', name: 'ボールペン', sub: '黒', pic: ['#222428', '#FFFFFF'] },
+  { shape: 'box', bg: '#5A6A7A', band: '#FFFFFF', name: 'くつした', sub: '25cm', pic: ['#8A9AAA', '#3A4A5A'] },
+  // 42–46: onigiri (the label colour tells the filling, as in real stores)
+  { shape: 'oni', band: '#F08A6A', name: 'さけ' },
+  { shape: 'oni', band: '#F2C230', name: 'ツナマヨ' },
+  { shape: 'oni', band: '#D8433F', name: 'うめ' },
+  { shape: 'oni', band: '#3E6A3A', name: 'こんぶ' },
+  { shape: 'oni', band: '#E8527A', name: 'めんたいこ' },
+  // 47–48: sandwiches, cut open
+  { shape: 'sand', name: 'ミックスサンド', layers: ['#F2D24A', '#6FB84A', '#F2A0A0', '#E8473A'] },
+  { shape: 'sand', name: 'たまごサンド', layers: ['#F6E08A', '#F2D24A', '#F6E08A'] },
+  // 49–53: boxed lunches from above
+  { shape: 'bento', name: 'まくのうち', items: ['#C98A4A', '#E8C040', '#6FB84A', '#F08A6A'] },
+  { shape: 'bento', name: 'からあげべんとう', items: ['#B8722E', '#A8662A', '#6FB84A', '#F2C230'] },
+  { shape: 'bento', name: 'のりべん', items: ['#1E2A22', '#D9A84A', '#B8722E', '#F2C230'] },
+  { shape: 'bento', name: 'ナポリタン', items: ['#E86F3A', '#E86F3A', '#6FB84A', '#F2A0A0'], pasta: true },
+  { shape: 'bento', name: 'サラダ', items: ['#6FB84A', '#8ACB5A', '#E8473A', '#F2C230'], salad: true },
+  // 54–57: desserts and dairy
+  { shape: 'sweet', bg: '#F2C25A', band: '#8A4A1E', name: 'プリン', pic: ['#F6D26A', '#8A4A1E'] },
+  { shape: 'sweet', bg: '#FFF0E8', band: '#F49AB8', name: 'シュークリーム', pic: ['#E8B060', '#FFF6E0'] },
+  { shape: 'sweet', bg: '#F6E6C0', band: '#8A5A2A', name: 'ホットケーキ', pic: ['#D9A04A', '#F2C230'] },
+  { shape: 'sweet', bg: '#FFFFFF', band: '#3E8A4A', name: 'ヨーグルト', pic: ['#FFFFFF', '#E8527A'] },
+  // 58–63: ice cream, from above
+  { shape: 'ice', bg: '#F6E6C0', band: '#8A5A2A', name: 'バニラ' },
+  { shape: 'ice', bg: '#F49AB8', band: '#C8322B', name: 'いちご' },
+  { shape: 'ice', bg: '#8ACB9A', band: '#2E6B34', name: 'まっちゃ' },
+  { shape: 'ice', bg: '#5A2E1E', band: '#E2B23A', name: 'チョコ' },
+  { shape: 'ice', bg: '#7EC8EA', band: '#2F6FB8', name: 'ソーダ' },
+  { shape: 'ice', bg: '#F2C230', band: '#E86F2A', name: 'マンゴー' },
+];
+// prices: each product always has the same price, picked from its atlas cell (goods) or drink number
+const KB_PRICES = [88, 98, 108, 120, 128, 138, 150, 160, 178, 198, 140, 248, 110, 130, 170, 220];
+const kbPriceOf = (cell, drink) => drink ? [3, 4, 2, 5, 13, 6, 1, 12][cell % 8] : (cell * 7 + 3) % 16;
+// the ice-cream freezer's seven bins, left to right: the flavour card over each [text, hint, colour] (179)
+const KB_ICE_FLAVOURS = [['バニラ味', 'kbAjiVanilla', '#8A5A2A'], ['いちご味', 'kbAjiIchigo', '#C8322B'], ['まっちゃ味', 'kbAjiMatcha', '#2E6B34'],
+  ['チョコ味', 'kbAjiChoco', '#5A2E1E'], ['ソーダ味', 'kbAjiSoda', '#2F6FB8'], ['マンゴー味', 'kbAjiMango', '#E86F2A'], ['アイスバー', 'kbAjiBars', '#3A3E46']];
+// the magazines on the rack by the window (their own small atlas, 4 × 2)
+const KB_MAGS = [
+  { bg: '#E8527A', name: 'まんが', sub: '週刊', face: '#F6D2B8' }, { bg: '#2F6FB8', name: 'たび', sub: '日本の夏', face: '#8ACB9A' },
+  { bg: '#F2C230', name: 'りょうり', sub: 'かんたん', face: '#E86F3A' }, { bg: '#FFFFFF', name: 'ファッション', sub: '秋', face: '#F6D2B8' },
+  { bg: '#3EA88A', name: 'ゲーム', sub: '新作', face: '#7A4FB0' }, { bg: '#C8322B', name: 'スポーツ', sub: 'やきゅう', face: '#F6D2B8' },
+  { bg: '#24324F', name: 'くるま', sub: '2027', face: '#BFC3C9' }, { bg: '#F49AB8', name: 'ねこ', sub: 'かわいい', face: '#F2C25A' },
+];
+// the drinks: bottles, cans and cartons, drawn on a see-through atlas (8 × 2 cells, each twice as tall as wide)
+const KB_DRINKS = [
+  { kind: 'pet', liquid: '#9CC86A', cap: '#2E7A34', label: '#FFFFFF', name: 'お茶', ink: '#2E7A34' },
+  { kind: 'pet', liquid: '#B8DA8A', cap: '#E8F0E0', label: '#F6F1E6', name: 'さくら', ink: '#C0466A', round: true },
+  { kind: 'pet', liquid: '#E8F4FA', cap: '#2F6FB8', label: '#2F6FB8', name: 'みず', ink: '#FFFFFF' },
+  { kind: 'pet', liquid: '#B8763A', cap: '#6E4022', label: '#F3E2C2', name: 'ほうじ茶', ink: '#6E4022' },
+  { kind: 'pet', liquid: '#C8863A', cap: '#C8322B', label: '#F2C230', name: 'むぎ茶', ink: '#8A3A1E' },
+  { kind: 'pet', liquid: '#DDEEFA', cap: '#FFFFFF', label: '#3E8AD8', name: 'イオン', ink: '#FFFFFF' },
+  { kind: 'pet', liquid: '#CFEFC0', cap: '#3E9C4A', label: '#3E9C4A', name: 'ソーダ', ink: '#FFFFFF' },
+  { kind: 'pet', liquid: '#F2A030', cap: '#F28C3A', label: '#FFFFFF', name: 'オレンジ', ink: '#E86F2A' },
+  { kind: 'pet', liquid: '#E6CDA8', cap: '#8A5A2A', label: '#F6EEE0', name: 'ミルクティー', ink: '#8A5A2A' },
+  { kind: 'can', body: '#2A2420', band: '#E2B23A', name: 'コーヒー', ink: '#E2B23A' },
+  { kind: 'can', body: '#E2C25A', band: '#FFFFFF', name: 'ビール', ink: '#8A3A1E' },
+  { kind: 'can', body: '#1E1E24', band: '#7AE05A', name: 'パワー', ink: '#7AE05A' },
+  { kind: 'carton', body: '#FFFFFF', band: '#2F6FB8', name: '牛乳', ink: '#2F6FB8' },
+  { kind: 'carton', body: '#FFE0E8', band: '#E8527A', name: 'いちごミルク', ink: '#E8527A' },
+  { kind: 'carton', body: '#E8D2B0', band: '#6E4022', name: 'コーヒー牛乳', ink: '#6E4022' },
+  { kind: 'small', body: '#FFFFFF', band: '#3E8AD8', name: 'のむヨーグルト', ink: '#3E8AD8' },
+];
+
+// every glyph drawn below, loaded before the textures are painted (and painted again if the font comes in late)
+const KB_GLYPHS = JSON.stringify([KB_GOODS, KB_MAGS, KB_DRINKS]) + 'みなとマートおにぎり・お弁当パンサンドイッチ飲み物お菓子カップめん日用品雑誌アイスレジトイレ関係者以外立入禁止ホットスナックからあげ肉まんコロッケフランクおでんはじめました大根たまごいれたてコーヒーRL新発売おすすめかごをどうぞ自動ドア温めますか円0123456789%増量タバコ番号でお伝えください年齢確認ATM24時間営業中ポイントカードWi-Fiマルチコピー味バー';
+let kbFontsReady = false;
+const kbFonts = Promise.race([
+  Promise.all(['900', '700'].map(w => document.fonts.load(`${w} 64px "Zen Maru Gothic"`, KB_GLYPHS))),
+  new Promise(r => setTimeout(r, 6000)),
+]).then(() => { kbFontsReady = true; });
+// a canvas texture that paints itself again once the konbini's glyphs have loaded
+function kbTex(w, h, draw, repeat) {
+  const t = canvasTex(w, h, draw, repeat);
+  if (!kbFontsReady) kbFonts.then(() => { const c = t.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height); t.needsUpdate = true; });
+  return t;
+}
+
+// ---------------------------------------------------------------- small painters
+function kbRound(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function kbDots(g, cx, cy, rw, rh, cols, n, r) {        // a heap of round things (chips, candies, karaage) in a little oval
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, k = Math.sqrt((i + .5) / n);
+    g.fillStyle = cols[i % cols.length]; g.beginPath(); g.ellipse(cx + Math.cos(a) * rw * k, cy + Math.sin(a) * rh * k, r, r * .8, a, 0, 7); g.fill();
+  }
+}
+function kbShine(g, x, y, w, h) {                       // a soft plastic gloss down the left side
+  const gr = g.createLinearGradient(x, 0, x + w, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,.0)'); gr.addColorStop(.18, 'rgba(255,255,255,.35)'); gr.addColorStop(.3, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.12)');
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+}
+// one package face in the cell at (x, y), s pixels wide
+function kbPaintGood(g, o, x, y, s) {
+  g.save(); g.translate(x, y);
+  const T = (t, ty, size, color, wt = 900, mw = s * .86) => canvasText(g, t, s / 2, ty, size, color, wt, 'center', mw);
+  if (o.shape === 'bag' || o.shape === 'box' || o.shape === 'sweet') {
+    g.fillStyle = o.bg; g.fillRect(0, 0, s, s);
+    if (o.shape === 'bag') {   // crimped seals at the top and bottom
+      g.fillStyle = shade(o.bg, .8); g.fillRect(0, 0, s, 9); g.fillRect(0, s - 9, s, 9);
+      g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < s; i += 6) { g.fillRect(i, 0, 2, 9); g.fillRect(i, s - 9, 2, 9); }
+    }
+    g.fillStyle = o.band; g.fillRect(0, s * .14, s, s * .07);
+    T(o.name, s * .36, s * .2, o.band === '#FFFFFF' ? '#FFFFFF' : o.band);
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1;
+    if (o.sticks) for (let i = 0; i < 7; i++) { g.fillStyle = o.pic[0]; g.fillRect(s * .22 + i * 11, s * .52, 6, s * .34); g.fillStyle = o.pic[1]; g.fillRect(s * .22 + i * 11, s * .52, 6, s * .2); }
+    else kbDots(g, s * .5, s * .7, s * .26, s * .12, o.pic, 14, s * .085);
+    g.fillStyle = 'rgba(255,255,255,.92)'; kbRound(g, s * .56, s * .47, s * .4, s * .14, 8); g.fill();
+    canvasText(g, o.sub, s * .76, s * .54, s * .1, '#3A2A22', 700, 'center', s * .36);
+    if (o.shape === 'sweet') { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, 0, s, s * .1); }
+    kbShine(g, 0, 0, s, s);
+  } else if (o.shape === 'cup') {
+    g.fillStyle = o.bg; g.fillRect(0, 0, s, s);
+    g.fillStyle = o.band; g.fillRect(0, 0, s, s * .16); g.fillRect(0, s * .84, s, s * .16);
+    for (let i = 0; i < s; i += 10) { g.fillStyle = shade(o.band, 1.15); g.fillRect(i, s * .16, 5, 4); }
+    T(o.name, s * .44, s * .2, o.band);
+    T(o.sub, s * .68, s * .11, o.bg === '#222428' ? '#FFFFFF' : '#3A2A22', 700);
+    kbShine(g, 0, 0, s, s);
+  } else if (o.shape === 'bread') {
+    g.fillStyle = '#F4F6F8'; g.fillRect(0, 0, s, s);
+    g.fillStyle = o.pic[1]; g.beginPath();
+    if (o.loaf) { kbRound(g, s * .14, s * .3, s * .72, s * .58, 18); g.fill(); g.fillStyle = o.pic[0]; kbRound(g, s * .2, s * .4, s * .6, s * .44, 10); g.fill(); }
+    else if (o.roll) { g.ellipse(s / 2, s * .62, s * .38, s * .26, 0, 0, 7); g.fill(); g.strokeStyle = o.pic[1]; g.lineWidth = 6; g.fillStyle = o.pic[0]; g.beginPath(); g.ellipse(s / 2, s * .62, s * .3, s * .19, 0, 0, 7); g.fill(); g.beginPath(); for (let a = 0; a < 14; a += .2) { const r = a * 1.6; g.lineTo(s / 2 + Math.cos(a) * r, s * .62 + Math.sin(a) * r * .65); } g.stroke(); }
+    else { g.ellipse(s / 2, s * .62, s * .38, s * .28, 0, 0, 7); g.fill(); g.fillStyle = o.pic[0]; g.beginPath(); g.ellipse(s / 2, s * .58, s * .33, s * .22, 0, 0, 7); g.fill();
+      if (o.name === 'メロンパン') { g.strokeStyle = o.pic[1]; g.lineWidth = 2; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(s / 2 + k * 12 - 30, s * .4); g.lineTo(s / 2 + k * 12 + 30, s * .78); g.stroke(); g.beginPath(); g.moveTo(s / 2 + k * 12 + 30, s * .4); g.lineTo(s / 2 + k * 12 - 30, s * .78); g.stroke(); } } }
+    g.fillStyle = o.bg; kbRound(g, s * .08, s * .06, s * .84, s * .26, 10); g.fill();
+    canvasText(g, o.name, s / 2, s * .19, s * .15, o.band, 900, 'center', s * .78);
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(s * .06, 0, s * .1, s);
+  } else if (o.shape === 'oni') {   // rice, a nori band below, a coloured label with the filling's name
+    g.fillStyle = '#F6F3EA'; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(200,196,180,.5)'; for (let i = 0; i < 160; i++) g.fillRect((i * 37) % s, (i * 53) % (s * .6), 3, 2);
+    g.fillStyle = '#1E2A22'; g.fillRect(s * .22, s * .55, s * .56, s * .45);
+    g.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < s; i += 9) g.fillRect(s * .22, s * .55 + (i % 40), s * .56, 1);
+    g.fillStyle = o.band; kbRound(g, s * .18, s * .4, s * .64, s * .2, 8); g.fill();
+    canvasText(g, o.name, s / 2, s * .5, s * .12, '#FFFFFF', 900, 'center', s * .58);
+    g.fillStyle = '#C8322B'; g.fillRect(s * .47, 0, s * .06, s * .4);   // the pull-tab strip
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, s, s * .05);
+  } else if (o.shape === 'sand') {   // white bread, the filling in layers
+    g.fillStyle = '#F4EEDC'; g.fillRect(0, 0, s, s);
+    const n = o.layers.length, top = s * .2, bot = s * .86;
+    o.layers.forEach((c, i) => { g.fillStyle = c; g.fillRect(s * .1, top + (bot - top) * i / n, s * .8, (bot - top) / n + 1); });
+    g.fillStyle = '#E8D2A8'; g.fillRect(s * .1, top - 6, s * .8, 6); g.fillRect(s * .1, bot, s * .8, 6);
+    g.fillStyle = '#FFFFFF'; kbRound(g, s * .14, s * .03, s * .72, s * .15, 6); g.fill();
+    canvasText(g, o.name, s / 2, s * .1, s * .09, '#C8322B', 900, 'center', s * .66);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, s * .12, s);
+  } else if (o.shape === 'bento') {   // a black tray, rice with a pickled plum, the side dishes, a label on the clear lid
+    g.fillStyle = '#1E1E22'; g.fillRect(0, 0, s, s);
+    g.fillStyle = o.pasta || o.salad ? o.items[0] : '#F8F6F0'; g.fillRect(s * .06, s * .06, s * .5, s * .88);
+    if (o.pasta) { g.strokeStyle = '#F2A050'; g.lineWidth = 3; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(s * .3 + (i % 5) * 4, s * .5 + (i % 7) * 3, 10 + i % 9, i, i + 2); g.stroke(); } }
+    else if (o.salad) kbDots(g, s * .31, s * .5, s * .2, s * .38, o.items, 30, 9);
+    else { g.fillStyle = 'rgba(200,196,180,.6)'; for (let i = 0; i < 80; i++) g.fillRect(s * .08 + (i * 13) % (s * .46), s * .08 + (i * 29) % (s * .84), 3, 2); g.fillStyle = '#C8322B'; g.beginPath(); g.arc(s * .31, s * .5, 7, 0, 7); g.fill(); }
+    if (o.name === 'のりべん') { g.fillStyle = '#1E2A22'; g.fillRect(s * .06, s * .06, s * .5, s * .88); }
+    g.fillStyle = '#2A2A30'; g.fillRect(s * .58, s * .06, s * .36, s * .88);
+    kbDots(g, s * .76, s * .3, s * .12, s * .16, o.items.slice(0, 2), 9, 11);
+    kbDots(g, s * .76, s * .72, s * .12, s * .14, o.items.slice(2), 8, 9);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, 0, s, s * .5);
+    g.fillStyle = '#FFFFFF'; kbRound(g, s * .1, s * .76, s * .62, s * .16, 6); g.fill();
+    canvasText(g, o.name, s * .41, s * .84, s * .09, '#C8322B', 900, 'center', s * .56);
+  } else if (o.shape === 'ice') {   // a round cup from above
+    g.fillStyle = '#E8EEF2'; g.fillRect(0, 0, s, s);
+    g.fillStyle = o.band; g.beginPath(); g.arc(s / 2, s / 2, s * .46, 0, 7); g.fill();
+    g.fillStyle = o.bg; g.beginPath(); g.arc(s / 2, s / 2, s * .4, 0, 7); g.fill();
+    canvasText(g, o.name, s / 2, s / 2, s * .15, o.bg === '#5A2E1E' ? '#FFFFFF' : o.band, 900, 'center', s * .66);
+    g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(s * .36, s * .3, s * .14, s * .06, -.6, 0, 7); g.fill();
+  }
+  g.restore();
+}
+function kbPaintMag(g, o, x, y, w, h) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = o.bg; g.fillRect(0, 0, w, h);
+  const ink = o.bg === '#FFFFFF' || o.bg === '#F2C230' ? '#C8322B' : '#FFFFFF';
+  canvasText(g, o.name, w / 2, h * .12, w * .2, ink, 900, 'center', w * .9);
+  g.fillStyle = o.face; g.beginPath(); g.ellipse(w / 2, h * .58, w * .3, h * .26, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.65)'; g.beginPath(); g.ellipse(w / 2, h * .42, w * .3, h * .12, 0, Math.PI, 0); g.fill();   // hair
+  g.fillStyle = '#2A2420'; for (const sx of [-1, 1]) g.fillRect(w / 2 + sx * w * .1 - 3, h * .56, 6, 8);
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(w * .06, h * .84, w * .5, h * .1);
+  canvasText(g, o.sub, w * .31, h * .89, w * .1, '#2A2420', 700, 'center', w * .46);
+  canvasText(g, '500円', w * .8, h * .9, w * .09, ink, 900, 'center');
+  g.restore();
+}
+function kbPaintDrink(g, o, x, y, w, h) {
+  g.save(); g.translate(x, y);
+  if (o.kind === 'pet') {
+    const bw = w * (o.round ? .62 : .56), bx = (w - bw) / 2, top = h * .12;
+    g.fillStyle = o.cap; kbRound(g, w / 2 - w * .12, 0, w * .24, h * .07, 3); g.fill();
+    g.fillStyle = o.liquid; g.beginPath(); g.moveTo(w / 2 - w * .1, h * .07); g.lineTo(w / 2 + w * .1, h * .07);
+    g.quadraticCurveTo(bx + bw, top, bx + bw, h * .3); g.lineTo(bx + bw, h * .96); g.quadraticCurveTo(w / 2, h, bx, h * .96); g.lineTo(bx, h * .3); g.quadraticCurveTo(bx, top, w / 2 - w * .1, h * .07); g.fill();
+    g.fillStyle = o.label; g.fillRect(bx, h * .42, bw, h * .3);
+    canvasText(g, o.name, w / 2, h * .57, w * .2, o.ink, 900, 'center', bw * .9);
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(bx + bw * .14, h * .16, bw * .1, h * .76);
+  } else if (o.kind === 'can') {
+    const bw = w * .6, bx = (w - bw) / 2, top = h * .42;
+    g.fillStyle = '#C9CED4'; g.fillRect(bx + 3, top - 6, bw - 6, 8);
+    g.fillStyle = o.body; g.fillRect(bx, top, bw, h - top - 4);
+    g.fillStyle = o.band; g.fillRect(bx, top + (h - top) * .3, bw, (h - top) * .3);
+    canvasText(g, o.name, w / 2, top + (h - top) * .45, w * .15, o.body, 900, 'center', bw * .9);
+    g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(bx + bw * .12, top, bw * .1, h - top - 4);
+  } else if (o.kind === 'carton') {
+    const bw = w * .7, bx = (w - bw) / 2, top = h * .22;
+    g.fillStyle = shade(o.body, .9); g.beginPath(); g.moveTo(bx, top); g.lineTo(w / 2, top - h * .1); g.lineTo(bx + bw, top); g.fill();
+    g.fillStyle = o.body; g.fillRect(bx, top, bw, h - top);
+    g.fillStyle = o.band; g.fillRect(bx, top + 4, bw, h * .12);
+    canvasText(g, o.name, w / 2, h * .62, o.name.length > 3 ? w * .13 : w * .3, o.ink, 900, 'center', bw * .9);
+    g.fillStyle = o.band; g.fillRect(bx, h * .86, bw, h * .1);
+  } else {   // a small round bottle
+    const bw = w * .5, bx = (w - bw) / 2, top = h * .5;
+    g.fillStyle = o.band; g.fillRect(w / 2 - w * .12, top - h * .06, w * .24, h * .06);
+    g.fillStyle = o.body; kbRound(g, bx, top, bw, h - top, 12); g.fill();
+    g.fillStyle = o.band; g.fillRect(bx, top + (h - top) * .3, bw, (h - top) * .36);
+    canvasText(g, o.name.slice(-4), w / 2, top + (h - top) * .48, w * .12, '#FFFFFF', 900, 'center', bw * .9);
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- the textures, made once on first use
+let _kbTex = null;
+function konbiniTex() {
+  if (_kbTex) return _kbTex;
+  const T = _kbTex = {};
+  // the goods atlas, and its see-through twin for drinks
+  T.goods = kbTex(1024, 1024, (g, w) => { const s = w / 8; KB_GOODS.forEach((o, i) => kbPaintGood(g, o, (i % 8) * s, Math.floor(i / 8) * s, s)); });
+  T.drinks = kbTex(1024, 512, (g, w, h) => { const cw = w / 8, ch = h / 2; KB_DRINKS.forEach((o, i) => kbPaintDrink(g, o, (i % 8) * cw + 4, Math.floor(i / 8) * ch + 4, cw - 8, ch - 8)); });
+  T.mags = kbTex(512, 352, (g, w, h) => { const cw = w / 4, ch = h / 2; KB_MAGS.forEach((o, i) => kbPaintMag(g, o, (i % 4) * cw + 2, Math.floor(i / 4) * ch + 2, cw - 4, ch - 4)); });
+  // the floor: big cream and pale grey tiles in a checker, a fine grout line, a little polish
+  T.floor = canvasTex(256, 256, (g, w, h) => {
+    for (let i = 0; i < 4; i++) { g.fillStyle = (i % 2) ^ (i >> 1) ? '#D4D7D2' : '#EFEBDF'; g.fillRect((i % 2) * w / 2, (i >> 1) * h / 2, w / 2, h / 2); }
+    speckle(g, w, h, .025, 900);
+    g.fillStyle = 'rgba(120,120,110,.35)'; for (const p of [0, w / 2]) { g.fillRect(p, 0, 2, h); g.fillRect(0, p, w, 2); }
+  }, [1, 1]);
+  // the ceiling: white panels on a thin grid
+  T.ceiling = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#F4F5F2'; g.fillRect(0, 0, w, h); speckle(g, w, h, .03, 300); g.fillStyle = '#C9CCC8'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); }, [1, 1]);
+  // the price tags: one tag per product, centred under its run of packages (1785 kbTag); 4 × 4 atlas, one price per cell
+  T.tags = canvasTex(512, 216, (g, w, h) => {
+    const cw = w / 4, ch = h / 4;
+    KB_PRICES.forEach((p, i) => {
+      const x = (i % 4) * cw, y = Math.floor(i / 4) * ch;
+      g.fillStyle = i % 3 ? '#FFF4A8' : '#FFFFFF'; g.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+      g.strokeStyle = '#D0C27A'; g.lineWidth = 3; g.strokeRect(x + 3, y + 3, cw - 6, ch - 6);
+      canvasText(g, p + '円', x + cw / 2, y + ch / 2 + 1, ch * .52, '#C8322B', 900, 'center', cw * .84);
+    });
+  }, [1, 1]);
+  // (old repeating strip, no longer used on the shelves)
+  T.price = canvasTex(512, 32, (g, w, h) => {
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); g.fillStyle = '#E8EAEC'; g.fillRect(0, h - 4, w, 4);
+    const prices = [98, 128, 150, 138, 178, 108, 198, 120, 160, 248, 88, 140];
+    for (let i = 0; i < 8; i++) {
+      const x = i * 64 + 6; g.fillStyle = i % 3 ? '#FFF4A8' : '#FFFFFF'; g.fillRect(x, 4, 52, h - 10); g.strokeStyle = '#D0C27A'; g.lineWidth = 1; g.strokeRect(x, 4, 52, h - 10);
+      canvasText(g, prices[i % prices.length] + '円', x + 26, h / 2 - 1, 15, '#C8322B', 900, 'center', 48);
+    }
+  }, [1, 1]);
+  // the cigarette wall behind the counter: rows of small packs, each with its number (you ask for it by number)
+  T.tabako = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#2A2C30'; g.fillRect(0, 0, w, h);
+    const cols = ['#F4F4F2', '#2F6FB8', '#C8322B', '#1E1E24', '#E2B23A', '#3E8A4A', '#8AA8C8', '#F2F0E8'];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) {
+      const x = 6 + c * 42, y = 6 + r * 62, k = (r * 12 + c) * 7 % cols.length;
+      g.fillStyle = cols[k]; g.fillRect(x, y, 34, 42); g.fillStyle = cols[(k + 3) % cols.length]; g.fillRect(x, y + 12, 34, 8);
+      g.fillStyle = '#FFFFFF'; g.fillRect(x, y + 45, 34, 12); canvasText(g, String(r * 12 + c + 1), x + 17, y + 51, 11, '#222', 900);
+    }
+  });
+  // the hot-snack menu on the warmer, and the self-serve coffee sign
+  T.hotMenu = kbTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#C8322B'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFF8EC'; g.fillRect(6, 44, w - 12, h - 50);
+    canvasText(g, 'ホットスナック', w / 2, 23, 30, '#FFFFFF', 900);
+    [['からあげ', '220円'], ['肉まん', '150円'], ['コロッケ', '120円'], ['フランク', '180円']].forEach(([n, p], i) => {
+      const x = 16 + (i % 2) * (w / 2), y = 72 + Math.floor(i / 2) * 44;
+      canvasText(g, n, x, y, 26, '#3A2A22', 900, 'left'); canvasText(g, p, x + w / 2 - 40, y, 24, '#C8322B', 900, 'right');
+    });
+  });
+  T.coffee = kbTex(256, 160, (g, w, h) => {
+    g.fillStyle = '#3A2418'; g.fillRect(0, 0, w, h);
+    canvasText(g, 'いれたて', w / 2, 28, 26, '#F2D7A8', 700); canvasText(g, 'コーヒー', w / 2, 66, 40, '#FFFFFF', 900);
+    canvasText(g, 'R 100円', w * .27, 122, 26, '#F2D7A8', 900); canvasText(g, 'L 180円', w * .73, 122, 26, '#F2D7A8', 900);
+  });
+  // posters: おでん はじめました (every konbini's sign that winter is coming), and a new melon-pan
+  T.oden = kbTex(256, 352, (g, w, h) => {
+    g.fillStyle = '#FFF6E0'; g.fillRect(0, 0, w, h); g.fillStyle = '#C8322B'; g.fillRect(0, 0, w, 70);
+    canvasText(g, 'おでん', w / 2, 38, 50, '#FFFFFF', 900);
+    g.fillStyle = '#E8B060'; g.beginPath(); g.ellipse(w / 2, 190, 100, 70, 0, 0, 7); g.fill();
+    g.fillStyle = '#F2E6C8'; g.beginPath(); g.ellipse(w / 2 - 40, 180, 30, 24, 0, 0, 7); g.fill();       // daikon
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(w / 2 + 30, 175, 24, 18, 0, 0, 7); g.fill();        // an egg
+    g.fillStyle = '#8A8A90'; g.beginPath(); g.moveTo(w / 2 - 10, 230); g.lineTo(w / 2 + 40, 230); g.lineTo(w / 2 + 15, 200); g.fill();   // konnyaku
+    canvasText(g, 'はじめました', w / 2, 290, 34, '#C8322B', 900);
+    canvasText(g, '大根 たまご 100円', w / 2, 330, 20, '#3A2A22', 700);
+  });
+  T.melon = kbTex(256, 352, (g, w, h) => {
+    g.fillStyle = '#E8F6D8'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#E8473A'; g.beginPath(); g.arc(56, 56, 44, 0, 7); g.fill(); canvasText(g, '新発売', 56, 58, 24, '#FFFFFF', 900);
+    g.fillStyle = '#D9A84A'; g.beginPath(); g.ellipse(w / 2, 190, 92, 70, 0, 0, 7); g.fill();
+    g.fillStyle = '#F2D37A'; g.beginPath(); g.ellipse(w / 2, 182, 84, 60, 0, 0, 7); g.fill();
+    g.strokeStyle = '#D9A84A'; g.lineWidth = 3; for (let k = -4; k <= 4; k++) { g.beginPath(); g.moveTo(w / 2 + k * 20 - 50, 130); g.lineTo(w / 2 + k * 20 + 50, 240); g.stroke(); }
+    canvasText(g, 'メロンパン', w / 2, 296, 38, '#2E7A34', 900); canvasText(g, '130円', w / 2, 332, 26, '#C8322B', 900);
+  });
+  T.wifi = kbTex(256, 96, (g, w, h) => { g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); g.fillStyle = '#1F8F5A'; g.fillRect(0, 0, 12, h); canvasText(g, 'Wi-Fi', 80, h / 2, 34, '#1F8F5A', 900); canvasText(g, 'ポイントカード', 180, h / 2, 20, '#3A2A22', 700, 'center', 140); });
+  return T;
+}
+//@src 1785-konbini-goods.js
+// ================================================================ みなとマート: the goods on the shelves
+// Hundreds of small packages, so none of them is a mesh of its own: each is a shape (box, cup, onigiri, bottle card…)
+// whose UVs point into one cell of the atlas from 178, put in place and added to a batch; kbFlush() then merges each
+// batch into one mesh with no collisions (the shelves under them collide). Used by 179-build-konbini.js.
+// The bigger "hero" foods (hamburger, roll cake, pancakes, takoyaki, fruit, the bread bag) are chunky and friendly,
+// bold colours on simple rounded shapes, smooth-shaded like the rest of the street.
+const KB = { batches: new Map(), geos: new Map(), tagM: null, items: [], rec: null, depth: 0, gate: null };   // gate: while set, products can only be taken when it says so (a closed fridge door)   // tagM: the price-tag material, set by 179
+// every product you can pick up (3612-konbini-pickup.js): { name, ry, parts: [{ mat, g, mesh, start, count }] }. Shapes put
+// between kbItemBegin and kbItemEnd make one product; after kbFlush each part knows where its vertices sit in the merged mesh,
+// so a picked product can be hidden and put back without rebuilding anything. Nested begins (an apple in the bread bag) join the outer one.
+// ry: the way its front faces, or null for things you can take from any side
+function kbItemBegin(name, ry = null) { if (KB.depth++ === 0) KB.rec = { name, ry, parts: [], gate: KB.gate }; }
+function kbItemEnd() { if (--KB.depth === 0) { if (KB.rec.parts.length) KB.items.push(KB.rec); KB.rec = null; } }
+const kbItem = (name, ry, put) => { kbItemBegin(name, ry); put(); kbItemEnd(); };
+const kbGoodName = cell => KB_GOODS[cell].name + (KB_GOODS[cell].sub ? `（${KB_GOODS[cell].sub}）` : '');
+const _kbObj = new THREE.Object3D();
+
+// point every UV of a shape at one atlas cell, projecting along z (the front) or y (the top, for things seen from above).
+// 'faces' (boxes): the front shows the whole label, the sides a narrow strip of its left edge and the top a strip of its
+// top edge, so a package seen from the side or above still reads as its own little box, not a smear of stretched pixels.
+function kbUV(geo, cell, cols, rows, axis = 'z') {
+  geo.computeBoundingBox();
+  const b = geo.boundingBox, p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, cx = cell % cols, cy = Math.floor(cell / cols), m = .03;
+  const fx = i => (p.getX(i) - b.min.x) / (b.max.x - b.min.x || 1), fy = i => (p.getY(i) - b.min.y) / (b.max.y - b.min.y || 1), fz = i => (p.getZ(i) - b.min.z) / (b.max.z - b.min.z || 1);
+  for (let i = 0; i < p.count; i++) {
+    let u = fx(i), v = axis === 'y' ? 1 - fz(i) : fy(i);
+    if (axis === 'faces') {
+      const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      if (ax > az && ax > ay) { u = .04 + fz(i) * .2; v = .15 + fy(i) * .7; }
+      else if (ay > az) { u = fx(i); v = .8 + fz(i) * .16; }
+      else if (n.getZ(i) < 0) u = 1 - u;
+    }
+    uv.setXY(i, (cx + m + u * (1 - 2 * m)) / cols, 1 - (cy + 1 - m - v * (1 - 2 * m)) / rows);
+  }
+  return geo;
+}
+// a shape, made once per size and cell: origin at the bottom centre, the front facing +z
+function kbGeo(kind, w, h, d, cell) {
+  const key = kind + w.toFixed(3) + h.toFixed(3) + d.toFixed(3) + cell;
+  if (KB.geos.has(key)) return KB.geos.get(key);
+  let g;
+  if (kind === 'box') g = kbUV(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), cell, 8, 8, 'faces');
+  else if (kind === 'top') g = kbUV(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), cell, 8, 8, 'y');
+  else if (kind === 'cup') g = kbUV(new THREE.CylinderGeometry(w / 2, w * .4, h, 14).translate(0, h / 2, 0), cell, 8, 8);
+  else if (kind === 'icecup') g = kbUV(new THREE.CylinderGeometry(w / 2, w * .44, h, 14).translate(0, h / 2, 0), cell, 8, 8, 'y');
+  else if (kind === 'drink') g = kbUV(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), cell, 8, 2);
+  else if (kind === 'mag') g = kbUV(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), cell, 4, 2);
+  else if (kind === 'oni' || kind === 'sand') {   // a rounded triangle (onigiri) or a right-angled wedge (sandwich), d thick
+    const s = new THREE.Shape();
+    if (kind === 'oni') { const r = w * .12; s.moveTo(-w / 2 + r, 0); s.lineTo(w / 2 - r, 0); s.quadraticCurveTo(w / 2, 0, w / 2 - r * .6, r * 1.1); s.lineTo(r * .6, h - r * 1.1); s.quadraticCurveTo(0, h, -r * .6, h - r * 1.1); s.lineTo(-w / 2 + r * .6, r * 1.1); s.quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0); }
+    else { s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0); }
+    g = kbUV(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), cell, 8, 8);
+  }
+  KB.geos.set(key, g); return g;
+}
+// put a shape (or any geometry) into the batch for its material, at (x, y, z), turned ry, tipped back rx
+function kbPut(geo, mat, x, y, z, ry = 0, rx = 0, s = 1) {
+  _kbObj.position.set(x, y, z); _kbObj.rotation.set(rx, ry, 0, 'YXZ'); _kbObj.scale.setScalar(s); _kbObj.updateMatrix();
+  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(_kbObj.matrix);
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  (KB.batches.get(mat) || KB.batches.set(mat, []).get(mat)).push(g);
+  if (KB.rec) KB.rec.parts.push({ mat, g });
+  return g;
+}
+// merge each batch into a single mesh
+function kbFlush(parent) {
+  const parts = new Map();   // each product's shapes, so they can find themselves in the merged mesh
+  for (const it of KB.items) for (const p of it.parts) if (!p.mesh) parts.set(p.g, p);
+  for (const [mat, geos] of KB.batches) {
+    const m = new THREE.Mesh(mergeGeometries(geos, false), mat);
+    m.userData.noCollide = true; m.receiveShadow = true; parent.add(m);
+    let start = 0, pickable = false;
+    for (const g of geos) { const p = parts.get(g), n = g.attributes.position.count; if (p) { Object.assign(p, { mesh: m, start, count: n }); pickable = true; } start += n; }
+    if (pickable) dynamic.add(m);   // kept whole by mergeStatic, so those vertex ranges stay put
+  }
+  KB.batches.clear();
+}
+
+// ---------------------------------------------------------------- what goes on which shelf: [kind, cell, w, h, d]
+const KB_SHELF = {
+  bags: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => ['box', c, .2, .26, .09]),
+  boxes: [10, 11, 12, 13, 14, 15, 17, 18, 19].map(c => ['box', c, .13, .17, .04]),
+  small: [15, 16, 17, 10, 11].map(c => ['box', c, .08, .1, .03]),
+  cups: [20, 21, 22, 23, 24, 26, 27].map(c => ['cup', c, .11, .1]).concat([['box', 25, .15, .06, .13]]),
+  bread: [28, 29, 30, 32, 33].map(c => ['box', c, .15, .14, .05]).concat([['box', 31, .14, .16, .1]]),
+  daily: [34, 35, 36, 37, 38, 39, 40, 41].map(c => ['box', c, .12, .16, .06]),
+  oni: [42, 43, 44, 45, 46].map(c => ['oni', c, .1, .09, .035]),
+  sand: [47, 48].map(c => ['sand', c, .12, .11, .06]),
+  bento: [49, 50, 51, 52, 53].map(c => ['top', c, .2, .05, .15]),
+  sweets: [54, 55, 56, 57].map(c => ['box', c, .09, .07, .09]),
+};
+// fill a shelf, a row of facings from a to b along the unit vector (ux, uz), the fronts facing (nx, nz).
+// Every package is its own unit, with a gap all round (o.gap side to side), so you can count them and the shelf breathes. Real shelves show the same product
+// two or three times side by side, so it goes in short runs, and each facing is that product repeated front to back as far
+// as the shelf is deep (o.depth, from the shelf's front edge), but at most o.deep rows (3), like a well-kept shop. Nothing reaches past the shelf's ends
+// or back, and the inset keeps the front clear of the price strip. tilt tips them back (onigiri, sandwiches);
+// stack puts a second one on top only where both fit under the shelf above.
+function kbFillShelf(list, mat, a, b, y, ux, uz, nx, nz, hMax, o = {}) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(nx, nz), inset = o.inset ?? .06, depth = o.depth ?? .4, gap = o.gap ?? .028, tilt = o.tilt || 0;
+  let t = .03, prev = null;
+  while (true) {
+    let item = pick(list);
+    for (let i = 0; i < 4 && item === prev && list.length > 1; i++) item = pick(list);   // never the same product twice in a row
+    prev = item;
+    const [kind, cell, w, h0, d0 = w] = item, h = Math.min(h0, hMax - .01), d = d0;
+    const step = d + .02 + h * Math.abs(Math.sin(tilt)), rows = Math.max(1, Math.min(o.deep ?? 3, Math.floor((depth - inset - h * Math.abs(Math.sin(tilt))) / step)));
+    const two = o.stack && h * 2 + .006 < hMax - .01, want = 1 + Math.floor(rand() * 3), t0 = t;
+    let n = 0;
+    for (; n < want && t + w <= len - .03; n++, t += w + gap) for (let k = 0; k < rows; k++) {
+      const back = inset + d / 2 + k * step, x = a[0] + ux * (t + w / 2) - nx * back, z = a[1] + uz * (t + w / 2) - nz * back;
+      const lift = .003 + d / 2 * Math.abs(Math.sin(tilt));   // tipped back, its back edge would dip into the shelf: lift it to sit on it
+      kbItem(kbGoodName(cell), ry, () => kbPut(kbGeo(kind, w, h, d, cell), mat, x, y + lift, z, ry, tilt));
+      if (two) kbItem(kbGoodName(cell), ry, () => kbPut(kbGeo(kind, w, h, d, cell), mat, x, y + h + .003 + lift, z, ry, tilt));
+    }
+    if (!n) break;
+    const tc = t0 + (n * (w + gap) - gap) / 2;   // one price tag for the run, centred under it, on the shelf's price rail
+    kbTag(kbPriceOf(cell), a[0] + ux * tc, y, a[1] + uz * tc, ry);
+  }
+}
+// a price tag on the rail at a shelf's front edge (x, z on the edge, y the shelf top), facing ry, tipped up like the rail
+function kbTag(i, x, y, z, ry) {
+  if (!KB.tagM) return;
+  const g = KB.geos.get('tag' + i) || KB.geos.set('tag' + i, kbUV(new THREE.PlaneGeometry(.072, .03), i, 4, 4)).get('tag' + i);
+  kbPut(g, KB.tagM, x + Math.sin(ry) * .0145, y - .008, z + Math.cos(ry) * .0145, ry, -.45);
+}
+// drinks behind a fridge door: runs of bottle cards, three deep, each card a bottle, can or carton. The card is wider than
+// what is painted on it, so the spacing goes by the painted width, with a clear gap between neighbours; one price tag a run
+function kbDrinkRow(mat, z0, z1, x, y, nx, cells, hMax) {
+  const ry = nx > 0 ? Math.PI / 2 : -Math.PI / 2;
+  let z = Math.min(z0, z1) + .03, c = -1;
+  while (true) {
+    let nc = pick(cells);
+    for (let i = 0; i < 4 && nc === c && cells.length > 1; i++) nc = pick(cells);
+    c = nc;
+    const d = KB_DRINKS[c], w = d.kind === 'can' ? .075 : d.kind === 'carton' ? .085 : d.kind === 'small' ? .06 : .075, h = Math.min(hMax, d.kind === 'can' || d.kind === 'small' ? .26 : .3) * (d.kind === 'pet' ? 1 : .94);
+    const vis = w * 1.7 * (d.kind === 'pet' ? (d.round ? .62 : .56) : d.kind === 'can' ? .6 : d.kind === 'carton' ? .7 : .5), gap = .036, step = vis + gap;
+    const want = 2 + Math.floor(rand() * 2), z0r = z;
+    let n = 0;
+    for (; n < want && z + vis <= Math.max(z0, z1) - .02; n++, z += step)
+      for (const k of [0, 1, 2]) kbItem(d.name, ry, () => kbPut(kbGeo('drink', w * 1.7, h, 0, c), k ? mat.userData.back || mat : mat, x - nx * (.06 + k * .11), y + .003, z + vis / 2, ry));   // the rows behind a little darker, in the fridge's shade
+    if (!n) break;
+    kbTag(kbPriceOf(c, true), x + nx * .06, y, z0r + (n * step - gap) / 2, ry);
+  }
+}
+
+// ---------------------------------------------------------------- chunky hero foods (each a few cached materials)
+const kbM = c => std(c, { roughness: .55 });
+function kbBurger(x, y, z, s = 1) {          // bun, lettuce, tomato, patty, cheese, bun
+  const P = (geo, c, dy, ry = 0) => kbPut(geo, kbM(c), x, y + dy * s, z, ry, 0, s);
+  P(new THREE.CylinderGeometry(.055, .052, .022, 8), '#E2A85A', .011);
+  P(new THREE.CylinderGeometry(.062, .062, .008, 8), '#6FB84A', .026);
+  P(new THREE.CylinderGeometry(.054, .054, .01, 8), '#E8473A', .034);
+  P(new THREE.CylinderGeometry(.056, .056, .02, 8), '#5A3220', .048);
+  P(new THREE.BoxGeometry(.085, .005, .085), '#F2C230', .06, .5);
+  P(new THREE.SphereGeometry(.058, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .7, 1), '#E2A85A', .063);
+}
+function kbRollCake(x, y, z, ry = 0, s = 1) {   // a pink roll lying on its side, cream swirl at each end
+  kbItemBegin('ロールケーキ');
+  const g = new THREE.CylinderGeometry(.05, .05, .16, 10).rotateZ(Math.PI / 2).translate(0, .05, 0);
+  kbPut(g, kbM('#F6B8C8'), x, y, z, ry, 0, s);
+  for (const e of [-1, 1]) kbPut(new THREE.CylinderGeometry(.036, .036, .004, 10).rotateZ(Math.PI / 2).translate(e * .081, .05, 0), kbM('#FFF6EA'), x, y, z, ry, 0, s);
+  kbItemEnd();
+}
+function kbPancakes(x, y, z, s = 1) {         // a plate, three pancakes, butter, a drip of syrup, berries
+  kbItemBegin('パンケーキ');
+  kbPut(new THREE.CylinderGeometry(.09, .08, .01, 8), kbM('#FBF8F1'), x, y + .005 * s, z, 0, 0, s);
+  for (let i = 0; i < 3; i++) kbPut(new THREE.CylinderGeometry(.06, .062, .018, 8), kbM(i % 2 ? '#D9A04A' : '#E8B868'), x, y + (.019 + i * .019) * s, z, i * .4, 0, s);
+  kbPut(new THREE.BoxGeometry(.026, .014, .026), kbM('#F6E08A'), x, y + .075 * s, z, .3, 0, s);
+  kbPut(new THREE.CylinderGeometry(.045, .045, .004, 8), kbM('#B8661E'), x, y + .068 * s, z, 0, 0, s);
+  for (const [bx, bz, c] of [[.07, .02, '#3E3A8A'], [-.06, .05, '#E8473A'], [.03, -.07, '#3E3A8A']]) kbPut(new THREE.SphereGeometry(.012, 6, 4), kbM(c), x + bx * s, y + .02 * s, z + bz * s);
+  kbItemEnd();
+}
+function kbTakoyaki(x, y, z, ry = 0) {        // a boat tray of six balls with sauce, mayo zigzags and nori
+  kbPut(new THREE.BoxGeometry(.16, .015, .1), kbM('#E8DCC0'), x, y + .008, z, ry);
+  const c = Math.cos(ry), sn = Math.sin(ry);
+  for (let i = 0; i < 6; i++) {
+    const lx = -.05 + (i % 3) * .05, lz = -.022 + Math.floor(i / 3) * .044, wx = x + lx * c + lz * sn, wz = z - lx * sn + lz * c;
+    kbPut(new THREE.SphereGeometry(.022, 7, 5), kbM('#B8722E'), wx, y + .034, wz);
+    kbPut(new THREE.SphereGeometry(.0225, 7, 3, 0, Math.PI * 2, 0, Math.PI / 3), kbM('#5A2E18'), wx, y + .034, wz);
+    kbPut(new THREE.BoxGeometry(.03, .003, .004), kbM('#FFF6E0'), wx, y + .056, wz, ry + i);
+  }
+}
+// fruit: smooth, rounded shapes with soft shading, like the rest of the street (no faceted low-poly)
+function kbApple(x, y, z, s = 1, c = '#D8382E') {
+  kbItemBegin('りんご');
+  kbPut(new THREE.SphereGeometry(.04, 18, 14).scale(1, .88, 1), kbM(c), x, y + .035 * s, z, 0, 0, s);
+  kbPut(new THREE.SphereGeometry(.012, 10, 6).scale(1, .35, 1), kbM('#A82A22'), x, y + .066 * s, z, 0, 0, s);   // the dip round the stem
+  kbPut(new THREE.CylinderGeometry(.0028, .0038, .022, 6).rotateZ(.2), kbM('#6E4022'), x, y + .078 * s, z, 0, 0, s);
+  kbPut(new THREE.SphereGeometry(.011, 10, 6).scale(1.4, .25, .7), kbM('#5DAA5E'), x + .011 * s, y + .082 * s, z, x * 7, -.3, s);
+  kbItemEnd();
+}
+function kbBanana(x, y, z, ry) {   // a bunch of three, curved, joined at a short stem, with brown tips
+  kbItemBegin('バナナ', ry);
+  const c = Math.cos(ry), sn = Math.sin(ry);
+  for (let i = 0; i < 3; i++) {
+    const sp = (i - 1) * .022, curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-.075, .045, sp * .4), new THREE.Vector3(0, -.012, sp * 1.6), new THREE.Vector3(.075, .03, sp));
+    const g = new THREE.TubeGeometry(curve, 16, .0135, 10, false), lz = (i - 1) * .004;
+    kbPut(g, kbM(i === 1 ? '#F2CE3E' : '#F5D650'), x + lz * sn, y + .012 + (i === 1 ? .006 : 0), z + lz * c, ry);
+    for (const [tx, ty, tz] of [[-.075, .045, sp * .4], [.075, .03, sp]]) {
+      const px = tx * c + tz * sn, pz = -tx * sn + tz * c;
+      kbPut(new THREE.SphereGeometry(.0085, 8, 6), kbM('#6B4A26'), x + px, y + .012 + ty + (i === 1 ? .006 : 0), z + pz, ry);
+    }
+  }
+  kbItemEnd();
+}
+// a paper bag with a long loaf and some celery sticking out (the ベーカリー end cap)
+function kbBreadBag(x, y, z, ry = 0) {
+  kbItemBegin('フランスパン', ry);
+  const c = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+  kbPut(new THREE.BoxGeometry(.2, .26, .13), kbM('#C8A06A'), x, y + .13, z, ry);
+  kbPut(new THREE.BoxGeometry(.202, .03, .132), kbM('#B08A56'), x, y + .26, z, ry);
+  { const [bx, bz] = at(-.04, 0); const loaf = new THREE.CylinderGeometry(.03, .032, .42, 8).rotateZ(.25); kbPut(loaf, kbM('#C8863A'), bx, y + .3, bz, ry); }
+  { const [bx, bz] = at(.05, .02); for (let k = 0; k < 3; k++) kbPut(new THREE.CylinderGeometry(.008, .01, .2, 5).rotateZ(-.15 + k * .12), kbM('#8ACB5A'), bx + k * .01, y + .32, bz, ry); for (let k = 0; k < 3; k++) kbPut(new THREE.SphereGeometry(.03, 12, 8).scale(1, .75, 1), kbM(k % 2 ? '#6FB84A' : '#7FC45A'), bx + (k - 1) * .022, y + .43 + (k % 2) * .015, bz, ry); }
+  { const [bx, bz] = at(.04, .07); kbApple(bx, y + .17, bz, 1.1); }
+  kbItemEnd();
+}
+//@src 179-build-konbini.js
+// ================================================================ みなとマート (walk-in konbini)
+// The convenience store on the left of the street, under the tall mosaic block, between くらや (z -6) and さくら荘 (z -24).
+// From the street: konbiniFront (120) puts the stripe band, the pole sign and the bins outside; here the ground floor
+// becomes a real shop behind a glass front, with an automatic door in the middle that opens as you come near.
+// Inside, x runs from the street wall (-6) back to the fridges (-16), z from -24 to -6. Coming in, facing the back:
+//   left, along the window: the magazine rack, then a stack of baskets by the door;
+//   ahead: three gondola aisles running back from the door (bread | cup noodles, snacks | sweets, everyday goods | candy),
+//   with end caps facing you (new things, the bakery's bread bag);
+//   along the left wall: the open chilled case with onigiri, sandwiches, bento and desserts;
+//   along the back wall: sixteen glass fridge doors of drinks; the toilet in the back right corner;
+//   right, past the ATM and the copy machine: the counter (レジ) with two registers, the hot-snack warmer, the 肉まん
+//   steamer, the oden pot and the self-serve coffee machine; behind it the cigarette wall and two microwaves;
+//   an ice-cream freezer in the middle of the queue.
+// No clerk and no buying yet: those come with Satō-san's breakfast errand on Day 2.
+const KONBINI = { fx: 0, za: 0, zb: 0, xb: 0, xMin: 0, dz: 0, panels: [], open: 0, dir: 0, fridge: [] };   // fridge: the glass doors, { g, open, target, x, z } (3612 opens them)
+function inKonbini(x, z) { return KONBINI.fx && x < KONBINI.fx - .1 && x > KONBINI.xb && z > KONBINI.za && z < KONBINI.zb; }
+
+function buildKonbini(B) {
+  const fx = B.fx, za = Math.min(B.uToZ(0), B.uToZ(B.len)) + .2, zb = Math.max(B.uToZ(0), B.uToZ(B.len)) - .2;
+  const X = d => fx - d;                                   // x at depth d into the shop
+  const xb = X(10), H = 3.0, WH = B.groundH, F = .16, dz = B.zc;
+  const G = new THREE.Group(); scene.add(G);
+  const T = konbiniTex(), brand = STORE_BRANDS[0];
+  const tex = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+  const wallM = std('#F3F2EC', { roughness: .85 }), white = std('#F6F6F3', { roughness: .5 }), cream = std('#EFE6CF', { roughness: .6 });
+  const steel = std('#C9CED4', { roughness: .3, metalness: .6 }), dark = std('#3A3E46', { roughness: .5 }), shelfM = std('#E9EBEA', { roughness: .45, metalness: .2 });
+  const glassM = new THREE.MeshStandardMaterial({ color: '#E4F2F8', transparent: true, opacity: .22, roughness: .05, depthWrite: false });
+  const goodsM = new THREE.MeshStandardMaterial({ map: T.goods, roughness: .45 });
+  const drinkM = new THREE.MeshStandardMaterial({ map: T.drinks, roughness: .3, alphaTest: .5 });
+  drinkM.userData.back = new THREE.MeshStandardMaterial({ map: T.drinks, roughness: .3, alphaTest: .5, color: '#A9AEB6' });   // bottles behind the front row
+  drinkM.userData.back.userData.front = drinkM;                        // held in your hand, it's lit like the front row
+  const magM = new THREE.MeshStandardMaterial({ map: T.mags, roughness: .5 });
+  T.price.wrapS = THREE.RepeatWrapping;
+  const priceM = std('#F2F3F1', { roughness: .5 });                    // the plain price rail; the tags go on it one per product (1785 kbTag)
+  KB.tagM = new THREE.MeshStandardMaterial({ map: T.tags, roughness: .5 });
+  Object.assign(KONBINI, { fx, za, zb, xb, xMin: xb + .4, dz });
+
+  // ---------- the room: checker floor, white tile ceiling with light panels, walls with the store's three stripes
+  const fl = mesh(new THREE.PlaneGeometry(fx - xb, zb - za + .2), std('#ffffff', { map: tex(T.floor, (fx - xb) / 1.0, (zb - za) / 1.0), roughness: .22 }), (fx + xb) / 2, F, (za + zb) / 2, G, false); fl.rotation.x = -Math.PI / 2;
+  const ce = mesh(new THREE.PlaneGeometry(fx - xb, zb - za + .2), std('#ffffff', { map: tex(T.ceiling, (fx - xb) / .6, (zb - za) / .6) }), (fx + xb) / 2, H, (za + zb) / 2, G, false); ce.rotation.x = Math.PI / 2;
+  box(fx - xb + 1, .1, zb - za + .4, wallM, X(5.5), WH - .05, (za + zb) / 2, G);       // the slab up to the floor above
+  const depth = 11;                                                                     // the building is 11 m deep
+  for (const [z, n] of [[za - .1, 1], [zb + .1, -1]]) box(depth, WH, .2, wallM, X(depth / 2), WH / 2, z, G);   // side walls
+  box(depth - 10, WH, zb - za + .4, wallM, X(10 + (depth - 10) / 2), WH / 2, (za + zb) / 2, G);              // back wall (the store room behind)
+  const panelM = glowMat(null, null, 1.1, 1.5, { color: '#FFFFFF', roughness: .4 });
+  for (let d = 1.4; d < 9.6; d += 2.3) for (let z = za + 1.3; z < zb - .8; z += 2.2) kbPut(new THREE.BoxGeometry(1.2, .03, .32), panelM, X(d), H - .02, z);
+  // the stripes, high on the three inner walls
+  brand.stripes.forEach((c, i) => {
+    const y = 2.52 + i * .1, m = std(c, { roughness: .5 });
+    for (const [z, ry] of [[za + .005, 0], [zb - .005, Math.PI]]) kbPut(new THREE.PlaneGeometry(10, .06), m, X(5), y, z, ry);
+    kbPut(new THREE.PlaneGeometry(zb - za, .06), m, xb + .005, y, (za + zb) / 2, Math.PI / 2);
+  });
+
+  // ---------- the street wall: a low kick plate, tall glass in aluminium frames, the automatic door in the middle
+  const DW = 1.0, d0 = dz - DW, d1 = dz + DW, gy0 = .35, gy1 = 2.75;
+  const frameM = std('#AEB4BB', { roughness: .35, metalness: .7 });
+  for (const [a, b] of [[za - .2, d0], [d1, zb + .2]]) {
+    const len = b - a, m = (a + b) / 2;
+    box(.16, gy0, len, frameM, fx - .08, gy0 / 2, m, G);
+    box(.16, WH - gy1, len, std('#E8EAEC'), fx - .08, (gy1 + WH) / 2, m, G);
+    box(.03, gy1 - gy0, len, glassM, fx - .08, (gy0 + gy1) / 2, m, G);
+    const n = Math.round(len / 1.6);
+    for (let i = 0; i <= n; i++) box(.1, gy1 - gy0, .06, frameM, fx - .08, (gy0 + gy1) / 2, a + len * i / n, G, false);
+  }
+  for (const z of [d0, d1]) box(.18, gy1, .1, frameM, fx - .08, gy1 / 2, z, G, false);
+  box(.16, WH - gy1, 2 * DW, std('#E8EAEC'), fx - .08, (gy1 + WH) / 2, dz, G);
+  box(.18, .1, 2 * DW + .1, frameM, fx - .08, gy1, dz, G, false);
+  for (const s of [-1, 1]) {   // two glass panels that slide apart
+    const PW = DW, p = new THREE.Group(); p.position.set(fx - .1, 0, dz + s * DW / 2); scene.add(p);
+    mesh(new THREE.BoxGeometry(.03, gy1 - F - .1, PW - .08), glassM, 0, (gy1 + F) / 2, 0, p, false);
+    for (const y of [F + .06, gy1 - .06]) mesh(new THREE.BoxGeometry(.06, .1, PW), frameM, 0, y, 0, p, false);
+    for (const zz of [-PW / 2 + .03, PW / 2 - .03]) mesh(new THREE.BoxGeometry(.06, gy1 - F, .06), frameM, 0, (gy1 + F) / 2, zz, p, false);
+    const ad = mesh(new THREE.PlaneGeometry(.42, .1), std('#ffffff', { map: autoDoorTex() }), .035, 1.05, 0, p, false); ad.rotation.y = Math.PI / 2;
+    p.traverse(o => { if (o.isMesh) { dynamic.add(o); o.userData.noCollide = true; } });
+    KONBINI.panels.push({ g: p, home: dz + s * DW / 2, dir: s, slide: PW - .08 });
+  }
+  box(.04, .012, 2 * DW, dark, fx - .1, F + .006, dz, G, false).userData.noCollide = true;   // the door track
+  { const mat = mesh(new THREE.PlaneGeometry(1.3, 1.8), std('#4A5058', { roughness: .95 }), X(.9), F + .004, dz, G, false); mat.rotation.x = -Math.PI / 2; mat.userData.noCollide = true; }
+  sign({ lines: [{ t: 'いらっしゃいませ', size: .55, color: brand.stripes[1] }], w: 1.3, h: .22, bg: '#FFFFFF', fg: brand.stripes[1], frame: false, double: true }, fx - .25, 2.88, dz, -Math.PI / 2, hint.irasshai, G);
+
+  // ---------- shelf helpers
+  // the price rail on a shelf's front edge (y given 3 cm under the shelf top): tipped up toward you and a little proud of
+  // the edge, so the tags show over the goods below and are never hidden under the shelf lip
+  const priceStrip = (len, x, y, z, ry) => { const g = new THREE.PlaneGeometry(len, .035); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / 1.6);
+    kbPut(g, priceM, x + Math.sin(ry) * .012, y + .022, z + Math.cos(ry) * .012, ry, -.45); };
+  const hangSign = (text, info, x, z, ry, w = 1.6, bg = brand.stripes[1]) => {
+    sign({ lines: [{ t: text, size: .55, color: '#FFFFFF' }], w, h: .34, bg, fg: '#FFFFFF', frame: false, double: true, day: .5, night: .9 }, x, 2.45, z, ry, info, G);
+    for (const k of [-1, 1]) { const ox = Math.cos(ry) * k * w * .4, oz = -Math.sin(ry) * k * w * .4; cyl(.004, .004, H - 2.62, dark, x + ox, (H + 2.62) / 2, z + oz, 4, G, false); }
+  };
+
+  // ---------- three gondolas, running back from the door, each with an end cap facing the entrance
+  const gx0 = X(3.0), gx1 = X(7.0), GD = .9, GH = 1.45, levels = [F + .12, F + .48, F + .82, F + 1.15];
+  const gondola = (cz, sideP, sideN, cap) => {
+    const L = gx0 - gx1, cx = (gx0 + gx1) / 2;
+    box(L, .12, GD, cream, cx, F + .06, cz, G);
+    box(L, GH, .05, std('#DADDDA', { roughness: .6 }), cx, F + GH / 2, cz, G);
+    box(L + .02, .04, .1, white, cx, F + GH + .02, cz, G);
+    for (const [s, list] of [[1, sideP], [-1, sideN]]) {
+      const fz = cz + s * (GD / 2);
+      levels.forEach((y, i) => {
+        if (i) box(L, .025, GD / 2 - .03, shelfM, cx, y - .0125, cz + s * (GD / 4 + .015), G);
+        priceStrip(L, cx, y - .03, fz + s * .002, s > 0 ? 0 : Math.PI);
+        const hMax = (levels[i + 1] ?? F + GH) - y - .05;
+        kbFillShelf(KB_SHELF[list[i]], goodsM, [gx0, fz], [gx1, fz], y, -1, 0, 0, s, hMax, { depth: .41, stack: list[i] === 'cups', inset: .04 });   // each unit on its own, as deep as the shelf
+      });
+    }
+    // the end cap: shelves facing the door, and a POP card on top
+    const ex = gx0 + .45;
+    box(.45, .12, GD, cream, gx0 + .225, F + .06, cz, G);
+    for (const z of [cz - GD / 2 + .02, cz + GD / 2 - .02]) box(.45, GH, .03, std('#DADDDA', { roughness: .6 }), gx0 + .225, F + GH / 2, z, G);
+    levels.forEach((y, i) => {
+      if (i) box(.42, .025, GD - .06, shelfM, gx0 + .225, y - .0125, cz, G);
+      priceStrip(GD - .06, ex + .002, y - .03, cz, Math.PI / 2);
+      if (cap.hero && i === 3) return;
+      kbFillShelf(KB_SHELF[cap.lists[i]], goodsM, [ex, cz + GD / 2 - .04], [ex, cz - GD / 2 + .04], y, 0, -1, 1, 0, (levels[i + 1] ?? F + GH) - y - .05, { depth: .39, inset: .04 });
+    });
+    if (cap.hero) cap.hero(ex - .2, levels[3], cz);
+    sign({ lines: [{ t: cap.pop, size: .5, color: '#FFFFFF' }], w: .7, h: .26, bg: cap.popBg, fg: '#FFFFFF', frame: false, double: true, day: .4, night: .7 }, gx0 + .06, F + GH + .175, cz, Math.PI / 2, cap.info, G);   // standing on the gondola's end, clear of the hero foods
+  };
+  const gz = [-9.75, -13.05, -16.35].map(z => dz + (z + 15));       // centred on the door at z -15
+  gondola(gz[0], ['bread', 'bread', 'bread', 'sweets'], ['cups', 'cups', 'cups', 'cups'],
+    { lists: ['bread', 'bread', 'bread'], pop: 'おすすめ', popBg: '#E8A33A', info: hint.kbOsusume, hero: (x, y, z) => { kbBreadBag(x, y, z - .18, Math.PI / 2); kbPancakes(x, y, z + .2, 1.2); } });
+  gondola(gz[1], ['bags', 'bags', 'bags', 'bags'], ['boxes', 'boxes', 'boxes', 'small'],
+    { lists: ['bags', 'bags', 'boxes', 'boxes'], pop: '新発売', popBg: '#E8473A', info: hint.kbShinhatsubai });
+  gondola(gz[2], ['daily', 'daily', 'daily', 'daily'], ['small', 'boxes', 'small', 'small'],
+    { lists: ['cups', 'cups', 'boxes'], pop: 'おすすめ', popBg: '#E8A33A', info: hint.kbOsusume, hero: (x, y, z) => { kbRollCake(x, y, z - .2, Math.PI / 2); kbRollCake(x, y, z + .02, Math.PI / 2); kbApple(x, y, z + .24, 1.4); } });
+  hangSign('おにぎり・お弁当', hint.kbOnigiri, X(4.2), (gz[0] + zb - .9) / 2 - .2, Math.PI / 2, 1.9);
+  hangSign('パン', hint.kbPan, X(6.4), (gz[0] + zb - .9) / 2 - .2, Math.PI / 2, 1.0);
+  hangSign('カップめん', hint.kbCupmen, X(4.2), (gz[0] + gz[1]) / 2, Math.PI / 2, 1.5);
+  hangSign('お菓子', hint.kbOkashi, X(6.4), (gz[0] + gz[1]) / 2, Math.PI / 2, 1.1);
+  hangSign('日用品', hint.kbNichiyo, X(5.2), (gz[1] + gz[2]) / 2, Math.PI / 2, 1.2);
+
+  // ---------- the open chilled case along the left wall: bento on the deck, onigiri and sandwiches tipped toward you
+  {
+    const cx0 = X(2.4), cx1 = X(8.9), L = cx0 - cx1, cx = (cx0 + cx1) / 2, back = zb, front = zb - .9;
+    box(L, .55, .85, white, cx, F + .275, zb - .425, G);
+    kbPut(new THREE.PlaneGeometry(L, .1), std(brand.stripes[1]), cx, F + .4, front + .049, Math.PI);
+    box(L, 2.15, .08, std('#D7DBDE', { roughness: .4, metalness: .3 }), cx, F + 1.075, back - .04, G);
+    for (const x of [cx0, cx1]) box(.05, 2.15, .9, white, x, F + 1.075, zb - .45, G);
+    const canopy = glowMat(null, null, .9, 1.3, { color: '#FFFFFF' });
+    box(L, .06, .9, white, cx, F + 2.15, zb - .45, G);
+    kbPut(new THREE.BoxGeometry(L - .1, .03, .06), canopy, cx, F + 2.1, front + .1);   // the light under the canopy
+    sign({ lines: [{ t: 'おにぎり・サンドイッチ・お弁当', size: .5, color: '#FFFFFF' }], w: 2.6, h: .22, bg: brand.stripes[1], fg: '#FFFFFF', frame: false, day: .6, night: 1.0 }, cx, F + 2.0, front - .005, Math.PI, hint.kbOnigiri, G);
+    const tiers = [[F + .55, .82, 'bento', 2, 0], [F + .98, .6, 'oni', 3, -.35], [F + 1.32, .5, 'sand', 3, -.3], [F + 1.64, .42, 'sweets', 2, 0]];
+    tiers.forEach(([y, dep, list, deep, tilt], i) => {
+      const fz = back - .06 - dep, depth = dep - .02;
+      if (i) box(L - .1, .025, dep, shelfM, cx, y - .0125, back - .06 - dep / 2, G);
+      priceStrip(L - .1, cx, y - .03, fz - .002, Math.PI);
+      if (i === 2) {   // onigiri on the left half of the sandwich shelf too: they always run out first
+        kbFillShelf(KB_SHELF.sand, goodsM, [cx0 - .05, fz], [cx, fz], y, -1, 0, 0, -1, .3, { deep, depth, tilt, inset: .05 });
+        kbFillShelf(KB_SHELF.oni, goodsM, [cx, fz], [cx1 + .05, fz], y, -1, 0, 0, -1, .3, { deep, depth, tilt, inset: .05 });
+      } else if (i === 3) {
+        kbFillShelf(KB_SHELF.sweets, goodsM, [cx0 - .05, fz], [cx + .6, fz], y, -1, 0, 0, -1, .3, { deep, depth, inset: .05 });
+        for (let k = 0; k < 3; k++) kbRollCake(cx + .3 - k * .22, y, fz + .12, 0);
+        kbPancakes(cx - .45 - .2, y, fz + .14);
+        kbFillShelf(KB_SHELF.sweets, goodsM, [cx - .95, fz], [cx1 + .05, fz], y, -1, 0, 0, -1, .3, { deep, depth, inset: .05 });
+      } else kbFillShelf(KB_SHELF[list], goodsM, [cx0 - .05, fz], [cx1 + .05, fz], y, -1, 0, 0, -1, .3, { deep, depth, tilt, inset: .05 });
+    });
+  }
+
+  // ---------- the drinks: glass fridge doors along the back wall, lit from inside
+  {
+    const fz0 = za + 4.2, fz1 = zb - .95, n = 16, dw = (fz1 - fz0) / n, fxF = xb + .75, cxF = (xb + fxF) / 2;
+    const glow = glowMat(null, null, .45, .7, { color: '#F4F8FF' });
+    kbPut(new THREE.PlaneGeometry(fz1 - fz0, 2.0), glow, xb + .02, F + 1.05, (fz0 + fz1) / 2, Math.PI / 2);
+    box(.8, .28, fz1 - fz0, dark, cxF, F + .14, (fz0 + fz1) / 2, G);
+    box(.8, .4, fz1 - fz0 + .1, white, cxF, F + 2.25, (fz0 + fz1) / 2, G);
+    for (const z of [fz0 - .025, fz1 + .025]) box(.8, 2.45, .05, white, cxF, F + 1.22, z, G);
+    sign({ lines: [{ t: '飲み物', size: .6, color: '#FFFFFF' }], w: 1.6, h: .32, bg: brand.stripes[1], fg: '#FFFFFF', frame: false, day: .6, night: 1.0 }, fxF + .005, F + 2.25, (fz0 + fz1) / 2, Math.PI / 2, hint.kbNomimono, G);
+    const sections = [[12, 13, 14, 15], [12, 13, 14, 15], [9, 11, 10], [9, 10, 11], [6, 7, 8], [6, 7, 8], [2, 5], [2, 5], [0, 1, 3, 4], [0, 1, 3, 4], [0, 1, 4], [1, 3, 0], [6, 8, 7], [9, 8, 7], [2, 5, 6], [0, 1, 2]];
+    const sh = [F + .3, F + .66, F + 1.02, F + 1.38, F + 1.74];
+    for (const y of sh) box(.66, .015, fz1 - fz0, std('#B8BEC6', { roughness: .4, metalness: .5 }), xb + .38, y - .008, (fz0 + fz1) / 2, G, false);
+    // one wall you can't walk through, where the doors are (the doors themselves swing, so they don't collide)
+    { const wall = box(.04, 1.8, fz1 - fz0, glassM, fxF + .02, F + 1.15, (fz0 + fz1) / 2, G, false); wall.visible = false; dynamic.add(wall); }
+    for (let i = 0; i < n; i++) {
+      const a = fz0 + i * dw, b = a + dw;
+      // the glass door, hinged on its frame at a, opening out into the shop; the drinks behind it can only be taken while it's open
+      const door = { g: new THREE.Group(), open: 0, target: 0, x: fxF + .35, z: (a + b) / 2 };
+      door.g.position.set(fxF + .02, F + 1.15, a + .025); G.add(door.g);
+      box(.03, 1.75, dw - .05, glassM, 0, 0, (dw - .05) / 2, door.g, false);
+      box(.03, .9, .025, steel, .05, 0, dw - .125, door.g, false);                                         // the handle
+      door.g.traverse(o => { if (o.isMesh) { o.userData.noCollide = true; dynamic.add(o); } });
+      KONBINI.fridge.push(door);
+      KB.gate = () => door.open > .6;
+      sh.forEach((y, k) => kbDrinkRow(drinkM, a + .04, b - .04, fxF - .1, y, 1, sections[i], (sh[k + 1] ?? F + 2.0) - y - .03));
+      KB.gate = null;
+      box(.05, 1.8, .05, steel, fxF + .03, F + 1.15, a, G, false);                                        // its frame
+    }
+    box(.05, 1.8, .05, steel, fxF + .03, F + 1.15, fz1, G, false);
+  }
+
+  // ---------- the toilet in the back corner, and the staff door behind the counter
+  {
+    const tz = za + 2.6, door = std('#DCD6CA', { roughness: .6 });
+    box(.06, 2.1, .9, door, xb + .03, F + 1.05, tz, G);
+    box(.08, .04, .04, steel, xb + .08, F + 1.0, tz + .32, G, false);
+    sign({ lines: [{ t: 'トイレ', size: .6, color: '#FFFFFF' }], w: .6, h: .24, bg: '#2F6FB8', fg: '#FFFFFF', frame: false }, xb + .07, F + 1.7, tz, Math.PI / 2, hint.kbToire, G);
+    box(.9, 2.1, .06, door, X(5.9), F + 1.05, za + .03, G);
+    sign({ lines: [{ t: '関係者以外立入禁止', size: .5, color: '#FFFFFF' }], w: .8, h: .14, bg: '#C8322B', fg: '#FFFFFF', frame: false }, X(5.9), F + 1.7, za + .07, 0, hint.kbStaff, G);
+  }
+
+  // ---------- the counter (レジ): two registers, the hot-snack warmer, the 肉まん steamer, oden, self-serve coffee
+  {
+    const c0 = X(.6), c1 = X(6.4), L = c0 - c1, cx = (c0 + c1) / 2, cf = za + 2.8, cd = .75, ct = F + 1.0, ccz = cf - cd / 2;
+    box(L, 1.0, cd - .05, cream, cx, F + .5, ccz - .025, G);
+    box(L + .04, .05, cd + .04, std('#F4F4F0', { roughness: .3 }), cx, ct + .025, ccz, G);
+    brand.stripes.forEach((c, i) => kbPut(new THREE.PlaneGeometry(L, .045), std(c, { roughness: .5 }), cx, F + .82 - i * .06, cf - .022, 0));
+    box(.06, 1.0, ccz - cd / 2 - za, cream, X(6.45), F + .5, (za + ccz - cd / 2) / 2, G);   // the low gate at the end
+    const top = ct + .05;
+    const register = x => {
+      const r = group(x, top, ccz - .05); G.add(r);
+      box(.36, .12, .36, std('#E4E6E8', { roughness: .4 }), 0, .06, 0, r);
+      const scr = box(.36, .26, .03, dark, 0, .3, -.12, r); scr.rotation.x = .25;                    // the clerk's screen
+      const cs = box(.2, .14, .02, dark, 0, .27, .12, r); cs.rotation.x = -.2;                        // the customer's display
+      kbPut(new THREE.PlaneGeometry(.17, .11), glowMat(null, null, .6, .9, { color: '#7FC0E8' }), x, top + .27, ccz + .081, 0, -.2);
+      box(.08, .05, .12, dark, .25, .025, .1, r); box(.12, .02, .1, std('#3A3E46'), -.3, .01, .14, r);
+    };
+    register(X(1.95)); register(X(4.35));
+    // the hot-snack warmer: a lit glass case with karaage, croquettes, franks, takoyaki and a hamburger
+    {
+      const wx = X(3.1), w = .8, warm = glowMat(null, null, .5, .8, { color: '#FFD9A0' });
+      box(w, .04, .42, steel, wx, top + .02, ccz, G, false);
+      box(w, .04, .42, steel, wx, top + .5, ccz, G, false);
+      for (const z of [ccz - .2, ccz + .2]) box(w, .46, .015, glassM, wx, top + .27, z, G, false);
+      kbPut(new THREE.BoxGeometry(w - .06, .015, .36), warm, wx, top + .48, ccz);
+      box(w - .04, .02, .38, glassM, wx, top + .26, ccz, G, false);
+      for (let i = 0; i < 3; i++) { const x = wx - .27 + i * .12; kbPut(new THREE.CylinderGeometry(.04, .03, .05, 10, 1, true), kbM('#FBF8F1'), x, top + .07, ccz + .05); for (let k = 0; k < 4; k++) kbPut(new THREE.SphereGeometry(.02, 10, 7).scale(1, .8, 1), kbM('#B8722E'), x + (k % 2) * .02 - .01, top + .1 + (k >> 1) * .015, ccz + .05 + (k % 2) * .01); }
+      for (let i = 0; i < 3; i++) kbPut(new THREE.CapsuleGeometry(.012, .12, 3, 6).rotateZ(Math.PI / 2), kbM('#B8462E'), wx + .2, top + .06 + i * .03, ccz + .08 - i * .02);
+      for (let i = 0; i < 3; i++) kbPut(new THREE.SphereGeometry(.035, 8, 5).scale(1.2, .5, 1), kbM('#D9A04A'), wx + .08 + i * .01, top + .3, ccz - .08 + i * .07);
+      kbTakoyaki(wx - .18, top + .27, ccz + .02);
+      kbBurger(wx + .25, top + .27, ccz + .02, .9);
+      sign({ tex: T.hotMenu, w: .8, h: .25, frame: false, day: .4, night: .7 }, wx, top + .66, ccz + .02, 0, hint.kbHotSnack, G);
+    }
+    // the 肉まん steamer: a little glass box of white buns, misted
+    {
+      const sx = X(5.2);
+      const red = std('#C8322B', { roughness: .5 });
+      box(.42, .5, .12, red, sx, top + .25, ccz - .14, G, false);                                        // back, top and bottom
+      for (const y of [.02, .48]) box(.42, .04, .36, red, sx, top + y, ccz - .02, G, false);
+      box(.42, .02, .3, steel, sx, top + .23, ccz, G, false);                                             // the middle tray
+      box(.4, .42, .01, new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: .3, roughness: .2, depthWrite: false }), sx, top + .25, ccz + .155, G, false);   // misted glass
+      for (let i = 0; i < 6; i++) kbPut(new THREE.SphereGeometry(.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .8, 1), kbM('#FBF8F1'), sx - .1 + (i % 3) * .1, top + .04 + Math.floor(i / 3) * .2, ccz + .05);
+      sign({ lines: [{ t: '肉まん', size: .6, color: '#C8322B' }], w: .36, h: .1, bg: '#FFFFFF', fg: '#C8322B', frame: false }, sx, top + .44, ccz + .17, 0, hint.kbNikuman, G);
+    }
+    // the oden pot at the end of the counter: square compartments of broth, daikon, eggs, konnyaku, chikuwa
+    {
+      const ox = X(5.9);
+      box(.42, .12, .36, steel, ox, top + .06, ccz, G, false);
+      kbPut(new THREE.PlaneGeometry(.38, .32).rotateX(-Math.PI / 2), std('#C89A4A', { roughness: .15 }), ox, top + .124, ccz);
+      for (let i = 0; i < 8; i++) { const x = ox - .14 + (i % 4) * .095, z = ccz - .08 + Math.floor(i / 4) * .16, k = i % 4;
+        kbPut(k === 0 ? new THREE.CylinderGeometry(.03, .03, .03, 10) : k === 1 ? new THREE.SphereGeometry(.022, 8, 6).scale(1, .8, 1.2) : k === 2 ? new THREE.ConeGeometry(.035, .02, 3).rotateX(Math.PI / 2) : new THREE.CylinderGeometry(.015, .015, .08, 8).rotateZ(Math.PI / 2),
+          kbM(['#F2E6C8', '#C89A5A', '#8A8A90', '#D9A04A'][k]), x, top + .14, z); }
+    }
+    // the self-serve coffee machine at the window end, cups stacked beside it
+    {
+      const mx = X(1.0), m = group(mx, top, ccz); G.add(m);
+      box(.38, .62, .38, std('#F2F0EA', { roughness: .35 }), 0, .31, -.02, m);
+      box(.3, .25, .02, std('#1E1A18', { roughness: .1 }), 0, .24, .175, m);
+      box(.38, .06, .02, std('#C8BFAE'), 0, .52, .18, m);
+      cyl(.05, .045, .14, new THREE.MeshStandardMaterial({ color: '#B0D4E4', transparent: true, opacity: .4, roughness: .05, depthWrite: false }), 0, .12, .12, 12, m, false);
+      cyl(.042, .04, .07, std('#3A2014'), 0, .085, .12, 12, m, false);
+      box(.2, .02, .12, steel, 0, .04, .12, m, false);
+      sign({ tex: T.coffee, w: .34, h: .21, frame: false }, mx, top + .78, ccz - .02, 0, hint.kbCoffee, G);
+      for (let i = 0; i < 6; i++) kbPut(new THREE.CylinderGeometry(.04, .03, .1, 10, 1, true), kbM('#FBF8F1'), mx + .3, top + i * .014, ccz + .05);
+    }
+    // a basket of fruit between the coffee and the first register: apples and bananas
+    { const bx = X(1.45), bz = ccz + .12;   // a round woven basket (a smooth bowl, open at the top), apples and a banana bunch in it
+      const bowl = new THREE.LatheGeometry([[0, 0], [.095, 0], [.115, .012], [.13, .05], [.134, .066], [.128, .068]].map(([r, h]) => new THREE.Vector2(r, h)), 28);
+      kbPut(bowl, std('#B8864A', { roughness: .8, side: THREE.DoubleSide }), bx, top + .001, bz);
+      kbPut(new THREE.TorusGeometry(.131, .006, 6, 32).rotateX(Math.PI / 2), kbM('#9A6A36'), bx, top + .067, bz);
+      // three apples on the bottom, just touching, and one resting in the dip between them; the bananas lie behind the bowl
+      for (let i = 0; i < 3; i++) kbApple(bx + Math.cos(i * 2.094) * .05, top + .004, bz + Math.sin(i * 2.094) * .05, 1, i % 2 ? '#E8503A' : '#D8382E');
+      kbApple(bx, top + .07, bz, 1, '#D8382E');
+      kbBanana(bx, top + .004, bz - .23, 0); }
+    // behind the counter: a back counter with two microwaves, and the cigarette wall above it
+    {
+      const bz = za + .25, bx0 = X(.6), bx1 = X(5.2), bcx = (bx0 + bx1) / 2;
+      box(bx0 - bx1, .9, .5, cream, bcx, F + .45, bz, G);
+      box(bx0 - bx1, .04, .52, std('#F4F4F0', { roughness: .3 }), bcx, F + .92, bz, G, false);
+      for (const x of [X(1.4), X(2.0)]) { box(.5, .3, .38, std('#F2F2EE', { roughness: .35 }), x, F + 1.09, bz, G, false); box(.32, .2, .01, dark, x - .06, F + 1.09, bz + .19, G, false); box(.06, .2, .01, std('#7A8088'), x + .19, F + 1.09, bz + .19, G, false); }
+      kbPut(new THREE.PlaneGeometry(2.6, 1.0), std('#ffffff', { map: T.tabako, roughness: .5 }), X(3.6), F + 1.75, za + .01, 0);
+      for (let i = 0; i < 5; i++) kbPut(new THREE.BoxGeometry(2.6, .015, .1), steel, X(3.6), F + 1.27 + i * .245, za + .05, 0);
+      sign({ lines: [{ t: 'タバコは番号でお伝えください', size: .5, color: '#FFFFFF' }], w: 1.6, h: .12, bg: '#3A3E46', fg: '#FFFFFF', frame: false }, X(3.6), F + 2.36, za + .02, 0, null, G);
+    }
+    hangSign('レジ', hint.kbReji, X(3.1), cf + .15, 0, .9, '#E8473A');
+  }
+
+  // ---------- along the window on the counter side: the ATM and the copy machine
+  {
+    const az = d0 - 1.3;
+    box(.7, 1.45, .8, std('#D9DDE2', { roughness: .4, metalness: .3 }), X(.5), F + .725, az, G);
+    box(.02, .3, .4, std('#1E2A3A', { roughness: .2 }), X(.86), F + 1.15, az, G, false);
+    sign({ lines: [{ t: 'ATM', size: .6, color: '#FFFFFF' }], w: .5, h: .16, bg: '#2F6FB8', fg: '#FFFFFF', frame: false }, X(.87), F + 1.62, az, -Math.PI / 2, null, G);
+    const cz = az - 1.2;
+    box(.75, 1.05, 1.0, std('#EEF0F1', { roughness: .4 }), X(.55), F + .525, cz, G);
+    box(.6, .04, .8, dark, X(.55), F + 1.07, cz, G, false);
+    sign({ lines: [{ t: 'マルチコピー', size: .55, color: '#FFFFFF' }], w: .6, h: .13, bg: brand.stripes[0], fg: '#FFFFFF', frame: false }, X(.93), F + .9, cz, -Math.PI / 2, null, G);
+  }
+
+  // ---------- the ice-cream freezer in the queue: a white chest with a glass top
+  {
+    const ix = X(4.0), iz = za + 4.9, L = 1.5, D = .75;
+    box(L, .62, D, white, ix, F + .31, iz, G);
+    for (const z of [iz - D / 2, iz + D / 2]) box(L, .2, .04, white, ix, F + .72, z, G);
+    for (const x of [ix - L / 2, ix + L / 2]) box(.04, .2, D, white, x, F + .72, iz, G);
+    kbPut(new THREE.PlaneGeometry(L, .08), std(brand.stripes[2]), ix, F + .5, iz + D / 2 + .002, 0);
+    // inside: seven bins with thin dividers; six of cups, one flavour each in neat rows, and one of boxed bars, two high
+    const IW = L - .08, ID = D - .08, bw = IW / 7, x0 = ix - IW / 2, y0 = F + .62;
+    for (let k = 1; k < 7; k++) kbPut(new THREE.BoxGeometry(.006, .07, ID), white, x0 + k * bw, y0 + .035, iz);
+    for (let k = 0; k < 6; k++) for (let r = 0; r < 6; r++) for (const sx of [-1, 1])
+      kbItem(KB_GOODS[58 + k].name + 'アイス', null, () => kbPut(kbGeo('icecup', .082, .06, .082, 58 + k), goodsM, x0 + (k + .5) * bw + sx * .046, y0, iz - ID / 2 + .055 + r * .1));
+    for (let r = 0; r < 3; r++) for (let h = 0; h < 2; h++) kbItem('アイスバー（' + KB_GOODS[58 + (r + h * 3) % 6].name + '）', null, () => kbPut(kbGeo('top', .13, .03, .2, 58 + (r + h * 3) % 6), goodsM, x0 + 6.5 * bw, y0 + h * .033, iz - ID / 2 + .11 + r * .215));
+    box(L - .06, .015, D - .06, glassM, ix, F + .81, iz, G, false);
+    // a flavour card on the freezer's front rim over each bin; tap it to hear it read
+    KB_ICE_FLAVOURS.forEach(([t, info, bg], k) => {   // small, so its texture is painted at 8× the usual sharpness
+      const o = { lines: [{ t, size: .6, color: '#FFFFFF' }], w: bw - .02, h: .1, bg, fg: '#FFFFFF', frame: false };
+      sign({ ...o, tex: signTex({ ...o, w: o.w * 8, h: o.h * 8 }) }, x0 + (k + .5) * bw, F + .72, iz + D / 2 + .024, 0, hint[info], G);
+    });
+    hangSign('アイス', hint.kbAisu, ix, iz, 0, .9, '#2F6FB8');
+  }
+
+  // ---------- by the window on the door's left: the magazine rack, and the baskets by the door
+  {
+    const rz0 = d1 + .8, rz1 = zb - .9, L = rz1 - rz0, rc = (rz0 + rz1) / 2, rx = X(.42);
+    box(.45, .45, L, cream, rx, F + .225, rc, G);
+    box(.06, 1.15, L, cream, X(.2), F + .575, rc, G);
+    for (let t = 0; t < 2; t++) { const y = F + .45 + t * .36, x = rx - .02 + t * .1; box(.3 - t * .1, .02, L, shelfM, x, y, rc, G, false);
+      for (let i = 0; i * .23 + .2 < L; i++) kbItem('ざっし（' + KB_MAGS[(i + t * 3) % 8].name + '）', -Math.PI / 2, () => kbPut(kbGeo('mag', .21, .29, .012, (i + t * 3) % 8), magM, x - .02, y + .01, rz0 + .12 + i * .23, -Math.PI / 2, -.28)); }
+    hangSign('雑誌', hint.kbZasshi, X(.9), rc, Math.PI / 2, .7, '#3A3E46');
+    const kz = d1 + .35;
+    KONBINI.kago = { x: X(.55), z: kz, y: F + .45 };   // the basket stack: take one here (3612-konbini-pickup.js)
+    for (let i = 0; i < 6; i++) { const y = F + .02 + i * .07; box(.42, .02, .3, std('#D8382E', { roughness: .5 }), X(.55), y, kz, G, false); }
+    box(.44, .3, .32, std('#D8382E', { roughness: .5 }), X(.55), F + .17, kz, G);
+    sign({ lines: [{ t: 'かごをどうぞ', size: .5, color: '#FFFFFF' }], w: .44, h: .1, bg: '#D8382E', fg: '#FFFFFF', frame: false }, X(.55), F + .62, kz, Math.PI / 2, hint.kbKago, G);
+  }
+
+  // ---------- posters on the inside of the glass, read from the street and from inside
+  for (const [t, z, info] of [[T.oden, zb - .9, hint.kbOden], [T.melon, zb - 1.6, hint.kbShinhatsubai]]) sign({ tex: t, w: .46, h: .64, frame: false, double: true, day: .35, night: .6 }, fx - .12, 1.95, z, -Math.PI / 2, info, G);
+  sign({ tex: T.wifi, w: .5, h: .19, frame: false, double: true }, fx - .12, 1.4, d0 - .3, -Math.PI / 2, null, G);
+
+  kbFlush(G);
+
+  // ---------- bright, slightly cool light inside (a konbini is the brightest room on the street at night)
+  for (const [d, z] of [[3, dz + 4.5], [3, dz - 4.5], [7.5, dz]]) { const l = new THREE.PointLight(0xf4f8ff, 3.5, 11, 1.3); l.position.set(X(d), H - .3, z); scene.add(l); schoolLights.push(l); l.userData.k = 1.1; }
+  requestAnimationFrame(konbiniTick);
+}
+
+// the automatic door: opens when you come near, with a whoosh and a two-note chime as it opens
+let _kbLast = 0;
+function konbiniTick(now) {
+  requestAnimationFrame(konbiniTick);
+  const dt = Math.min(.05, (now - (_kbLast || now)) / 1000); _kbLast = now;
+  const K = KONBINI; if (!K.panels.length || typeof player === 'undefined') return;
+  const near = player.fy < 1 && Math.abs(player.pos.x - K.fx) < 2.2 && Math.abs(player.pos.z - K.dz) < 1.6;
+  const prev = K.open;
+  K.open += ((near ? 1 : 0) - K.open) * Math.min(1, dt * 5);
+  for (const p of K.panels) p.g.position.z = p.home + p.dir * K.open * p.slide;
+  for (const d of K.fridge) {   // fridge doors swing to where you set them, and close by themselves once you walk away
+    if (d.target && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) > 2.6) d.target = 0;
+    d.open += (d.target - d.open) * Math.min(1, dt * 6); d.g.rotation.y = d.open * 1.45;
+  }
+  const dv = K.open - prev, dir = dv > 1e-4 ? 1 : dv < -1e-4 ? -1 : 0;
+  if (dir && dir !== K.dir) {
+    sfxAutoDoor(dir > 0);
+    if (dir > 0) { sfxLevel('gate'); sfxTone(1318.5, 0, .9, .09, { a: .004 }); sfxTone(1046.5, .32, 1.3, .09, { a: .004 }); }   // ピンポーン
+    K.dir = dir;
+  }
 }
 //@src 180-road.js
 // ================================================================ the road
@@ -7204,7 +8170,8 @@ function buildStreet() {
   claim(-1, 'wall', -4.2, -3.2);
   lampPositions.push(new THREE.Vector3(-5.1, 2.3, -3.7));
 
-  B = building(-1, -6, -24, { h: 18, wall: '#D9DDE2', style: 'mosaic', bars: true, floors: 5, cols: 5, balcony: '#E8EEF4', lit: .55, ground: 'konbini', groundBand: '#1F8F5A' });
+  B = building(-1, -6, -24, { h: 18, wall: '#D9DDE2', style: 'mosaic', bars: true, floors: 5, cols: 5, balcony: '#E8EEF4', lit: .55, ground: 'konbini', groundBand: '#1F8F5A', interior: true });
+  isolated(() => buildKonbini(B));   // 179: walk-in みなとマート
   konbiniFront(B, STORE_BRANDS[0]);
   nobori(-1, -7.5, '新発売', '#E8524A', '#FFFFFF'); nobori(-1, -8.4, 'からあげ', '#F2C230', '#B8322B');
   ghostBuild(() => {   // the old アパート, built and thrown away only to keep the street's random numbers (like the school)
@@ -10157,6 +11124,160 @@ onSitHooks.push(s => {
   });
   toast(`${rubyHTML([['食券', 'しょっけん'], ['を', ''], ['カウンターに', ''], ['置', 'お'], ['きました', '']])}<br><small>${tmTr('You put your ticket on the counter. The cook will come for it.', '你把餐券放在了柜台上。厨师会来取。')}</small>`, 3000);
 });
+//@src 3612-konbini-pickup.js
+// ---------------------------------------------------------------- みなとマート: picking up products
+// Look at any product in the konbini (shelves, fridges, the chilled case, the ice-cream freezer, magazines, fruit) and press E
+// to take it: 取る. You can carry two in your hands; for a third the toast tells you to fetch a かご (a basket) from the stack
+// by the door. With a basket you can carry up to twelve, and whatever was in your hands goes into it. Look at the empty spot
+// a product came from and E puts it back: 戻す. An empty basket goes back on the stack the same way.
+// The products are listed by 1785-konbini-goods.js (KB.items); taking one squeezes its vertices in the merged shelf mesh to a
+// point, putting it back restores them. What you carry is drawn in front of the camera: in your hands, or in the basket.
+// (Paying at the register comes with the clerk; for now the goods simply stay with you.)
+const KBC = { hands: [], basket: null, aim: null, frame: -1, view: null, ray: new THREE.Ray(), max: 12 };
+Object.assign(VERBS, {
+  toru: { r: [['取', 'と'], ['る', '']], ro: 'toru', en: 'Pick up', zh: '拿起' },
+  modosu: { r: [['戻', 'もど'], ['す', '']], ro: 'modosu', en: 'Put it back', zh: '放回去' },
+  kagoMotsu: { r: [['かご', ''], ['を', ''], ['持', 'も'], ['つ', '']], ro: 'kago o motsu', en: 'Take a basket', zh: '拿购物篮' },
+  kagoModosu: { r: [['かご', ''], ['を', ''], ['戻', 'もど'], ['す', '']], ro: 'kago o modosu', en: 'Put the basket back', zh: '把篮子放回去' },
+});
+let kbFrameNo = 0;
+(function kbCount() { kbFrameNo++; requestAnimationFrame(kbCount); })();   // the aim is worked out at most once a frame
+const kbCarried = it => KBC.hands.includes(it) || (KBC.basket || []).includes(it);
+
+// a product's box in the world, worked out once from its shapes (flat cards and magazines get a little thickness)
+function kbItemBox(it) {
+  if (it.box) return it.box;
+  const b = it.box = new THREE.Box3();
+  for (const p of it.parts) { p.g.computeBoundingBox(); b.union(p.g.boundingBox); }
+  const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  b.expandByVector(new THREE.Vector3(Math.max(0, .03 - s.x) / 2, 0, Math.max(0, .03 - s.z) / 2));
+  it.c = c; it.size = Math.max(s.x, s.y, s.z);
+  return b;
+}
+// hide a product on the shelf (squeeze its vertices onto its first one) or show it again
+function kbShow(it, on) {
+  for (const p of it.parts) {
+    if (!p.mesh) continue;
+    const a = p.mesh.geometry.attributes.position, arr = a.array, i0 = p.start * 3, i1 = (p.start + p.count) * 3;
+    if (!on) { p.saved = p.saved || arr.slice(i0, i1); for (let i = i0; i < i1; i += 3) { arr[i] = arr[i0]; arr[i + 1] = arr[i0 + 1]; arr[i + 2] = arr[i0 + 2]; } }
+    else if (p.saved) arr.set(p.saved, i0);
+    a.needsUpdate = true;
+  }
+  it.hidden = !on;
+}
+// the product under the centre of the view, within arm's reach (once a frame): a product on the shelf, or the empty spot of one you carry
+function kbAim() {
+  const f = kbFrameNo;
+  if (f === KBC.frame) return KBC.aim;
+  KBC.frame = f; KBC.aim = null;
+  if (!KONBINI.fx || !inKonbini(player.pos.x, player.pos.z) || seated || seatAnim || actAnim) return null;
+  camera.updateMatrixWorld();
+  const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3()), hit = new THREE.Vector3();
+  KBC.ray.set(o, d);
+  // products still on the shelf come first (the one behind an empty spot can still be taken); an empty spot you
+  // took something from is only aimed at when there's nothing left behind it
+  let best = 1.9, bestGap = 1.9, gap = null;
+  for (const it of KB.items) {
+    const b = kbItemBox(it);
+    if (Math.abs(it.c.x - o.x) > 2 || Math.abs(it.c.z - o.z) > 2) continue;
+    if (it.hidden && !kbCarried(it)) continue;
+    if (it.gate && !it.gate()) continue;                       // behind a closed fridge door
+    if (it.ry !== null && (o.x - it.c.x) * Math.sin(it.ry) + (o.z - it.c.z) * Math.cos(it.ry) < 0) continue;   // its front faces away: the other side of the shelf
+    if (!KBC.ray.intersectBox(b, hit)) continue;
+    const dist = hit.distanceTo(o);
+    if (it.hidden) { if (dist < bestGap) { bestGap = dist; gap = it; } }
+    else if (dist < best) { best = dist; KBC.aim = it; }
+  }
+  // you take from the front of a facing, whichever pack in it you look at; an empty spot means the facing's next pack,
+  // and only when the facing is empty is it 戻す (put back)
+  if (KBC.aim) KBC.aim = kbFront(KBC.aim);
+  if (gap && (!KBC.aim || best - bestGap > .3)) KBC.aim = kbFront(gap) || gap;
+  return KBC.aim;
+}
+
+// the frontmost product still on the shelf in the same facing as it (same shelf, same side, same spot along the shelf)
+function kbFront(it) {
+  if (it.ry === null) return it.hidden ? null : it;
+  const ry = it.ry, lx = Math.cos(ry), lz = -Math.sin(ry), nx = Math.sin(ry), nz = Math.cos(ry);
+  let front = null, fd = -1;
+  for (const o of KB.items) {
+    if (o.hidden || !o.c || o.ry !== ry || Math.abs(o.c.y - it.c.y) > .03) continue;
+    const dx = o.c.x - it.c.x, dz = o.c.z - it.c.z, ahead = dx * nx + dz * nz;
+    if (Math.abs(dx * lx + dz * lz) < .02 && Math.abs(ahead) < .6 && ahead > fd - 1 && (front === null || ahead > fd)) { fd = ahead; front = o; }
+  }
+  return front;
+}
+// what you carry, in front of the camera: one product in each hand, or the red basket with everything in it
+function kbModel(it, size) {
+  kbItemBox(it);
+  const inner = new THREE.Group(), outer = new THREE.Group();
+  for (const p of it.parts) inner.add(new THREE.Mesh(p.g.clone().translate(-it.c.x, -it.c.y, -it.c.z), p.mat.userData.front || p.mat));
+  inner.rotation.y = -(it.ry || 0);                                   // its front toward you
+  outer.add(inner); outer.scale.setScalar(Math.min(1.3, size / it.size));
+  return outer;
+}
+function kbBasketModel() {
+  const g = new THREE.Group(), red = std('#D8382E', { roughness: .5 }), W = .3, D = .2, H = .12;
+  mesh(new THREE.BoxGeometry(W, .01, D), red, 0, 0, 0, g, false);
+  for (const [x, z, w, d] of [[0, D / 2, W, .01], [0, -D / 2, W, .01], [W / 2, 0, .01, D], [-W / 2, 0, .01, D]]) mesh(new THREE.BoxGeometry(w, H, d), red, x, H / 2, z, g, false);
+  mesh(new THREE.TorusGeometry(.07, .006, 6, 16, Math.PI), std('#3A3E46', { roughness: .5 }), 0, H, 0, g, false);   // the handle
+  return g;
+}
+function kbRedraw() {
+  if (!camera.parent) scene.add(camera);
+  if (KBC.view) { camera.remove(KBC.view); KBC.view.traverse(o => { if (o.isMesh && o.geometry !== undefined && o.userData.own !== false) o.geometry.dispose(); }); }
+  const v = KBC.view = new THREE.Group(); camera.add(v);
+  KBC.hands.forEach((it, i) => { const m = kbModel(it, .1); m.position.set(i ? -.24 : .24, -.22, -.5); m.rotation.set(.2, i ? .25 : -.25, 0); v.add(m); });
+  if (KBC.basket) {
+    const b = kbBasketModel(); b.position.set(-.16, -.36, -.5); b.rotation.set(.55, .25, 0); v.add(b);
+    KBC.basket.forEach((it, i) => { const m = kbModel(it, .075); m.position.set(-.1 + (i % 4) * .065, .045 + Math.floor(i / 8) * .05, -.05 + Math.floor(i / 4) % 2 * .09); b.add(m); });
+  }
+}
+const kbSay = (ja, en, zh) => toast(`${ja}<small style="opacity:.8;font-weight:500"> · ${lang === 'en' ? en : zh}</small>`, 2400);
+
+function kbTake(it) {
+  if (KBC.basket) {
+    if (KBC.basket.length >= KBC.max) return kbSay('かごがいっぱい', 'Your basket is full', '篮子满了');
+    KBC.basket.push(it);
+  } else if (KBC.hands.length >= 2) {
+    sfxTone(330, 0, .12, .05);
+    return kbSay('<ruby>手<rt>て</rt></ruby>がいっぱい！ かごを <ruby>持<rt>も</rt></ruby>ってきてね', 'Your hands are full! Grab a shopping basket (かご) by the door', '手拿不下了！去门口拿个购物篮（かご）吧');
+  } else KBC.hands.push(it);
+  kbShow(it, false); sfxCloth(0, .16, .35);
+  kbSay(`${it.name}を <ruby>取<rt>と</rt></ruby>った`, KBC.basket ? `Into the basket (${KBC.basket.length}/${KBC.max})` : `Picked up (${KBC.hands.length}/2 in your hands)`, KBC.basket ? `放进篮子（${KBC.basket.length}/${KBC.max}）` : `拿起来了（手上 ${KBC.hands.length}/2）`);
+  kbRedraw();
+}
+function kbPutBack(it) {
+  for (const list of [KBC.hands, KBC.basket || []]) { const i = list.indexOf(it); if (i >= 0) list.splice(i, 1); }
+  kbShow(it, true); sfxCloth(0, .12, .25);
+  kbSay(`${it.name}を <ruby>戻<rt>もど</rt></ruby>した`, 'Put back', '放回去了');
+  kbRedraw();
+}
+// E on a product: take it, or put it back where it came from
+const kbAct = { x: 0, z: 0, reach: 2.4, y: 0,
+  when() { const it = kbAim(); if (!it) return false; kbItemBox(it); this.x = it.c.x; this.z = it.c.z; return true; },
+  word() { const it = KBC.aim, v = VERBS[it.hidden ? 'modosu' : 'toru'];
+    if (!it.hidden) { v.en = `Pick up · ${it.name}`; v.zh = `拿起 · ${it.name}`; }
+    return it.hidden ? 'modosu' : 'toru'; },
+  act() { const it = KBC.aim; if (it) it.hidden ? kbPutBack(it) : kbTake(it); } };
+actions.push(kbAct);
+// the fridge doors: 開ける to open one, 閉める to close it (they also close by themselves when you walk off: 179 konbiniTick)
+const kbDoorNear = () => { if (!KONBINI.fridge.length || !inKonbini(player.pos.x, player.pos.z)) return null;
+  let best = null, bd = .75; for (const d of KONBINI.fridge) { const dd = Math.abs(player.pos.z - d.z); if (Math.abs(player.pos.x - d.x) < 1.2 && dd < bd) { bd = dd; best = d; } } return best; };
+actions.push({ x: 0, z: 0, reach: 1.4, y: 0, door: null,
+  when() { const d = this.door = kbDoorNear(); if (!d) return false; this.x = d.x; this.z = d.z; return !(d.target && kbAim()); },
+  word() { return this.door.target ? 'shimeru' : 'akeru'; },
+  act() { const d = this.door; d.target = d.target ? 0 : 1; sfxTone(d.target ? 220 : 160, 0, .09, .05); sfxHiss(0, .25, d.target ? .05 : .02, { f: 900, q: .7 }); } });
+// the basket stack by the door: take a basket (what's in your hands goes in), or put an empty one back
+actions.push({ x: 0, z: 0, reach: 1.3, y: 0,
+  when() { if (!KONBINI.kago) return false; this.x = KONBINI.kago.x; this.z = KONBINI.kago.z; return !kbAim() && (!KBC.basket || !KBC.basket.length); },
+  word: () => KBC.basket ? 'kagoModosu' : 'kagoMotsu',
+  act() {
+    if (KBC.basket) { KBC.basket = null; kbSay('かごを <ruby>戻<rt>もど</rt></ruby>した', 'Basket put back', '把篮子放回去了'); }
+    else { KBC.basket = KBC.hands.splice(0); kbSay('かごを <ruby>持<rt>も</rt></ruby>った', `Basket in hand: carry up to ${KBC.max}`, `拿了篮子：最多能装 ${KBC.max} 件`); }
+    sfxCloth(0, .2, .4); kbRedraw();
+  } });
+if (params.has('debug')) Object.assign(window, { KBC, KB, kbAim, KONBINI });
 //@src 362-class-begins.js
 // ---------------------------------------------------------------- class begins: the first lesson at the 初級クラス blackboard
 // Sit at any classroom desk: the school chime rings (キーンコーンカーンコーン) and Tanaka-sensei's first lesson opens
@@ -14553,7 +15674,7 @@ function frame() {
     const inSchoolZ = player.pos.z > 4.1 && player.pos.z < 25.9;      // walls and the gate do the rest
     const inSakuraZ = player.pos.z > SKS.z1 && player.pos.z < SKS.z0;   // さくら荘's yard, stairs and corridor (2591)
     const inStation = player.fy > 1 || (player.pos.z > STA.zS + .2 && player.pos.z < STA.zN - .2);
-    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? sakurasouMinX() : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : RAMEN.fx && player.pos.z > RAMEN.za && player.pos.z < RAMEN.zb ? RAMEN.xMax : 5.6);
+    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? sakurasouMinX() : KONBINI.fx && player.pos.z > KONBINI.za && player.pos.z < KONBINI.zb ? KONBINI.xMin : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : RAMEN.fx && player.pos.z > RAMEN.za && player.pos.z < RAMEN.zb ? RAMEN.xMax : 5.6);
     const nz = THREE.MathUtils.clamp(player.pos.z + dir.z * speed * dt, WALK_MIN, WALK_MAX);
     moveTo(nx, player.pos.z);
     moveTo(player.pos.x, nz);

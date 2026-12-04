@@ -69,7 +69,8 @@ function buildStreet() {
   claim(-1, 'wall', -4.2, -3.2);
   lampPositions.push(new THREE.Vector3(-5.1, 2.3, -3.7));
 
-  B = building(-1, -6, -24, { h: 18, wall: '#D9DDE2', style: 'mosaic', bars: true, floors: 5, cols: 5, balcony: '#E8EEF4', lit: .55, ground: 'konbini', groundBand: '#1F8F5A' });
+  B = building(-1, -6, -24, { h: 18, wall: '#D9DDE2', style: 'mosaic', bars: true, floors: 5, cols: 5, balcony: '#E8EEF4', lit: .55, ground: 'konbini', groundBand: '#1F8F5A', interior: true });
+  isolated(() => buildKonbini(B));   // 179: walk-in みなとマート
   konbiniFront(B, STORE_BRANDS[0]);
   nobori(-1, -7.5, '新発売', '#E8524A', '#FFFFFF'); nobori(-1, -8.4, 'からあげ', '#F2C230', '#B8322B');
   ghostBuild(() => {   // the old アパート, built and thrown away only to keep the street's random numbers (like the school)

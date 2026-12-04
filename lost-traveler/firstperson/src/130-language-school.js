@@ -17,6 +17,7 @@ function areaAt(x, z) {
   if (player.fy > 1) return 'kaidan';
   if (x > STA.x0 && z < STA.zN && z > STA.zS) return x > STA.gx ? 'nai' : 'eki';
   if (inRamen(x, z)) return 'ramen';   // 176-build-ramen-shop.js
+  if (inKonbini(x, z)) return 'konbini';   // 179-build-konbini.js
   if (cafeDoor.z && x > cafeDoor.x + .2) return restroom.door && x > restroom.x + .1 ? 'wc' : 'cafe';
   if (z > 4 && z < 26 && x < -6.3) {
     if (x > SCH.fx) return 'yard';

@@ -39,7 +39,7 @@ function frame() {
     const inSchoolZ = player.pos.z > 4.1 && player.pos.z < 25.9;      // walls and the gate do the rest
     const inSakuraZ = player.pos.z > SKS.z1 && player.pos.z < SKS.z0;   // さくら荘's yard, stairs and corridor (2591)
     const inStation = player.fy > 1 || (player.pos.z > STA.zS + .2 && player.pos.z < STA.zN - .2);
-    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? sakurasouMinX() : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : RAMEN.fx && player.pos.z > RAMEN.za && player.pos.z < RAMEN.zb ? RAMEN.xMax : 5.6);
+    const nx = THREE.MathUtils.clamp(player.pos.x + dir.x * speed * dt, inSchoolZ ? -27.6 : inSakuraZ ? sakurasouMinX() : KONBINI.fx && player.pos.z > KONBINI.za && player.pos.z < KONBINI.zb ? KONBINI.xMin : -5.6, inCafeZ ? (inRestZ ? restroom.x1 - .3 : 13.8) : inStation ? 115 : RAMEN.fx && player.pos.z > RAMEN.za && player.pos.z < RAMEN.zb ? RAMEN.xMax : 5.6);
     const nz = THREE.MathUtils.clamp(player.pos.z + dir.z * speed * dt, WALK_MIN, WALK_MAX);
     moveTo(nx, player.pos.z);
     moveTo(player.pos.x, nz);
