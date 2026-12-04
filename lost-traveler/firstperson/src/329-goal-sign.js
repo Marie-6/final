@@ -23,8 +23,8 @@ const GOAL_STEPS = [
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
     prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
   { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['カードと ',''],['同','おな'],['じ ',''],['看板','かんばん'],['を さがす','']], en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
-    hint: { en: 'Toward the station. Read the signs: no arrow this time!', zh: '在车站那边。读一读招牌：这次没有箭头！' }, free: true,
-    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => null },
+    hint: { en: 'Toward the station, on the left of the street', zh: '在车站那边，街道的左边' },
+    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => ({ x: SKS.wall + .4, z: SKS.door ? SKS.door.z : -33.75, y: .15 }) },   // 佐藤さん's door (3689)
   // the last mission of every day: sit at the desk in your bedroom and write the diary (3692 opens it), then おやすみなさい
   { name: [['にっき', '']], icon: 'book', ro: 'Nikki', ja: [['机','つくえ'],['で ',''],['日記','にっき'],['を ',''],['書','か'],['く','']], en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
     hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },

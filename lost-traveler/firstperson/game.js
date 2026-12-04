@@ -9993,8 +9993,8 @@ const GOAL_STEPS = [
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
     prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
   { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['カードと ',''],['同','おな'],['じ ',''],['看板','かんばん'],['を さがす','']], en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
-    hint: { en: 'Toward the station. Read the signs: no arrow this time!', zh: '在车站那边。读一读招牌：这次没有箭头！' }, free: true,
-    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => null },
+    hint: { en: 'Toward the station, on the left of the street', zh: '在车站那边，街道的左边' },
+    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => ({ x: SKS.wall + .4, z: SKS.door ? SKS.door.z : -33.75, y: .15 }) },   // 佐藤さん's door (3689)
   // the last mission of every day: sit at the desk in your bedroom and write the diary (3692 opens it), then おやすみなさい
   { name: [['にっき', '']], icon: 'book', ro: 'Nikki', ja: [['机','つくえ'],['で ',''],['日記','にっき'],['を ',''],['書','か'],['く','']], en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
     hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },
@@ -12567,7 +12567,7 @@ scene.add(EKIIN3D.root);
 // The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
 VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
 Object.assign(VOICES, { shoten: 'Satoshi', shika: 'Asuka', kuraya: 'Haruto' });   // 364-voice.js: Inworld's Japanese voices
-const KNOCK = { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
+const KNOCK = { by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）' };
 const WRONG_DOORS = [
   { x: -5.3, z: 31, script: { who: 'shoten', name: '店員さん', lines: [KNOCK,
     { jp: 'はい？ ここは {本屋|ほんや}ですよ。', ro: 'Hai? Koko wa hon-ya desu yo.', en: 'Yes? This is a bookshop!', zh: '你好？这里是书店哦。', face: 'surprised' },
@@ -12593,7 +12593,7 @@ document.head.appendChild(Object.assign(document.createElement('style'), { textC
 const SATO_DAY1 = {
   who: 'sato', name: '佐藤さん', again: 'again',
   lines: [
-    { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },   // until the door opens (36891)
+    { by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },   // until the door opens (36891)
     { jp: 'はーい。', ro: 'Hāi.', en: 'Yes?', zh: '来了。', face: 'surprised' },
     { id: 'greet', jp: 'おや、こんばんは。', ro: 'Oya, konbanwa.', en: 'Oh, good evening.', zh: '哎呀，晚上好。', face: 'smile',
       choices: [
@@ -12622,7 +12622,7 @@ const SATO_DAY1 = {
       ] },
     { id: 'hello', jp: 'ふふ、{寝|ね}る {前|まえ}は「おやすみなさい」ですよ。', ro: 'Fufu, neru mae wa "oyasuminasai" desu yo.', en: 'Heh, before bed you say "oyasuminasai".', zh: '呵呵，睡前要说"晚安"哦。', face: 'smile', next: 'night' },
     { id: 'gn', jp: 'おやすみなさい！', ro: 'Oyasuminasai!', en: 'Good night!', zh: '晚安！', face: 'smile', act: 'bow', end: true, goal: 6, then: satoBedtime },
-    { id: 'again', by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },
+    { id: 'again', by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },
     { jp: 'おや、%NAME%さん。お{部屋|へや}は 2{階|かい}の {201|にまるいち}ですよ。', ro: 'Oya, %RO%-san. O-heya wa ni-kai no ni-maru-ichi desu yo.', en: 'Oh, %RO%-san. Your room is 201, on the second floor.', zh: '哎呀，%RO%。你的房间是二楼的201号哦。', face: 'smile', end: true, then: satoBedtime },
   ],
 };
@@ -13994,7 +13994,7 @@ const sfx = { out: null, noise: null, doors: new Map(), rest: null, cafe: { o: 0
 const SFX_LEVEL = {
   sit: .276, stand: .841, slideDoor: .18, hingeOpen: .676, hingeClose: .158, autoDoor: .716, shopBell: .072, deskBell: .091,
   vendOpen: .484, buy: .077, canOpen: .15, drink: .141, pourExtras: .153, pour: .067, flush: .124, tap: .166, gate: .285,
-  announce: .11, melody: .158, trainDoors: .086, wheel: .288, airHiss: .052,
+  announce: .11, knock: .3, melody: .158, trainDoors: .086, wheel: .288, airHiss: .052,
 };
 function sfxLevel(k) { sfx.mul = SFX_LEVEL[k] ?? 1; }
 function sfxAC() {
@@ -14148,7 +14148,18 @@ function sfxShopBell() {
 }
 // the bell on the school's reception ledge (チーン♪): a talk line with sfx: 'bell' rings it (366-talk-tanaka.js)
 function sfxDeskBell() { sfxLevel('deskBell'); if (!sfxClip('bell', 0, .8)) sfxBell(1900, 0, .12, 1.5); }
-const SFX_LINE = { bell: sfxDeskBell };
+// knocking on a wooden door (コンコン): two knuckle raps, each a dull thud of the panel, a short knock tone and a tiny click
+function sfxKnock() {
+  sfxLevel('knock');
+  [[0, 1], [.2, .85]].forEach(([t, v]) => {
+    const f = sfxRnd(175, 200);
+    sfxHiss(t, .1, .35 * v, { type: 'lowpass', f: 900, q: .8, a: .002 });   // the panel
+    sfxTone(f, t, .13, .3 * v, { f2: f * .75, a: .002 });                  // its body ringing
+    sfxTone(f * 2.3, t, .05, .08 * v, { a: .001 });
+    sfxHiss(t, .025, .12 * v, { f: 2600, q: 2, a: .001 });                  // the knuckle
+  });
+}
+const SFX_LINE = { bell: sfxDeskBell, knock: sfxKnock };
 // ---- vending machine
 function sfxVendOpen() { sfxLevel('vendOpen'); sfxTone(1800, 0, .08, .1); }
 // coins drop in, a button ピッ, the machine whirs, the drink falls: ガコン!, then you reach down and pick it up

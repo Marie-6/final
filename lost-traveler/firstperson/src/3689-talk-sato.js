@@ -7,7 +7,7 @@ document.head.appendChild(Object.assign(document.createElement('style'), { textC
 const SATO_DAY1 = {
   who: 'sato', name: '佐藤さん', again: 'again',
   lines: [
-    { by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },   // until the door opens (36891)
+    { by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },   // until the door opens (36891)
     { jp: 'はーい。', ro: 'Hāi.', en: 'Yes?', zh: '来了。', face: 'surprised' },
     { id: 'greet', jp: 'おや、こんばんは。', ro: 'Oya, konbanwa.', en: 'Oh, good evening.', zh: '哎呀，晚上好。', face: 'smile',
       choices: [
@@ -36,7 +36,7 @@ const SATO_DAY1 = {
       ] },
     { id: 'hello', jp: 'ふふ、{寝|ね}る {前|まえ}は「おやすみなさい」ですよ。', ro: 'Fufu, neru mae wa "oyasuminasai" desu yo.', en: 'Heh, before bed you say "oyasuminasai".', zh: '呵呵，睡前要说"晚安"哦。', face: 'smile', next: 'night' },
     { id: 'gn', jp: 'おやすみなさい！', ro: 'Oyasuminasai!', en: 'Good night!', zh: '晚安！', face: 'smile', act: 'bow', end: true, goal: 6, then: satoBedtime },
-    { id: 'again', by: 'narr', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },
+    { id: 'again', by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },
     { jp: 'おや、%NAME%さん。お{部屋|へや}は 2{階|かい}の {201|にまるいち}ですよ。', ro: 'Oya, %RO%-san. O-heya wa ni-kai no ni-maru-ichi desu yo.', en: 'Oh, %RO%-san. Your room is 201, on the second floor.', zh: '哎呀，%RO%。你的房间是二楼的201号哦。', face: 'smile', end: true, then: satoBedtime },
   ],
 };
