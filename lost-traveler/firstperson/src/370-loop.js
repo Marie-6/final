@@ -122,6 +122,6 @@ Promise.race([
     player.pos.set(s.x, 0, s.z); eyeY = s.eye; player.yaw = 2.7; player.pitch = .12;
   }
   document.getElementById('loading').remove();
-  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, talkMet, cafeDoor, goalReach, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
+  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, talkMet, cafeDoor, goalReach, goalAt, holdKbFood, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
   frame();
 });

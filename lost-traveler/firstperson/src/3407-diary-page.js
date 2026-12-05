@@ -2,7 +2,7 @@
 // Left page: today's entry, built from the log (3406-diary-log.js) as past-tense sentences with one blank each.
 // Pick the right word for the blank and the line is written in; tap a written line to hear it. Flip back with ‹ › to earlier days.
 // Right page: today at a glance (stamps, words, yen, people you met).
-// Ending the day: after 佐藤さん's おやすみなさい (goal step 6, 3689-talk-sato.js), or any time with ?debug, an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
+// Ending the day: after 佐藤さん's おやすみなさい and dinner (goal step 'diary', 36990), or any time with ?debug, an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
 // (To clear old pages: localStorage.removeItem('diary'))
 let DY_HIST = []; try { DY_HIST = JSON.parse(localStorage.getItem('diary') || '[]') || []; } catch (e) {}
 let DY_FILL = {}, dyView = -1, dySaid = [];   // chosen word per line today; -1 = today's page, else an index into DY_HIST; what each shown line says
@@ -153,7 +153,7 @@ function diaryPaint() {
     + row('ことば', en ? 'NEW WORDS' : '新词', `× ${S.words}`)
     + row('{使|つか}ったお{金|かね}', en ? 'YEN SPENT' : '花的钱', `${S.yen}円`)
     + row('{会|あ}った{人|ひと}', en ? 'PEOPLE YOU MET' : '遇见的人', S.met.length ? dyR(S.met.map(w => DY_WHO[w] || w).join('、')) : '—', 'who');
-  q('.dsl').innerHTML = !past && (params.has('debug') || goalStep === 6) ? `<button type="button" class="dsleep">おやすみなさい${goalStep === 6 ? '' : '<small>TEST</small>'}</button>` : '';
+  q('.dsl').innerHTML = !past && (params.has('debug') || goalStep === goalAt('diary')) ? `<button type="button" class="dsleep">おやすみなさい${goalStep === goalAt('diary') ? '' : '<small>TEST</small>'}</button>` : '';
   q('.dlb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
 }
 function diaryTab(on) {
@@ -166,7 +166,7 @@ function diaryOpen() { notebookOpen(); diaryTab(true); }   // for the end of the
 function diaryEndDay() {
   const lines = diaryLines().map(L => { const s = dyFill(L, L.opts[DY_FILL[L.key] ?? 0]); return { jp: s.jp, say: s.say, ro: s.ro, en: s.en, zh: s.zh }; });
   DY_HIST.push({ date: dyDate(new Date()), lines, stats: diaryStats() });
-  if (goalStep === 6) goalReach(7);   // 329: Day 1 complete
+  if (goalStep === goalAt('diary')) goalReach(goalAt('day1done'));   // 329: Day 1 complete
   try { localStorage.setItem('diary', JSON.stringify(DY_HIST)); } catch (e) {}
   DIARY_LOG = []; DY_FILL = {}; diaryDayStart();
   notebookClose();

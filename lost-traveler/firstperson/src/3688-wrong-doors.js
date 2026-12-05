@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- the look-alike signs at night (Day 1, scene 7)
-// While you look for さくら荘 (goal step 5), you can knock at the shops whose signs look like the card:
+// While you look for さくら荘 (goal step 'sakurasou'), you can knock at the shops whose signs look like the card:
 // さくら書店 (a bookshop), さくま歯科 (a dentist), くらや (a shop). Each answers kindly and points you on.
 // The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
 VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
@@ -19,4 +19,4 @@ const WRONG_DOORS = [
     { jp: 'さくら{荘|そう}？ うちは「くらや」。「さ」が ないでしょう？ もう すこし {駅|えき}の ほうです。', ro: 'Sakura-sō? Uchi wa "Kuraya". "Sa" ga nai deshō? Mō sukoshi eki no hō desu.', en: 'Sakura-sō? We\'re "Kuraya". No さ, see? It\'s a bit further toward the station.', zh: 'さくら荘？我们是"くらや"。没有"さ"吧？再往车站那边走一点。', act: 'point', end: true },
   ] } },
 ];
-for (const d of WRONG_DOORS) addAction(d.x, d.z, 1.6, () => 'nokku', () => startTalk(d.script), () => !talking && goalStep === 5);
+for (const d of WRONG_DOORS) addAction(d.x, d.z, 1.6, () => 'nokku', () => startTalk(d.script), () => !talking && goalStep === goalAt('sakurasou'));

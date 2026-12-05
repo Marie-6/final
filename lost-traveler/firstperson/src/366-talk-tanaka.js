@@ -39,10 +39,10 @@ const TANAKA_DAY1 = {
     { id: 'lv2', jp: 'すごいですね！じゃあ、{今日|きょう}の クラスは ふくしゅうですね。', ro: 'Sugoi desu ne! Jā, kyō no kurasu wa fukushū desu ne.', en: "Amazing! Then today's class will be review for you.", zh: '真厉害！那今天的课对你来说是复习呢。', face: 'surprised', next: 'class' },
     { id: 'lv3', jp: 'わあ、すごい！でも、この {学校|がっこう}は {初級|しょきゅう}から ですよ。', ro: 'Wā, sugoi! Demo, kono gakkō wa shokyū kara desu yo.', en: 'Wow, impressive! But this school starts from the beginner level.', zh: '哇，真厉害！不过这所学校是从初级开始的哦。', face: 'surprised', next: 'class' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
-    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 2 },
+    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 'class' },
     { id: 'again', by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
-addAction(-20.6, 13.25, 1.4, () => 'yobu', () => startTalk(() => goalStep >= 5 ? TANAKA_AFTER : goalStep === 4 ? TANAKA_ROOM : TANAKA_DAY1),
+addAction(-20.6, 13.25, 1.4, () => 'yobu', () => startTalk(() => goalStep >= goalAt('sakurasou') ? TANAKA_AFTER : goalStep === goalAt('tanakaRoom') ? TANAKA_ROOM : TANAKA_DAY1),
   () => !talking && player.pos.z > 12.6, SCH.FL);   // only from the hallway side, not from inside the 職員室   // after the café: 3662

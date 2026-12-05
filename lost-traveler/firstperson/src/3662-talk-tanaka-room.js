@@ -21,7 +21,7 @@ const TANAKA_ROOM = {
     { id: 'coffee', jp: 'ふふ、コーヒーは もう {飲|の}みましたね。どこに とまりますか？', ro: 'Fufu, kōhī wa mō nomimashita ne. Doko ni tomarimasu ka?', en: 'Heh, you already had your coffee. Where are you staying?', zh: '呵呵，咖啡你已经喝过了。你住在哪里？', face: 'smile', next: 'ask' },
     { id: 'dunno', jp: 'えっ、わからない？ {大変|たいへん}ですね！', ro: 'E, wakaranai? Taihen desu ne!', en: "You don't know? Oh no!", zh: '诶，不知道？那可不好办！', face: 'surprised' },
     { jp: 'だいじょうぶ。わたしの {友|とも}だちの {佐藤|さとう}さんが、さくら{荘|そう}を やっています。', ro: 'Daijōbu. Watashi no tomodachi no Satō-san ga, Sakura-sō o yatte imasu.', en: 'Don\'t worry. My friend Satō-san runs a guesthouse, Sakura-sō.', zh: '没关系。我的朋友佐藤先生开了一家民宿，叫さくら荘。', face: 'smile' },
-    { by: 'narr', jp: '（{田中|たなか}{先生|せんせい}が カードに「さくら{荘|そう}」と {書|か}いた）', ro: '(Tanaka-sensei ga kādo ni "Sakura-sō" to kaita)', en: '(Tanaka-sensei writes さくら荘 on a card for you.)', zh: '（田中老师在卡片上写了"さくら荘"。）', goal: 5 },
+    { by: 'narr', jp: '（{田中|たなか}{先生|せんせい}が カードに「さくら{荘|そう}」と {書|か}いた）', ro: '(Tanaka-sensei ga kādo ni "Sakura-sō" to kaita)', en: '(Tanaka-sensei writes さくら荘 on a card for you.)', zh: '（田中老师在卡片上写了"さくら荘"。）', goal: 'sakurasou' },
     { jp: 'この カードと {同|おな}じ {看板|かんばん}を さがしてください。', ro: 'Kono kādo to onaji kanban o sagashite kudasai.', en: 'Look for the sign that matches this card.', zh: '请找和这张卡片一样的招牌。', act: 'point' },
     { jp: '{駅|えき}の ほうですよ。{似|に}ている {看板|かんばん}に {気|き}をつけてね。', ro: 'Eki no hō desu yo. Nite iru kanban ni ki o tsukete ne.', en: "It's toward the station. Watch out for signs that look alike!", zh: '在车站那边。小心长得很像的招牌哦。' },
     { jp: 'じゃあ、また あした！', ro: 'Jā, mata ashita!', en: 'See you tomorrow!', zh: '那么，明天见！', face: 'smile', act: 'wave', end: true, time: 'yoru' },

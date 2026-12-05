@@ -45,7 +45,7 @@ function newDayMorning(night) {
       player.pos.lerpVectors(a, c, out); player.yaw = y0 + (y1 - y0) * out;
     }, () => { eyeY = 1.62; player.pitch = 0; });
     speak('おはようございます', 'narr');
-    if (goalStep === 7) setTimeout(() => goalReach(8), 2800);   // 329: today's first mission
+    if (goalStep === goalAt('day1done')) setTimeout(() => goalReach(goalAt('jihanki')), 2800);   // 329: today's first mission
     toast(`<b>おはようございます！</b> · ${lang === 'en' ? 'ohayō gozaimasu · Good morning!' : '早上好！'}`, 3000);
   }, 2600);
 }
