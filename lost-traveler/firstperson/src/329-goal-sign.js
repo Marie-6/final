@@ -23,7 +23,7 @@ const GOAL_STEPS = [
   { id: 'tanakaRoom', name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['田中','たなか'],['先生','せんせい'],['に ',''],['住','す'],['む ところを きく','']], en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
     prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
-  { id: 'sakurasou', name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['カードと ',''],['同','おな'],['じ ',''],['看板','かんばん'],['を さがす','']], en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
+  { id: 'sakurasou', name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['さくら',''],['荘','そう'],['の ',''],['看板','かんばん'],['を さがす','']], en: 'Find the さくら荘 sign', zh: '找到「さくら荘」的招牌',
     hint: { en: 'Toward the station, on the left of the street', zh: '在车站那边，街道的左边' },
     prev: [['受付', 'うけつけ']], next: [['ばんごはん', '']], at: () => ({ x: SKS.wall + .4, z: SKS.door ? SKS.door.z : -33.75, y: .15 }) },   // 佐藤さん's door (3689)
   // dinner: finish a meal anywhere, the ramen counter or a konbini hot snack (36990-eat-dinner.js); the pin shows the nearer door

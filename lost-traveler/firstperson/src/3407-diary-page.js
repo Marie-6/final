@@ -65,6 +65,7 @@ const dyOrder = L => { const n = L.opts.length, s = [...L.key].reduce((a, c) => 
 #nbk .tabs{position:absolute;top:84px;right:-30px;display:flex;flex-direction:column;gap:6px}
 #nbk .tab{writing-mode:vertical-rl;padding:14px 6px;border:0;border-radius:0 8px 8px 0;background:#CFC6AE;color:rgba(29,43,74,.55);font:900 13px var(--font);letter-spacing:.2em;cursor:pointer;box-shadow:inset 6px 0 6px -4px rgba(29,43,74,.35)}
 #nbk .tab:hover{background:#E2DAC4}
+#nbk .tab .bl small{margin:0 2px 0 0;font-size:9.5px;letter-spacing:.06em}
 #nbk .tab.on{background:var(--pg);color:var(--ink);box-shadow:2px 2px 0 rgba(5,10,20,.25)}
 #nbk .dnav{margin-left:auto;display:flex;gap:4px}
 #nbk .dnav button{width:28px;height:28px;border:0;border-radius:50%;background:rgba(29,43,74,.08);color:var(--ink);font:900 16px var(--font);cursor:pointer}
@@ -107,7 +108,7 @@ const dyOrder = L => { const n = L.opts.length, s = [...L.key].reduce((a, c) => 
   document.head.appendChild(st);
   const book = nbkEl.querySelector('.book'), tabs = document.createElement('div');
   tabs.className = 'tabs';
-  tabs.innerHTML = '<button type="button" class="tab on" data-tab="">てちょう</button><button type="button" class="tab" data-tab="dy">にっき</button>';
+  tabs.innerHTML = '<button type="button" class="tab on" data-tab="">' + uiBtnLabel('てちょう', 'Notebook', '手帐') + '</button><button type="button" class="tab" data-tab="dy">' + uiBtnLabel('にっき', 'Diary', '日记') + '</button>';
   book.prepend(tabs);
   book.insertAdjacentHTML('beforeend', `
 <div class="pg l dyp"><div class="top"><span class="seal">${uiIcon('book', '#FFC93C', 15)}</span><div><b>にっき</b><br><span class="dday"></span></div><span class="dnav"><button type="button" class="dprev">‹</button><button type="button" class="dnext">›</button></span></div>
