@@ -44,6 +44,7 @@ fs.mkdirSync(cacheDir, { recursive: true });
 const cache = readJson(cacheManifest);
 
 async function make(voiceId, rate, text, out) {
+  fs.mkdirSync(cacheDir, { recursive: true });   // --save deletes the folder, maybe while this helper is still running
   if (voiceId.startsWith('fish-')) {
     if (!fishKey) throw new Error('no FISH_KEY');
     const r = await fetch('https://api.fish.audio/v1/tts', {
@@ -79,6 +80,7 @@ function line(voiceId, rate, text) {
   if (!pending.has(k)) {
     const file = fileFor(k);
     const p = make(voiceId, rate, text, path.join(cacheDir, file)).then(() => {
+      for (const c of Object.keys(cache)) if (!fs.existsSync(path.join(cacheDir, cache[c]))) delete cache[c];   // lines already moved by --save
       cache[k] = file; fs.writeFileSync(cacheManifest, JSON.stringify(cache, null, 1));
       console.log('made', voiceId.slice(0, 13), rate, text);
       return path.join(cacheDir, file);
