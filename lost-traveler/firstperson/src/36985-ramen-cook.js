@@ -185,7 +185,7 @@ function placeRamenCook() {
     }, () => {
       bite.visible = false; restSticks();
       if (S.bites >= 4) setTimeout(() => {
-        cookSay(COOK_LINES.gochiso);
+        cookSay(COOK_LINES.gochiso); dinnerEaten();   // 36990
         setTimeout(() => S.where === 'down' && toast(`<kbd>E</kbd> ${rubyHTML([['上', 'あ'], ['げる', '']])}<br><small>${tmTr('Put the bowl back up on the counter for the cook.', '把碗放回台上，让厨师收走。')}</small>`, 3200), 2600);
       }, 300);
     });

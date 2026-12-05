@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- things you can do in room 201 (2593-build-my-room.js)
 // Light switches (one per room), the TV, the kitchen tap and kettle, the washbasin, the toilet, the bath,
-// and the bed. The day's last mission (goal step 6): sit on the bedroom desk chair → the にっき opens (3407); its おやすみなさい ends the day.
+// and the bed. The day's last mission (goal step 'diary'): sit on the bedroom desk chair → the にっき opens (3407); its おやすみなさい ends the day.
 // Sitting (dining chairs, sofa, desk chair) uses the seats added in 2593.
 VERBS.denkiOn = { r: [['電気', 'でんき'], ['を', ''], ['つける', '']], ro: 'denki o tsukeru', en: 'Turn on the light', zh: '开灯' };
 VERBS.denkiOff = { r: [['電気', 'でんき'], ['を', ''], ['消', 'け'], ['す', '']], ro: 'denki o kesu', en: 'Turn off the light', zh: '关灯' };
@@ -29,7 +29,7 @@ r201Act(-12.85, -28.45, () => 'nagasu', () => r201Flush());
 r201Act(-11.5, -28.3, () => 'furo', () => r201Bath());
 // the bed: at bedtime it opens the diary
 r201Act(-16.6, -28.35, () => 'neru', () => {
-  if (goalStep === 6) { r201Say('ねる まえに、つくえで にっきを かきましょう。', 'Before bed, write your diary at the desk.', '睡觉前，先在书桌前写日记吧。'); return; }
+  if (goalStep === goalAt('diary')) { r201Say('ねる まえに、つくえで にっきを かきましょう。', 'Before bed, write your diary at the desk.', '睡觉前，先在书桌前写日记吧。'); return; }
   r201Lie();   // 36925: lie down a moment, not sleepy yet
 });
 
@@ -53,4 +53,4 @@ r201Act(-16.6, -28.35, () => 'neru', () => {
 })();
 
 // the day's last mission: sitting down at the bedroom desk at bedtime opens the diary
-onSitHooks.push(s => { const d = R201.deskSeat; if (d && goalStep === 6 && Math.abs(s.x - d.x) < .05 && Math.abs(s.z - d.z) < .05) diaryOpen(); });
+onSitHooks.push(s => { const d = R201.deskSeat; if (d && goalStep === goalAt('diary') && Math.abs(s.x - d.x) < .05 && Math.abs(s.z - d.z) < .05) diaryOpen(); });

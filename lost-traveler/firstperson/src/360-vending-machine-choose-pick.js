@@ -51,7 +51,7 @@ function buyDrink(m, it) {
       dm.scale.setScalar(1 - .3 * p);
       dm.position.lerpVectors(out, hand, p); dm.rotation.x = Math.PI / 2 * (1 - p); dm.rotation.y = (yaw + Math.PI / 2) * (1 - p) + player.yaw * p;
     }
-  }, () => { scene.remove(dm); holdDrink(d, it.hot); if (goalStep === 8) goalReach(9);   // 329: day 2's first mission
+  }, () => { scene.remove(dm); holdDrink(d, it.hot); if (goalStep === goalAt('jihanki')) goalReach(goalAt('school2'));   // 329: day 2's first mission
     toast(`${rubyHTML(d.r)} ${it.hot ? '(あたたか〜い)' : '(つめた〜い)'}`, 2200); });
 }
 function holdDrink(d, hot) {

@@ -55,6 +55,7 @@ const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>`
 function uiIcon(name, color = '#fff', size = 18) {
   const P = {
     cup: '<path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/>',
+    bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 21h6"/><path d="M14 3l-3 7M18 4l-5 6"/>',
     book: '<path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h11v-4"/><path d="M9 7h5"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
     purse: '<path d="M3 10h18v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M8 10V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0v3"/>',

@@ -143,7 +143,7 @@ function talkShow(line, after) {
   const role = by === 'me' ? (lang === 'en' ? 'you' : '你') : by === 'npc' && T.known && TALK_ROLE[S.who] ? TALK_ROLE[S.who][lang] || TALK_ROLE[S.who].en : '';
   talkQ('.role').textContent = role; talkQ('.dlg').dataset.by = by;
   if (line.pay) walletPay(line.pay);    // 327-hud.js
-  if (line.goal) goalReach(line.goal);  // 329-goal-sign.js
+  if (line.goal) goalReach(goalAt(line.goal));  // 329-goal-sign.js
   diaryTalk(S.who, line);               // 3406-diary-log.js
   const pt = talkQ('.pt');
   if (people3d[S.who] || (by === 'narr' && !T.shown)) pt.classList.remove('in');   // 3D people need no portrait

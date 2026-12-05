@@ -78,7 +78,7 @@ function kbEatBite() {
   }, () => {
     b.bit = false;
     if (H.bites.some(x => x.left > 0)) return;
-    camera.remove(H.g); if (holding === H) holding = null;
+    camera.remove(H.g); if (holding === H) holding = null; dinnerEaten();   // 36990
     toast(lang === 'en' ? 'ごちそうさまでした！ · gochisōsama deshita · That was good!' : 'ごちそうさまでした！ · 我吃好了', 2200);
   });
 }

@@ -20,7 +20,7 @@ function saveSpotTake() {
 function saveWrite() {
   if (!saveOn) return;
   saveSpotTake();
-  const s = JSON.stringify({ v: 1, day: gameDay, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot, home: homeSave() });   // home: your konbini shopping (36989)
+  const s = JSON.stringify({ v: 2, day: gameDay, yen, confidence, goal: GOAL_STEPS[goalStep].id, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot, home: homeSave() });   // home: your konbini shopping (36989)
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
@@ -34,9 +34,12 @@ function saveLoad() {
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
   homeLoad(s.home);                                       // 36989: what you bought, in your hands, on the table, in the fridge
-  if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
-  if (goalStep === 7) { gameDay = Math.max(gameDay, 2); goalStep = 8; }   // saved on the Day 1 クリア card (slept, or saved before waking existed): it's the next morning, day 2's first mission (329)
-  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 7 ? 'asa' : goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
+  // v2 saves the step's id; v1 saved its number, from before ばんごはん was added (those steps, in their old order)
+  const V1_STEPS = ['ekiin', 'uketsuke', 'class', 'cafe', 'tanakaRoom', 'sakurasou', 'diary', 'day1done', 'jihanki', 'school2', 'tsuzuku'];
+  const g = goalAt(typeof s.goal === 'number' ? V1_STEPS[s.goal] : s.goal);
+  if (g > goalStep) { goalStep = g; goalPaint(); }
+  if (goalStep === goalAt('day1done')) { gameDay = Math.max(gameDay, 2); goalStep = goalAt('jihanki'); }   // saved on the Day 1 クリア card (slept, or saved before waking existed): it's the next morning, day 2's first mission (329)
+  if (goalStep >= goalAt('cafe') && !params.get('t')) setTime(goalStep >= goalAt('day1done') ? 'asa' : goalStep >= goalAt('sakurasou') ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
   goalPaint(); hudPaint();   // the goal card shows the day (3271)
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;

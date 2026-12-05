@@ -117,7 +117,7 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200), goalReach(3), timeFade('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
+  if (done) toast(lessonT('after'), 3200), goalReach(goalAt('cafe')), timeFade('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
   if (done) diaryNote('class');   // 3406-diary-log.js
 }
 function lessonRender() {

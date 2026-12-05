@@ -9348,6 +9348,7 @@ const paperRuby = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>`
 function uiIcon(name, color = '#fff', size = 18) {
   const P = {
     cup: '<path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/>',
+    bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 21h6"/><path d="M14 3l-3 7M18 4l-5 6"/>',
     book: '<path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h11v-4"/><path d="M9 7h5"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
     purse: '<path d="M3 10h18v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M8 10V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0v3"/>',
@@ -9974,43 +9975,49 @@ uiSetApply();
 //   - in the world: an amber label + ▼ over the place (a big ▼ + metres once you're close), or an edge dot + ▸ when it's
 //     off to the side or behind you: from any angle one of them is always on screen (the free step has neither)
 // Hidden during conversations, in class and in settings.
-//   goalReach(n)  moves the sign to step n (it never goes back). Hooks: a script line with goal: n (365), 362 after class.
+//   goalReach(n)  moves the sign to step n (it never goes back). Steps have ids: goalAt('diary') gives the number.
+//   Hooks: a script line with goal: 'id' (365), 362 after class, 36990 after dinner. The save keeps the id (3693).
 const GOAL_STEPS = [
-  { name: [['駅員', 'えきいん'], ['さん', '']], icon: 'person', ro: 'Ekiin-san', ja: [['駅員','えきいん'],['さんに ',''],['学校','がっこう'],['への ',''],['道','みち'],['を きく','']], en: 'Ask the way to the school', zh: '问去学校的路',
+  { id: 'ekiin', name: [['駅員', 'えきいん'], ['さん', '']], icon: 'person', ro: 'Ekiin-san', ja: [['駅員','えきいん'],['さんに ',''],['学校','がっこう'],['への ',''],['道','みち'],['を きく','']], en: 'Ask the way to the school', zh: '问去学校的路',
     hint: { en: 'The station office window (窓口), by the ticket gates', zh: '车站的窗口，在检票口旁边' },
     prev: [['電車', 'でんしゃ']], next: [['受付', 'うけつけ']], at: () => ({ x: 8.6, z: -87.6, y: .15 }) },   // the 窓口 (3686, 3687)
-  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['先生','せんせい'],['に あいさつする','']], en: 'Greet the teacher', zh: '跟老师打招呼',
+  { id: 'uketsuke', name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['先生','せんせい'],['に あいさつする','']], en: 'Greet the teacher', zh: '跟老师打招呼',
     hint: { en: 'Inside the school, on the left of the street', zh: '在街道左边的学校里' },
     prev: [['みなと', ''], ['駅', 'えき']], next: [['教室', 'きょうしつ']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
-  { name: [['教室', 'きょうしつ']], icon: 'school', ro: 'Kyōshitsu', ja: [['教室','きょうしつ'],['で ',''],['席','せき'],['に すわる','']], en: 'Take the class: sit at a desk', zh: '去上课：在课桌前坐下',
+  { id: 'class', name: [['教室', 'きょうしつ']], icon: 'school', ro: 'Kyōshitsu', ja: [['教室','きょうしつ'],['で ',''],['席','せき'],['に すわる','']], en: 'Take the class: sit at a desk', zh: '去上课：在课桌前坐下',
     hint: { en: 'Down the school hallway', zh: '沿着学校的走廊走' },
     prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
-  { name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', ja: [['カフェで コーヒーを ',''],['注文','ちゅうもん'],['する','']], en: 'Order a coffee', zh: '点一杯咖啡',
+  { id: 'cafe', name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', ja: [['カフェで コーヒーを ',''],['注文','ちゅうもん'],['する','']], en: 'Order a coffee', zh: '点一杯咖啡',
     hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
     prev: [['教室', 'きょうしつ']], next: [['受付', 'うけつけ']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
   // after the café (3662-talk-tanaka-room.js → 3688-wrong-doors.js → 3689-talk-sato.js → 3407-diary-page.js)
-  { name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['田中','たなか'],['先生','せんせい'],['に ',''],['住','す'],['む ところを きく','']], en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
+  { id: 'tanakaRoom', name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['田中','たなか'],['先生','せんせい'],['に ',''],['住','す'],['む ところを きく','']], en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
     prev: [['カフェ', '']], next: [['さくら', ''], ['荘', 'そう']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }) },
-  { name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['カードと ',''],['同','おな'],['じ ',''],['看板','かんばん'],['を さがす','']], en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
+  { id: 'sakurasou', name: [['さくら', ''], ['荘', 'そう']], icon: 'flower', ro: 'Sakura-sō', ja: [['カードと ',''],['同','おな'],['じ ',''],['看板','かんばん'],['を さがす','']], en: 'Find the sign that matches the card', zh: '找到和卡片一样的招牌',
     hint: { en: 'Toward the station, on the left of the street', zh: '在车站那边，街道的左边' },
-    prev: [['受付', 'うけつけ']], next: [['にっき', '']], at: () => ({ x: SKS.wall + .4, z: SKS.door ? SKS.door.z : -33.75, y: .15 }) },   // 佐藤さん's door (3689)
+    prev: [['受付', 'うけつけ']], next: [['ばんごはん', '']], at: () => ({ x: SKS.wall + .4, z: SKS.door ? SKS.door.z : -33.75, y: .15 }) },   // 佐藤さん's door (3689)
+  // dinner: finish a meal anywhere, the ramen counter or a konbini hot snack (36990-eat-dinner.js); the pin shows the nearer door
+  { id: 'dinner', name: [['ばんごはん', '']], icon: 'bowl', ro: 'Bangohan', ja: [['晩','ばん'],['ごはんを ',''],['食','た'],['べる','']], en: 'Eat dinner: ramen or the konbini', zh: '吃晚饭：拉面或便利店',
+    hint: { en: 'The ramen shop or the konbini, on the street', zh: '街上的拉面店或便利店' },
+    prev: [['さくら', ''], ['荘', 'そう']], next: [['にっき', '']], at: () => dinnerSpot() },
   // the last mission of every day: sit at the desk in your bedroom and write the diary (3692 opens it), then おやすみなさい
-  { name: [['にっき', '']], icon: 'book', ro: 'Nikki', ja: [['机','つくえ'],['で ',''],['日記','にっき'],['を ',''],['書','か'],['く','']], en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
+  { id: 'diary', name: [['にっき', '']], icon: 'book', ro: 'Nikki', ja: [['机','つくえ'],['で ',''],['日記','にっき'],['を ',''],['書','か'],['く','']], en: 'Sit at your desk and write your diary', zh: '坐到书桌前写日记',
     hint: { en: 'Room 201, the bedroom: sit on the desk chair, then press おやすみなさい', zh: '201号房间的卧室：坐到书桌椅子上，再按 おやすみなさい' },
-    prev: [['さくら', ''], ['荘', 'そう']], next: [['おやすみ', '']], at: () => ({ x: -16.95, z: -29.5, y: 3.0 }) },   // the desk chair (2595)
-  { name: [['2', ''], ['日目', 'にちめ']], icon: 'flower', ro: 'Futsuka-me', ja: [['1',''],['日目','にちめ'],[' クリア！','']], en: 'Day 1 complete! A new day in みなと', zh: '第一天完成！みなと的新一天', hint: null,
+    prev: [['ばんごはん', '']], next: [['おやすみ', '']], at: () => ({ x: -16.95, z: -29.5, y: 3.0 }) },   // the desk chair (2595)
+  { id: 'day1done', name: [['2', ''], ['日目', 'にちめ']], icon: 'flower', ro: 'Futsuka-me', ja: [['1',''],['日目','にちめ'],[' クリア！','']], en: 'Day 1 complete! A new day in みなと', zh: '第一天完成！みなと的新一天', hint: null,
     prev: [['にっき', '']], next: [['2', ''], ['日目', 'にちめ']], done: true, at: () => null },   // after sleeping you wake up on day 2 (3694)
   // ---- Day 2 (a first sketch until the real day 2 is built). day: 2 → its own progress dots; reach: walk within r m and it's done
-  { day: 2, name: [['自販機', 'じはんき']], icon: 'cup', ro: 'Jihanki', ja: [['自販機','じはんき'],['で ',''],['飲','の'],['み',''],['物','もの'],['を ',''],['買','か'],['う','']], en: 'Buy a morning drink at a vending machine', zh: '在自动售货机买一瓶早上的饮料',
+  { id: 'jihanki', day: 2, name: [['自販機', 'じはんき']], icon: 'cup', ro: 'Jihanki', ja: [['自販機','じはんき'],['で ',''],['飲','の'],['み',''],['物','もの'],['を ',''],['買','か'],['う','']], en: 'Buy a morning drink at a vending machine', zh: '在自动售货机买一瓶早上的饮料',
     hint: { en: 'Out on the street, south of さくら荘', zh: '在さくら荘南边的街上' },
     prev: [['さくら', ''], ['荘', 'そう']], next: [['学校', 'がっこう']], at: () => ({ x: -4.85, z: -59, y: .15 }) },   // 360 buyDrink moves on
-  { day: 2, name: [['学校', 'がっこう']], icon: 'school', ro: 'Gakkō', ja: [['歩','ある'],['いて ',''],['学校','がっこう'],['へ ',''],['行','い'],['く','']], en: 'Walk to school for your second class', zh: '走去学校上第二节课',
+  { id: 'school2', day: 2, name: [['学校', 'がっこう']], icon: 'school', ro: 'Gakkō', ja: [['歩','ある'],['いて ',''],['学校','がっこう'],['へ ',''],['行','い'],['く','']], en: 'Walk to school for your second class', zh: '走去学校上第二节课',
     hint: { en: 'The language school, up the street', zh: '在街道那头的语言学校' },
     prev: [['自販機', 'じはんき']], next: [['つづく', '']], at: () => ({ x: -20.6, z: 13.25, y: SCH.FL }), reach: 2.5 },
-  { day: 2, name: [['つづく', '']], icon: 'flower', ro: 'Tsuzuku', ja: [['2',''],['日目','ふつかめ'],['は つづく…','']], en: 'Day 2 continues soon…', zh: '第二天，待续……', hint: null,
+  { id: 'tsuzuku', day: 2, name: [['つづく', '']], icon: 'flower', ro: 'Tsuzuku', ja: [['2',''],['日目','ふつかめ'],['は つづく…','']], en: 'Day 2 continues soon…', zh: '第二天，待续……', hint: null,
     prev: [['学校', 'がっこう']], next: [['3', ''], ['日目', 'にちめ']], done: true, at: () => null },
 ];
+const goalAt = id => GOAL_STEPS.findIndex(s => s.id === id);   // a step's number by its id: use this, never a bare number
 const goalDay = s => s.day || 1;   // which day a step belongs to
 let goalStep = 0;
 const goalEl = (() => {
@@ -10114,7 +10121,7 @@ function goalReach(n) {
   if (n <= goalStep || !GOAL_STEPS[n]) return;
   goalStep = n; goalPaint();
   goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved');
-  if (n === 2) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
+  if (n === goalAt('class')) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
 }
 // where to go: turn the arrow toward the place, show how far, and float a pin over it when it's in front of you
 const goalV = new THREE.Vector3();
@@ -10592,7 +10599,7 @@ function diaryStats() {
 // Left page: today's entry, built from the log (3406-diary-log.js) as past-tense sentences with one blank each.
 // Pick the right word for the blank and the line is written in; tap a written line to hear it. Flip back with ‹ › to earlier days.
 // Right page: today at a glance (stamps, words, yen, people you met).
-// Ending the day: after 佐藤さん's おやすみなさい (goal step 6, 3689-talk-sato.js), or any time with ?debug, an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
+// Ending the day: after 佐藤さん's おやすみなさい and dinner (goal step 'diary', 36990), or any time with ?debug, an おやすみなさい button saves the page to localStorage 'diary' and starts a new one.
 // (To clear old pages: localStorage.removeItem('diary'))
 let DY_HIST = []; try { DY_HIST = JSON.parse(localStorage.getItem('diary') || '[]') || []; } catch (e) {}
 let DY_FILL = {}, dyView = -1, dySaid = [];   // chosen word per line today; -1 = today's page, else an index into DY_HIST; what each shown line says
@@ -10743,7 +10750,7 @@ function diaryPaint() {
     + row('ことば', en ? 'NEW WORDS' : '新词', `× ${S.words}`)
     + row('{使|つか}ったお{金|かね}', en ? 'YEN SPENT' : '花的钱', `${S.yen}円`)
     + row('{会|あ}った{人|ひと}', en ? 'PEOPLE YOU MET' : '遇见的人', S.met.length ? dyR(S.met.map(w => DY_WHO[w] || w).join('、')) : '—', 'who');
-  q('.dsl').innerHTML = !past && (params.has('debug') || goalStep === 6) ? `<button type="button" class="dsleep">おやすみなさい${goalStep === 6 ? '' : '<small>TEST</small>'}</button>` : '';
+  q('.dsl').innerHTML = !past && (params.has('debug') || goalStep === goalAt('diary')) ? `<button type="button" class="dsleep">おやすみなさい${goalStep === goalAt('diary') ? '' : '<small>TEST</small>'}</button>` : '';
   q('.dlb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
 }
 function diaryTab(on) {
@@ -10756,7 +10763,7 @@ function diaryOpen() { notebookOpen(); diaryTab(true); }   // for the end of the
 function diaryEndDay() {
   const lines = diaryLines().map(L => { const s = dyFill(L, L.opts[DY_FILL[L.key] ?? 0]); return { jp: s.jp, say: s.say, ro: s.ro, en: s.en, zh: s.zh }; });
   DY_HIST.push({ date: dyDate(new Date()), lines, stats: diaryStats() });
-  if (goalStep === 6) goalReach(7);   // 329: Day 1 complete
+  if (goalStep === goalAt('diary')) goalReach(goalAt('day1done'));   // 329: Day 1 complete
   try { localStorage.setItem('diary', JSON.stringify(DY_HIST)); } catch (e) {}
   DIARY_LOG = []; DY_FILL = {}; diaryDayStart();
   notebookClose();
@@ -10907,7 +10914,7 @@ function buyDrink(m, it) {
       dm.scale.setScalar(1 - .3 * p);
       dm.position.lerpVectors(out, hand, p); dm.rotation.x = Math.PI / 2 * (1 - p); dm.rotation.y = (yaw + Math.PI / 2) * (1 - p) + player.yaw * p;
     }
-  }, () => { scene.remove(dm); holdDrink(d, it.hot); if (goalStep === 8) goalReach(9);   // 329: day 2's first mission
+  }, () => { scene.remove(dm); holdDrink(d, it.hot); if (goalStep === goalAt('jihanki')) goalReach(goalAt('school2'));   // 329: day 2's first mission
     toast(`${rubyHTML(d.r)} ${it.hot ? '(あたたか〜い)' : '(つめた〜い)'}`, 2200); });
 }
 function holdDrink(d, hot) {
@@ -11401,7 +11408,7 @@ function classBegins() {
 function lessonClose(done) {
   lessonStopMic(); stopVoice();
   lessonStep = -1; lessonEl.classList.remove('on');
-  if (done) toast(lessonT('after'), 3200), goalReach(3), timeFade('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
+  if (done) toast(lessonT('after'), 3200), goalReach(goalAt('cafe')), timeFade('hiru');   // 329-goal-sign.js: next stop, the café · class is over, it's noon (280)
   if (done) diaryNote('class');   // 3406-diary-log.js
 }
 function lessonRender() {
@@ -11838,7 +11845,7 @@ function talkShow(line, after) {
   const role = by === 'me' ? (lang === 'en' ? 'you' : '你') : by === 'npc' && T.known && TALK_ROLE[S.who] ? TALK_ROLE[S.who][lang] || TALK_ROLE[S.who].en : '';
   talkQ('.role').textContent = role; talkQ('.dlg').dataset.by = by;
   if (line.pay) walletPay(line.pay);    // 327-hud.js
-  if (line.goal) goalReach(line.goal);  // 329-goal-sign.js
+  if (line.goal) goalReach(goalAt(line.goal));  // 329-goal-sign.js
   diaryTalk(S.who, line);               // 3406-diary-log.js
   const pt = talkQ('.pt');
   if (people3d[S.who] || (by === 'narr' && !T.shown)) pt.classList.remove('in');   // 3D people need no portrait
@@ -12206,12 +12213,12 @@ const TANAKA_DAY1 = {
     { id: 'lv2', jp: 'すごいですね！じゃあ、{今日|きょう}の クラスは ふくしゅうですね。', ro: 'Sugoi desu ne! Jā, kyō no kurasu wa fukushū desu ne.', en: "Amazing! Then today's class will be review for you.", zh: '真厉害！那今天的课对你来说是复习呢。', face: 'surprised', next: 'class' },
     { id: 'lv3', jp: 'わあ、すごい！でも、この {学校|がっこう}は {初級|しょきゅう}から ですよ。', ro: 'Wā, sugoi! Demo, kono gakkō wa shokyū kara desu yo.', en: 'Wow, impressive! But this school starts from the beginner level.', zh: '哇，真厉害！不过这所学校是从初级开始的哦。', face: 'surprised', next: 'class' },
     { id: 'class', jp: '{初級|しょきゅう}クラスは あちらです。', ro: 'Shokyū kurasu wa achira desu.', en: 'The beginner class is over there.', zh: '初级班在那边。', act: 'point' },
-    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 2 },
+    { jp: 'がんばってください！', ro: 'Ganbatte kudasai!', en: 'Do your best!', zh: '加油！', face: 'smile', act: 'wave', end: true, goal: 'class' },
     { id: 'again', by: 'narr', sfx: 'bell', jp: 'チーン♪', ro: 'chīn', en: '(You ring the bell.)', zh: '（你按了铃。）' },
     { jp: 'あ、%NAME%さん。また {会|あ}いましたね。', ro: 'A, %RO%-san. Mata aimashita ne.', en: 'Oh, %RO%-san. We meet again.', zh: '啊，%RO%同学，又见面了。', face: 'smile', act: 'nod', next: 'class' },
   ],
 };
-addAction(-20.6, 13.25, 1.4, () => 'yobu', () => startTalk(() => goalStep >= 5 ? TANAKA_AFTER : goalStep === 4 ? TANAKA_ROOM : TANAKA_DAY1),
+addAction(-20.6, 13.25, 1.4, () => 'yobu', () => startTalk(() => goalStep >= goalAt('sakurasou') ? TANAKA_AFTER : goalStep === goalAt('tanakaRoom') ? TANAKA_ROOM : TANAKA_DAY1),
   () => !talking && player.pos.z > 12.6, SCH.FL);   // only from the hallway side, not from inside the 職員室   // after the café: 3662
 //@src 3662-talk-tanaka-room.js
 // ---------------------------------------------------------------- talk: back to 田中先生 after the café (Day 1, scene 6)
@@ -12237,7 +12244,7 @@ const TANAKA_ROOM = {
     { id: 'coffee', jp: 'ふふ、コーヒーは もう {飲|の}みましたね。どこに とまりますか？', ro: 'Fufu, kōhī wa mō nomimashita ne. Doko ni tomarimasu ka?', en: 'Heh, you already had your coffee. Where are you staying?', zh: '呵呵，咖啡你已经喝过了。你住在哪里？', face: 'smile', next: 'ask' },
     { id: 'dunno', jp: 'えっ、わからない？ {大変|たいへん}ですね！', ro: 'E, wakaranai? Taihen desu ne!', en: "You don't know? Oh no!", zh: '诶，不知道？那可不好办！', face: 'surprised' },
     { jp: 'だいじょうぶ。わたしの {友|とも}だちの {佐藤|さとう}さんが、さくら{荘|そう}を やっています。', ro: 'Daijōbu. Watashi no tomodachi no Satō-san ga, Sakura-sō o yatte imasu.', en: 'Don\'t worry. My friend Satō-san runs a guesthouse, Sakura-sō.', zh: '没关系。我的朋友佐藤先生开了一家民宿，叫さくら荘。', face: 'smile' },
-    { by: 'narr', jp: '（{田中|たなか}{先生|せんせい}が カードに「さくら{荘|そう}」と {書|か}いた）', ro: '(Tanaka-sensei ga kādo ni "Sakura-sō" to kaita)', en: '(Tanaka-sensei writes さくら荘 on a card for you.)', zh: '（田中老师在卡片上写了"さくら荘"。）', goal: 5 },
+    { by: 'narr', jp: '（{田中|たなか}{先生|せんせい}が カードに「さくら{荘|そう}」と {書|か}いた）', ro: '(Tanaka-sensei ga kādo ni "Sakura-sō" to kaita)', en: '(Tanaka-sensei writes さくら荘 on a card for you.)', zh: '（田中老师在卡片上写了"さくら荘"。）', goal: 'sakurasou' },
     { jp: 'この カードと {同|おな}じ {看板|かんばん}を さがしてください。', ro: 'Kono kādo to onaji kanban o sagashite kudasai.', en: 'Look for the sign that matches this card.', zh: '请找和这张卡片一样的招牌。', act: 'point' },
     { jp: '{駅|えき}の ほうですよ。{似|に}ている {看板|かんばん}に {気|き}をつけてね。', ro: 'Eki no hō desu yo. Nite iru kanban ni ki o tsukete ne.', en: "It's toward the station. Watch out for signs that look alike!", zh: '在车站那边。小心长得很像的招牌哦。' },
     { jp: 'じゃあ、また あした！', ro: 'Jā, mata ashita!', en: 'See you tomorrow!', zh: '那么，明天见！', face: 'smile', act: 'wave', end: true, time: 'yoru' },
@@ -12409,7 +12416,7 @@ const BARISTA_DAY1 = {
     { jp: 'ちょうど いただきます。{少々|しょうしょう} お{待|ま}ちください。', ro: 'Chōdo itadakimasu. Shōshō omachi kudasai.', en: 'Exact change, thank you. One moment, please.', zh: '正好，收您钱了。请稍等。', act: 'nod' },
     { by: 'narr', jp: '……', ro: '', en: '(She makes your coffee.)', zh: '（她在给你做咖啡。）', brew: true, wait: true },
     { jp: 'お{待|ま}たせしました。どうぞ！', ro: 'Omatase shimashita. Dōzo!', en: 'Sorry to keep you waiting. Here you go!', zh: '让您久等了。请慢用！', face: 'smile', act: 'offer', give: true },
-    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 4 },
+    { jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢光临！', face: 'smile', act: 'bow', end: true, goal: 'tanakaRoom' },
     { id: 'again', jp: 'あ、いらっしゃいませ！ また {来|き}て くれましたね。', ro: 'A, irasshaimase! Mata kite kuremashita ne.', en: 'Oh, welcome! You came back.', zh: '啊，欢迎光临！你又来了呢。', face: 'smile', act: 'nod', next: 'order' },
   ],
 };
@@ -12510,7 +12517,7 @@ const EKIIN = {
       ] },
     { id: 'when', jp: '{電車|でんしゃ}は {12分|じゅうにふん}ごとに {来|き}ますよ。{時刻表|じこくひょう}は こちらです。', ro: 'Densha wa jūni-fun goto ni kimasu yo. Jikokuhyō wa kochira desu.', en: 'A train comes every 12 minutes. The timetable is right here.', zh: '电车每12分钟一班。时刻表在这边。', act: 'point', next: 'more' },
     { id: 'ticket', jp: 'あちらの {券売機|けんばいき}で {買|か}えます。', ro: 'Achira no kenbaiki de kaemasu.', en: 'You can buy one at the ticket machines over there.', zh: '可以在那边的售票机买。', act: 'point', next: 'more' },
-    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true, goal: 1 },   // 329: next stop, the school's 受付
+    { id: 'bye', jp: 'お{気|き}をつけて いってらっしゃいませ。', ro: 'Oki o tsukete itterasshaimase.', en: 'Please take care on your way.', zh: '请路上小心。', face: 'smile', act: 'bow', end: true, goal: 'uketsuke' },   // 329: next stop, the school's 受付
     { id: 'again', jp: 'あ、また いらっしゃいましたね。', ro: 'A, mata irasshaimashita ne.', en: 'Oh, you came back.', zh: '啊，您又来了。', face: 'smile', act: 'nod', next: 'ask' },
   ],
 };
@@ -12562,7 +12569,7 @@ scene.add(EKIIN3D.root);
 }
 //@src 3688-wrong-doors.js
 // ---------------------------------------------------------------- the look-alike signs at night (Day 1, scene 7)
-// While you look for さくら荘 (goal step 5), you can knock at the shops whose signs look like the card:
+// While you look for さくら荘 (goal step 'sakurasou'), you can knock at the shops whose signs look like the card:
 // さくら書店 (a bookshop), さくま歯科 (a dentist), くらや (a shop). Each answers kindly and points you on.
 // The signs themselves are built in 260-build-everything.js; the real さくら荘 is 3689-talk-sato.js.
 VERBS.nokku = { r: [['ノックする', '']], ro: 'nokku suru', en: 'Knock', zh: '敲门' };
@@ -12582,11 +12589,11 @@ const WRONG_DOORS = [
     { jp: 'さくら{荘|そう}？ うちは「くらや」。「さ」が ないでしょう？ もう すこし {駅|えき}の ほうです。', ro: 'Sakura-sō? Uchi wa "Kuraya". "Sa" ga nai deshō? Mō sukoshi eki no hō desu.', en: 'Sakura-sō? We\'re "Kuraya". No さ, see? It\'s a bit further toward the station.', zh: 'さくら荘？我们是"くらや"。没有"さ"吧？再往车站那边走一点。', act: 'point', end: true },
   ] } },
 ];
-for (const d of WRONG_DOORS) addAction(d.x, d.z, 1.6, () => 'nokku', () => startTalk(d.script), () => !talking && goalStep === 5);
+for (const d of WRONG_DOORS) addAction(d.x, d.z, 1.6, () => 'nokku', () => startTalk(d.script), () => !talking && goalStep === goalAt('sakurasou'));
 //@src 3689-talk-sato.js
 // ---------------------------------------------------------------- talk: 佐藤さん at さくら荘 (Day 1, scene 8)
-// Knock at 101, the manager's door by the さくら荘 gate (2591-build-sakurasou.js), once Tanaka has given you the card (goal step 5).
-// He comes to the door in 3D (36891-sato-3d.js), voice Rupert (364). こんばんは, はじめまして again, then おやすみなさい. 佐藤さん asks you to buy breakfast at the konbini tomorrow.
+// Knock at 101, the manager's door by the さくら荘 gate (2591-build-sakurasou.js), once Tanaka has given you the card (goal step 'sakurasou').
+// He comes to the door in 3D (36891-sato-3d.js), voice Rupert (364). こんばんは, はじめまして again, then おやすみなさい. 佐藤さん asks if you've had dinner (the next mission, 36990) and to buy breakfast at the konbini tomorrow.
 // Saying おやすみなさい ends the talk and opens the にっき (3407-diary-page.js): fill it in, then sleep ends Day 1.
 TALK_ROLE.sato = { en: 'guesthouse owner · さくら荘', zh: '民宿老板 · さくら荘' };
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="sato"]{--who:#C0466A;--hair:#B1ABA4;--face-bg:#F4A9BE}' }));
@@ -12614,6 +12621,7 @@ const SATO_DAY1 = {
     { jp: '{佐藤|さとう}です。よろしく おねがいします。', ro: 'Satō desu. Yoroshiku onegaishimasu.', en: "I'm Satō. Nice to meet you.", zh: '我是佐藤。请多关照。', introduce: true, act: 'bow' },
     { jp: 'お{部屋|へや}は 2{階|かい}の {201|にまるいち}です。', ro: 'O-heya wa ni-kai no ni-maru-ichi desu.', en: 'Your room is 201, on the second floor.', zh: '你的房间是二楼的201号。', act: 'point' },
     { jp: 'あしたの {朝|あさ}、コンビニで {朝|あさ}ごはんを {買|か}ってきてくださいね。', ro: 'Ashita no asa, konbini de asagohan o katte kite kudasai ne.', en: 'Tomorrow morning, please go buy breakfast at the konbini.', zh: '明天早上，请去便利店买早饭哦。' },
+    { jp: '{晩|ばん}ごはんは まだですか？ ラーメン{屋|や}さんか コンビニが ありますよ。', ro: 'Bangohan wa mada desu ka? Rāmen-ya-san ka konbini ga arimasu yo.', en: "Have you had dinner yet? There's a ramen shop, or the konbini.", zh: '还没吃晚饭吧？有拉面店，也有便利店哦。', act: 'point' },
     { id: 'night', jp: 'じゃあ、ゆっくり {休|やす}んでください。', ro: 'Jā, yukkuri yasunde kudasai.', en: 'Well then, get some good rest.', zh: '那么，好好休息吧。', face: 'smile',
       choices: [
         { jp: 'おやすみなさい。', ro: 'Oyasuminasai.', en: 'Good night.', zh: '晚安。', next: 'gn',
@@ -12621,14 +12629,14 @@ const SATO_DAY1 = {
         { jp: 'こんにちは。', ro: 'Konnichiwa.', en: 'Hello.', zh: '你好。', next: 'hello', miss: true },
       ] },
     { id: 'hello', jp: 'ふふ、{寝|ね}る {前|まえ}は「おやすみなさい」ですよ。', ro: 'Fufu, neru mae wa "oyasuminasai" desu yo.', en: 'Heh, before bed you say "oyasuminasai".', zh: '呵呵，睡前要说"晚安"哦。', face: 'smile', next: 'night' },
-    { id: 'gn', jp: 'おやすみなさい！', ro: 'Oyasuminasai!', en: 'Good night!', zh: '晚安！', face: 'smile', act: 'bow', end: true, goal: 6, then: satoBedtime },
+    { id: 'gn', jp: 'おやすみなさい！', ro: 'Oyasuminasai!', en: 'Good night!', zh: '晚安！', face: 'smile', act: 'bow', end: true, goal: 'dinner', then: satoBedtime },
     { id: 'again', by: 'narr', sfx: 'knock', jp: 'コンコン。', ro: 'kon kon', en: '(You knock on the door.)', zh: '（你敲了敲门。）', wait: true },
     { jp: 'おや、%NAME%さん。お{部屋|へや}は 2{階|かい}の {201|にまるいち}ですよ。', ro: 'Oya, %RO%-san. O-heya wa ni-kai no ni-maru-ichi desu yo.', en: 'Oh, %RO%-san. Your room is 201, on the second floor.', zh: '哎呀，%RO%。你的房间是二楼的201号哦。', face: 'smile', end: true, then: satoBedtime },
   ],
 };
 // bedtime: the にっき opens; its おやすみなさい button (3407) ends Day 1
 function satoBedtime() {}   // the diary now opens at your desk in room 201 (3692), the day's last mission
-addAction(SKS.wall + .4, SKS.door ? SKS.door.z : -33.75, 1.6, () => 'nokku', () => startTalk(SATO_DAY1), () => !talking && goalStep >= 5);
+addAction(SKS.wall + .4, SKS.door ? SKS.door.z : -33.75, 1.6, () => 'nokku', () => startTalk(SATO_DAY1), () => !talking && goalStep >= goalAt('sakurasou'));
 //@src 36891-sato-3d.js
 // ---------------------------------------------------------------- 佐藤さん in 3D, inside room 101 at さくら荘
 // He waits in his room behind the manager's door (2598-build-sato-room.js). Knock (3689-talk-sato.js): he walks to
@@ -14326,7 +14334,7 @@ let room201Last = 0;
 //@src 3692-my-room-things.js
 // ---------------------------------------------------------------- things you can do in room 201 (2593-build-my-room.js)
 // Light switches (one per room), the TV, the kitchen tap and kettle, the washbasin, the toilet, the bath,
-// and the bed. The day's last mission (goal step 6): sit on the bedroom desk chair → the にっき opens (3407); its おやすみなさい ends the day.
+// and the bed. The day's last mission (goal step 'diary'): sit on the bedroom desk chair → the にっき opens (3407); its おやすみなさい ends the day.
 // Sitting (dining chairs, sofa, desk chair) uses the seats added in 2593.
 VERBS.denkiOn = { r: [['電気', 'でんき'], ['を', ''], ['つける', '']], ro: 'denki o tsukeru', en: 'Turn on the light', zh: '开灯' };
 VERBS.denkiOff = { r: [['電気', 'でんき'], ['を', ''], ['消', 'け'], ['す', '']], ro: 'denki o kesu', en: 'Turn off the light', zh: '关灯' };
@@ -14355,7 +14363,7 @@ r201Act(-12.85, -28.45, () => 'nagasu', () => r201Flush());
 r201Act(-11.5, -28.3, () => 'furo', () => r201Bath());
 // the bed: at bedtime it opens the diary
 r201Act(-16.6, -28.35, () => 'neru', () => {
-  if (goalStep === 6) { r201Say('ねる まえに、つくえで にっきを かきましょう。', 'Before bed, write your diary at the desk.', '睡觉前，先在书桌前写日记吧。'); return; }
+  if (goalStep === goalAt('diary')) { r201Say('ねる まえに、つくえで にっきを かきましょう。', 'Before bed, write your diary at the desk.', '睡觉前，先在书桌前写日记吧。'); return; }
   r201Lie();   // 36925: lie down a moment, not sleepy yet
 });
 
@@ -14379,7 +14387,7 @@ r201Act(-16.6, -28.35, () => 'neru', () => {
 })();
 
 // the day's last mission: sitting down at the bedroom desk at bedtime opens the diary
-onSitHooks.push(s => { const d = R201.deskSeat; if (d && goalStep === 6 && Math.abs(s.x - d.x) < .05 && Math.abs(s.z - d.z) < .05) diaryOpen(); });
+onSitHooks.push(s => { const d = R201.deskSeat; if (d && goalStep === goalAt('diary') && Math.abs(s.x - d.x) < .05 && Math.abs(s.z - d.z) < .05) diaryOpen(); });
 //@src 36925-my-room-reactions.js
 // ---------------------------------------------------------------- room 201: what happens when you use things (3692 calls these)
 // Short first-person moments played with playAnim (350): you stay put, the view moves, hands and props appear.
@@ -14515,7 +14523,7 @@ function saveSpotTake() {
 function saveWrite() {
   if (!saveOn) return;
   saveSpotTake();
-  const s = JSON.stringify({ v: 1, day: gameDay, yen, confidence, goal: goalStep, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot, home: homeSave() });   // home: your konbini shopping (36989)
+  const s = JSON.stringify({ v: 2, day: gameDay, yen, confidence, goal: GOAL_STEPS[goalStep].id, nb: [...NB_ITEMS.values()], stamps: [...stampDone], met: [...talkMet], spot: saveSpot, home: homeSave() });   // home: your konbini shopping (36989)
   if (s === saveLast) return;
   saveLast = s; try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
 }
@@ -14529,9 +14537,12 @@ function saveLoad() {
   for (const jp of s.stamps || []) stampDone.add(jp);     // 3685: no second stamp for a phrase you already used
   for (const w of s.met || []) talkMet.add(w);            // 365: people you've met greet you with their `again` line
   homeLoad(s.home);                                       // 36989: what you bought, in your hands, on the table, in the fridge
-  if (s.goal > goalStep && GOAL_STEPS[s.goal]) { goalStep = s.goal; goalPaint(); }
-  if (goalStep === 7) { gameDay = Math.max(gameDay, 2); goalStep = 8; }   // saved on the Day 1 クリア card (slept, or saved before waking existed): it's the next morning, day 2's first mission (329)
-  if (goalStep >= 3 && !params.get('t')) setTime(goalStep >= 7 ? 'asa' : goalStep >= 5 ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
+  // v2 saves the step's id; v1 saved its number, from before ばんごはん was added (those steps, in their old order)
+  const V1_STEPS = ['ekiin', 'uketsuke', 'class', 'cafe', 'tanakaRoom', 'sakurasou', 'diary', 'day1done', 'jihanki', 'school2', 'tsuzuku'];
+  const g = goalAt(typeof s.goal === 'number' ? V1_STEPS[s.goal] : s.goal);
+  if (g > goalStep) { goalStep = g; goalPaint(); }
+  if (goalStep === goalAt('day1done')) { gameDay = Math.max(gameDay, 2); goalStep = goalAt('jihanki'); }   // saved on the Day 1 クリア card (slept, or saved before waking existed): it's the next morning, day 2's first mission (329)
+  if (goalStep >= goalAt('cafe') && !params.get('t')) setTime(goalStep >= goalAt('day1done') ? 'asa' : goalStep >= goalAt('sakurasou') ? 'yoru' : 'hiru');   // 362: after class it's noon; 3662: after Tanaka's card, night; 3694: after sleeping, morning
   goalPaint(); hudPaint();   // the goal card shows the day (3271)
   try { localStorage.setItem('tourDone', '1'); } catch (e) {}   // 3295: no tour on a continued game
   return true;
@@ -14600,7 +14611,7 @@ function newDayMorning(night) {
       player.pos.lerpVectors(a, c, out); player.yaw = y0 + (y1 - y0) * out;
     }, () => { eyeY = 1.62; player.pitch = 0; });
     speak('おはようございます', 'narr');
-    if (goalStep === 7) setTimeout(() => goalReach(8), 2800);   // 329: today's first mission
+    if (goalStep === goalAt('day1done')) setTimeout(() => goalReach(goalAt('jihanki')), 2800);   // 329: today's first mission
     toast(`<b>おはようございます！</b> · ${lang === 'en' ? 'ohayō gozaimasu · Good morning!' : '早上好！'}`, 3000);
   }, 2600);
 }
@@ -15468,7 +15479,7 @@ function placeRamenCook() {
     }, () => {
       bite.visible = false; restSticks();
       if (S.bites >= 4) setTimeout(() => {
-        cookSay(COOK_LINES.gochiso);
+        cookSay(COOK_LINES.gochiso); dinnerEaten();   // 36990
         setTimeout(() => S.where === 'down' && toast(`<kbd>E</kbd> ${rubyHTML([['上', 'あ'], ['げる', '']])}<br><small>${tmTr('Put the bowl back up on the counter for the cook.', '把碗放回台上，让厨师收走。')}</small>`, 3200), 2600);
       }, 300);
     });
@@ -15771,7 +15782,7 @@ function kbEatBite() {
   }, () => {
     b.bit = false;
     if (H.bites.some(x => x.left > 0)) return;
-    camera.remove(H.g); if (holding === H) holding = null;
+    camera.remove(H.g); if (holding === H) holding = null; dinnerEaten();   // 36990
     toast(lang === 'en' ? 'ごちそうさまでした！ · gochisōsama deshita · That was good!' : 'ごちそうさまでした！ · 我吃好了', 2200);
   });
 }
@@ -16354,6 +16365,26 @@ function voiceDownload() {
   return list.length + ' lines';
 }
 if (params.has('debug')) Object.assign(window, { voiceHarvest, voiceDownload });
+//@src 36990-eat-dinner.js
+// ---------------------------------------------------------------- Day 1 mission: 晩ごはんを 食べる (eat dinner)
+// After 佐藤さん's おやすみなさい (3689) the goal card asks you to eat dinner before the diary. Any meal counts: the last
+// bite at ラーメン 一番's counter (36985) or the last bite of a konbini hot snack (36987) calls dinnerEaten().
+// The signpost (329) points at whichever door is nearer: the ramen shop's or みなとマート's.
+function dinnerSpot() {
+  const spots = [];
+  if (RAMEN.door) spots.push({ x: RAMEN.door.x, z: RAMEN.door.home, y: .15 });
+  if (KONBINI.fx) spots.push({ x: KONBINI.fx, z: KONBINI.dz, y: .15 });
+  if (!spots.length) return null;
+  const d = s => Math.hypot(s.x - player.pos.x, s.z - player.pos.z);
+  return spots.reduce((a, b) => d(b) < d(a) ? b : a);
+}
+function dinnerEaten() {
+  if (goalStep !== goalAt('dinner')) return;
+  setTimeout(() => {
+    goalReach(goalAt('diary'));
+    toast(lang === 'en' ? 'おなか いっぱい！ · onaka ippai · I\'m full! Now home to room 201.' : 'おなか いっぱい！ · 吃饱了！回201号房间吧。', 3200);
+  }, 2400);   // after ごちそうさまでした
+}
 //@src 370-loop.js
 // ================================================================ loop
 const clock = new THREE.Clock();
@@ -16479,6 +16510,6 @@ Promise.race([
     player.pos.set(s.x, 0, s.z); eyeY = s.eye; player.yaw = 2.7; player.pitch = .12;
   }
   document.getElementById('loading').remove();
-  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, talkMet, cafeDoor, goalReach, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
+  if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, talkMet, cafeDoor, goalReach, goalAt, holdKbFood, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
   frame();
 });
