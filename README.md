@@ -73,5 +73,8 @@ What you buy no longer disappears: you carry it home to your room at さくら�
 | **At the dining table** | **On the table** |
 | ![At the dining table with the bag; the P button says テーブルに置く](lost-traveler/firstperson/shots/home_3_table.jpg) | ![The chips and the apple on a placemat; the P button now says テーブルから取る](lost-traveler/firstperson/shots/home_4_table_set.jpg) |
 
+### 12. Clearer labels (Dec 5)
+Two small fixes after playtesting. The mission card for finding your new home used to say カードと 同じ 看板を さがす ("Find the sign that matches the card"), which left players unsure what to look for. It now names the place: **さくら荘の 看板を さがす** (Find the さくら荘 sign). And the てちょう / にっき index tabs on the side of the 手帳 now carry the same small translation line as every other button (Notebook / Diary, or 手帐 / 日记 in Chinese), so they follow the language and translation settings too.
+
 ### How I keep track
 Every big decision, the options I considered and why I chose one are written in [`lost-traveler/design/02-decision-log.md`](lost-traveler/design/02-decision-log.md), and each day of the story has its own design doc in [`lost-traveler/design/`](lost-traveler/design/).
