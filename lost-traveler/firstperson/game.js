@@ -11767,6 +11767,10 @@ async function sayParts(parts, voiceId, req, rate, onStart) {
 const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // is a voice making sound right now (recorded or built-in)? drives the text catching up and the 3D mouths
 const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.ended) || ('speechSynthesis' in window && speechSynthesis.speaking);
+// is this line still being said? h = { req, at, started }, made by whoever spoke it (368987, 36985): req is voiceReq right after
+// speak(), started is set in its onStart. True while its voice loads (up to 6 s) and while it plays; false once anything
+// else has spoken or the voice has ended. So the ramen shop's speakers wait for each other by the real audio, not a guess.
+const voiceHeld = h => !!h && h.req === voiceReq && (h.started ? voiceSpeaking() : performance.now() - h.at < 6000);
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
@@ -13262,16 +13266,19 @@ function cafePairSay(l, onLen) {
   cafePairEl.innerHTML = `<b>${N.jp} · ${lang === 'en' ? N.en : N.zh}</b>${jp}<small>${lang === 'en' ? `${l.ro} · ${l.en}` : l.zh}</small>`;
   const est = voiceClean(l.jp).length * .13;
   cafePairT = est + 2.2; cafePairSayT = est;
-  speak(l.jp, l.who, undefined, ms => { if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
-  cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
+  const h = cafePairHold = { req: -1, at: performance.now(), started: false };
+  speak(l.jp, l.who, undefined, ms => { h.started = true; if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
+  h.req = cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
   return cafePairT;
 }
-const cafePairSpeaking = () => cafePairSayT > 0;
+let cafePairHold = null;   // the line being said, for voiceHeld (364): still loading or playing counts as speaking
+const cafePairSpeaking = () => cafePairSayT > 0 || voiceHeld(cafePairHold);
 const cafePairShowing = () => cafePairT > 0;
-function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
+function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairHold = null; cafePairEl.classList.remove('on'); }
 // show: whether you are close enough to make out the words (from across the room you hear them, but no caption)
 function cafePairBubble(dt, show = true) {
   cafePairT -= dt; cafePairSayT -= dt;
+  if (voiceHeld(cafePairHold)) cafePairT = Math.max(cafePairT, 2.2);   // the caption stays while the voice runs longer than guessed
   cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking && show);
 }
 // how loud they are from where you stand (d, metres): full right beside them, about half at 3 m, a fifth at 5 m, a murmur
@@ -13630,11 +13637,14 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
     if (!here) return;
     // you hear them anywhere in the shop, louder the closer you are (cafePairLevel); the caption only up close
     const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near && dist < 3.5;
-    // step away mid-line (or the cook starts talking, 36985) and it stops; they pick that line up again after
-    if ((!near || ramenCapT > 0) && S.line && cafePairShowing()) {
-      if (cafePairSpeaking()) stopVoice();
+    // step away mid-line and it stops; they pick that line up again after
+    if (!near && S.line && cafePairShowing()) {
+      if (cafePairSpeaking() && cafePairReq === voiceReq) stopVoice();   // (only their own voice, not the cook's goodbye)
       cafePairHide(); if (S.prev) [S.c, S.i] = S.prev; S.wait = 1; S.eater = null;
     }
+    // the cook (36985) waits until their line is said, then talks: their caption, already spoken, makes room for his
+    // (same spot on screen). Nothing is rewound, and they don't go on until he's done (ramenCapT, below).
+    if (near && ramenCapT > 0 && S.line && cafePairShowing() && !cafePairSpeaking()) cafePairHide();
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }   // (away a while: the chat they were on, from its start)
     else S.away = 0;
     // the listener eats while the other one talks: the bite starts just after the line does and is swallowed about when it
@@ -13642,7 +13652,7 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
     if (S.eater && (S.eatIn -= dt) <= 0) { if (near) ramenBite(S.rigs[S.eater]); S.eater = null; }
     // the next line when the last one is done (a speaker swallows their bite first)
     // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
-    if (near && !talking && ramenCapT <= 0 && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
+    if (near && !talking && ramenCapT <= 0 && !cookSpeaking() && !cookQueue.length && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
       const C = RAMEN_PAIR_CHATS[S.c], l = C[S.i];
       S.prev = [S.c, S.i];
       S.line = l; cafePairSay(l);
@@ -15430,13 +15440,25 @@ const ramenCapEl = Object.assign(document.createElement('div'), { id: 'ramenCap'
 document.body.appendChild(ramenCapEl);
 const COOK_NAME = { taisho: { jp: '{大将|たいしょう}', en: 'The cook', zh: '老板' }, me: { jp: 'わたし', en: 'You', zh: '我' } };
 let ramenCapT = 0, ramenCapSayT = 0;
+// Nobody in the shop is cut off: while さき or りょう (368989) or the cook himself is still saying a line (by the real
+// audio: voiceHeld, 364), the cook's next line (or yours) waits its turn, and is said as soon as the voice is free
+// (the queue is let out in the cook's frame update below)
+const cookQueue = [];
+let cookHold = null;
+const cookSpeaking = () => ramenCapSayT > 0 || voiceHeld(cookHold);
 function cookSay(l) {
+  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && inRamen(player.pos.x, player.pos.z)) { cookQueue.push(l); return; }
+  cookSayNow(l);
+}
+function cookSayNow(l) {
   const who = l.who || 'taisho', N = COOK_NAME[who], rb = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
   ramenCapEl.className = who;
   ramenCapEl.innerHTML = `<b>${rb(N.jp)} · ${lang === 'en' ? N.en : N.zh}</b>${rb(l.jp)}<small>${lang === 'en' ? `<span class="ro">${l.ro} · </span><span class="tr">${l.en}</span>` : `<span class="tr">${l.zh}</span>`}</small>`;
   const est = voiceClean(l.jp).length * .13;
   ramenCapT = est + 2.2; ramenCapSayT = est;
-  speak(l.jp, who, undefined, ms => { if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+  const h = cookHold = { req: -1, at: performance.now(), started: false };
+  speak(l.jp, who, undefined, ms => { h.started = true; if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+  h.req = voiceReq;
 }
 
 // ---- the cook: a black T-shirt, an indigo apron and a white towel tied round his head
@@ -15597,12 +15619,14 @@ function placeRamenCook() {
 
   people3dStage.push(dt => {
     ramenCapT -= dt; ramenCapSayT -= dt;
+    if (voiceHeld(cookHold)) ramenCapT = Math.max(ramenCapT, 2.2);   // his voice runs longer than guessed: caption stays, they wait
+    if (cookQueue.length && !cafePairSpeaking() && !cookSpeaking()) cookSayNow(cookQueue.shift());   // the voice is free: next line
     ramenCapEl.classList.toggle('on', ramenCapT > 0 && !SHOT && !talking);
     const inside = inRamen(player.pos.x, player.pos.z);
     // in and out of the door
     if (inside && !S.inside) { S.inside = true; setTimeout(() => { if (S.inside) { cookSay(COOK_LINES.irasshai); P.act('nod'); } }, 600); }
     if (!inside && S.inside) {
-      S.inside = false;
+      S.inside = false; cookQueue.length = 0;   // what he was waiting to say no longer fits
       if (S.served.length || S.order) cookSay(COOK_LINES.arigato);
       clearServed(); if (S.carry) { P.root.remove(S.carry.g); S.carry = null; }
       S.order = null; S.phase = ''; S.clearing = ''; go(home);

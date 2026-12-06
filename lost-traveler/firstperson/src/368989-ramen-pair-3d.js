@@ -80,11 +80,14 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
     if (!here) return;
     // you hear them anywhere in the shop, louder the closer you are (cafePairLevel); the caption only up close
     const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near && dist < 3.5;
-    // step away mid-line (or the cook starts talking, 36985) and it stops; they pick that line up again after
-    if ((!near || ramenCapT > 0) && S.line && cafePairShowing()) {
-      if (cafePairSpeaking()) stopVoice();
+    // step away mid-line and it stops; they pick that line up again after
+    if (!near && S.line && cafePairShowing()) {
+      if (cafePairSpeaking() && cafePairReq === voiceReq) stopVoice();   // (only their own voice, not the cook's goodbye)
       cafePairHide(); if (S.prev) [S.c, S.i] = S.prev; S.wait = 1; S.eater = null;
     }
+    // the cook (36985) waits until their line is said, then talks: their caption, already spoken, makes room for his
+    // (same spot on screen). Nothing is rewound, and they don't go on until he's done (ramenCapT, below).
+    if (near && ramenCapT > 0 && S.line && cafePairShowing() && !cafePairSpeaking()) cafePairHide();
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }   // (away a while: the chat they were on, from its start)
     else S.away = 0;
     // the listener eats while the other one talks: the bite starts just after the line does and is swallowed about when it
@@ -92,7 +95,7 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
     if (S.eater && (S.eatIn -= dt) <= 0) { if (near) ramenBite(S.rigs[S.eater]); S.eater = null; }
     // the next line when the last one is done (a speaker swallows their bite first)
     // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
-    if (near && !talking && ramenCapT <= 0 && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
+    if (near && !talking && ramenCapT <= 0 && !cookSpeaking() && !cookQueue.length && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
       const C = RAMEN_PAIR_CHATS[S.c], l = C[S.i];
       S.prev = [S.c, S.i];
       S.line = l; cafePairSay(l);
