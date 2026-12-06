@@ -352,7 +352,7 @@ function konbiniTick(now) {
   requestAnimationFrame(konbiniTick);
   const dt = Math.min(.05, (now - (_kbLast || now)) / 1000); _kbLast = now;
   const K = KONBINI; if (!K.panels.length || typeof player === 'undefined') return;
-  const near = player.fy < 1 && Math.abs(player.pos.x - K.fx) < 2.2 && Math.abs(player.pos.z - K.dz) < 1.6;
+  const near = (player.fy < 1 && Math.abs(player.pos.x - K.fx) < 2.2 && Math.abs(player.pos.z - K.dz) < 1.6) || !!(K.guestNear && K.guestNear());   // guestNear: a shopper at the door (368965)
   const prev = K.open;
   K.open += ((near ? 1 : 0) - K.open) * Math.min(1, dt * 5);
   for (const p of K.panels) p.g.position.z = p.home + p.dir * K.open * p.slide;
