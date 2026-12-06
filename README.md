@@ -75,6 +75,16 @@ What you buy no longer disappears: you carry it home to your room at さくら�
 
 ### 12. Clearer labels (Dec 5)
 Two small fixes after playtesting. The mission card for finding your new home used to say カードと 同じ 看板を さがす ("Find the sign that matches the card"), which left players unsure what to look for. It now names the place: **さくら荘の 看板を さがす** (Find the さくら荘 sign). And the てちょう / にっき index tabs on the side of the 手帳 now carry the same small translation line as every other button (Notebook / Diary, or 手帐 / 日记 in Chinese), so they follow the language and translation settings too.
+### 13. Buying ramen, and a quieter ramen shop at night (Dec 6)
+The first time you walk into ラーメン 一番, a small card on the right shows **食券の買い方** (How to buy ramen) in four steps: お金を入れる (put money in), ボタンを押す (press a button), **おつりを忘れずに！** (don't forget your change) and カウンターに座る (sit at the counter). Each step ticks itself off as you do it, and the card goes away for good once your ticket is on the counter. On the machine, the おつり button now blinks while change is still inside, the way a real one lights up. At night, さき and りょう's chat over their ramen used to get cut off or repeated whenever the cook spoke. Now everyone in the shop waits for the voice that is playing to finish, so their conversation is never interrupted.
+
+| First time inside | At the ticket machine |
+|---|---|
+| ![Just inside ラーメン 一番: the 食券の買い方 card on the right, on step 1, お金を入れる](lost-traveler/firstperson/shots/ramen_1_guide.jpg) | ![A ramen ticket bought with 1000円: the おつり button blinks and the card is on おつりを忘れずに](lost-traveler/firstperson/shots/ramen_2_change.jpg) |
+
+| At night: さき and りょう over their ramen |
+|---|
+| ![さき and りょう at their table at night, her line ここの ラーメン、おいしいね！ on screen](lost-traveler/firstperson/shots/ramen_3_night_pair.jpg) |
 
 ### How I keep track
 Every big decision, the options I considered and why I chose one are written in [`lost-traveler/design/02-decision-log.md`](lost-traveler/design/02-decision-log.md), and each day of the story has its own design doc in [`lost-traveler/design/`](lost-traveler/design/).
