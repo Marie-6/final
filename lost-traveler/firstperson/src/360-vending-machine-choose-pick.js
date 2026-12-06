@@ -5,15 +5,21 @@ const rubyHTML = r => r.map(([k, rt]) => rt ? `<ruby>${k}<rt>${rt}</rt></ruby>` 
 function toast(html, ms = 1800) { toastEl.innerHTML = html; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.style.display = 'none', ms); }
 function openVend(m) {
   vendOpen = m; sfxVendOpen(); if (locked()) document.exitPointerLock();
-  const en = lang === 'en', seen = new Set(), items = [];
+  const seen = new Set(), items = [];
   for (const row of m.th.lineup) for (const it of row) { const k = it.id + it.hot; if (!seen.has(k)) { seen.add(k); items.push(it); } }
   m.items = items.slice(0, 9 * 2);
-  document.getElementById('vendJp').innerHTML = rubyHTML([['どれにする', ''], ['？', '']]);
-  document.getElementById('vendSub').textContent = en ? 'dore ni suru? · Which one? Press a button (1–9)' : '要哪一个？按下按钮（或数字键 1–9）';
-  document.getElementById('vendGrid').innerHTML = m.items.map((it, i) => { const d = DRINKS[it.id]; return `<button class="it" data-i="${i}"><img src="${drinkThumb(it.id)}" alt=""><i class="sh"></i><span class="strip ${it.hot ? 'hot' : 'cold'}"><small>${it.hot ? 'あたたか〜い' : 'つめた〜い'}</small>¥${d.price}</span><span class="nm${d.r.map(x => x[0]).join('').length > 6 ? ' long' : ''}">${rubyHTML(d.r)}</span><span class="pb">${i < 9 ? i + 1 : ''}</span></button>`; }).join('');
-  vendLcd(null);
+  vendRender(m);
   vendEl.style.display = 'block';
 }
+// the grid's words: redrawn when the EN / 中文 switch is pressed while the machine is open
+function vendRender(m) {
+  const en = lang === 'en';
+  document.getElementById('vendJp').innerHTML = rubyHTML([['どれにする', ''], ['？', '']]);
+  document.getElementById('vendSub').textContent = en ? 'dore ni suru? · Which one? Press a button (1–9)' : '要哪一个？按下按钮（或数字键 1–9）';
+  document.getElementById('vendGrid').innerHTML = m.items.map((it, i) => { const d = DRINKS[it.id]; return `<button class="it" data-i="${i}"><img src="${drinkThumb(it.id)}" alt=""><i class="sh"></i><span class="strip ${it.hot ? 'hot' : 'cold'}"><small>${it.hot ? 'あたたか〜い' : 'つめた〜い'}</small>¥${d.price}</span><span class="nm${d.r.map(x => x[0]).join('').length > 6 ? ' long' : ''}">${rubyHTML(d.r)}</span><span class="tr">${en ? d.en : d.zh}</span><span class="pb">${i < 9 ? i + 1 : ''}</span></button>`; }).join('');
+  vendLcd(null);
+}
+document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => { if (vendOpen) vendRender(vendOpen); }));
 function closeVend() { vendOpen = null; vendEl.style.display = 'none'; }
 document.getElementById('vendClose').onclick = closeVend;
 // the small display under the window reads out the drink you point at
