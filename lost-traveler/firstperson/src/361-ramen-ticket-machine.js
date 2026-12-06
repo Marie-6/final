@@ -86,12 +86,12 @@ function tmPaint() {
 <div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="tr thsub">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
 <div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span><span class="tr"> · ${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
 <div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><span class="tr bt-tr">${tmTr(...TM_SHORT[m.id])}</span><small>${m.price}円</small></button>`).join('')}</div>
-<div class="info">${TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
+<div class="info">${TM.credit && TM.printed.length ? `<b>${rubyHTML([['おつりを', ''], ['忘', 'わす'], ['れずに', '']])}</b>${tmT(' · don\'t forget your change: press おつり', ' · 别忘了按「おつり」取回零钱')}` : TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
 <div class="money">
   <button class="btn ticket" data-in="1000"><span class="tk"></span><span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
   <button class="btn2" data-in="100"><span>${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
   <span class="sp"></span>
-  <button class="btn2" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
+  <button class="btn2${TM.credit && TM.printed.length ? ' due' : ''}" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
 </div>
 <div class="money-tr">${tmT('Put in a 1000-yen note or a 100-yen coin', '投入1000日元纸币或100日元硬币')}</div>
 <div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmT('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}

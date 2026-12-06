@@ -45,16 +45,19 @@ function cafePairSay(l, onLen) {
   cafePairEl.innerHTML = `<b>${N.jp} · ${lang === 'en' ? N.en : N.zh}</b>${jp}<small>${lang === 'en' ? `${l.ro} · ${l.en}` : l.zh}</small>`;
   const est = voiceClean(l.jp).length * .13;
   cafePairT = est + 2.2; cafePairSayT = est;
-  speak(l.jp, l.who, undefined, ms => { if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
-  cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
+  const h = cafePairHold = { req: -1, at: performance.now(), started: false };
+  speak(l.jp, l.who, undefined, ms => { h.started = true; if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
+  h.req = cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
   return cafePairT;
 }
-const cafePairSpeaking = () => cafePairSayT > 0;
+let cafePairHold = null;   // the line being said, for voiceHeld (364): still loading or playing counts as speaking
+const cafePairSpeaking = () => cafePairSayT > 0 || voiceHeld(cafePairHold);
 const cafePairShowing = () => cafePairT > 0;
-function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
+function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairHold = null; cafePairEl.classList.remove('on'); }
 // show: whether you are close enough to make out the words (from across the room you hear them, but no caption)
 function cafePairBubble(dt, show = true) {
   cafePairT -= dt; cafePairSayT -= dt;
+  if (voiceHeld(cafePairHold)) cafePairT = Math.max(cafePairT, 2.2);   // the caption stays while the voice runs longer than guessed
   cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking && show);
 }
 // how loud they are from where you stand (d, metres): full right beside them, about half at 3 m, a fifth at 5 m, a murmur

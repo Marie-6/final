@@ -47,13 +47,25 @@ const ramenCapEl = Object.assign(document.createElement('div'), { id: 'ramenCap'
 document.body.appendChild(ramenCapEl);
 const COOK_NAME = { taisho: { jp: '{大将|たいしょう}', en: 'The cook', zh: '老板' }, me: { jp: 'わたし', en: 'You', zh: '我' } };
 let ramenCapT = 0, ramenCapSayT = 0;
+// Nobody in the shop is cut off: while さき or りょう (368989) or the cook himself is still saying a line (by the real
+// audio: voiceHeld, 364), the cook's next line (or yours) waits its turn, and is said as soon as the voice is free
+// (the queue is let out in the cook's frame update below)
+const cookQueue = [];
+let cookHold = null;
+const cookSpeaking = () => ramenCapSayT > 0 || voiceHeld(cookHold);
 function cookSay(l) {
+  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && inRamen(player.pos.x, player.pos.z)) { cookQueue.push(l); return; }
+  cookSayNow(l);
+}
+function cookSayNow(l) {
   const who = l.who || 'taisho', N = COOK_NAME[who], rb = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
   ramenCapEl.className = who;
   ramenCapEl.innerHTML = `<b>${rb(N.jp)} · ${lang === 'en' ? N.en : N.zh}</b>${rb(l.jp)}<small>${lang === 'en' ? `<span class="ro">${l.ro} · </span><span class="tr">${l.en}</span>` : `<span class="tr">${l.zh}</span>`}</small>`;
   const est = voiceClean(l.jp).length * .13;
   ramenCapT = est + 2.2; ramenCapSayT = est;
-  speak(l.jp, who, undefined, ms => { if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+  const h = cookHold = { req: -1, at: performance.now(), started: false };
+  speak(l.jp, who, undefined, ms => { h.started = true; if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+  h.req = voiceReq;
 }
 
 // ---- the cook: a black T-shirt, an indigo apron and a white towel tied round his head
@@ -214,12 +226,14 @@ function placeRamenCook() {
 
   people3dStage.push(dt => {
     ramenCapT -= dt; ramenCapSayT -= dt;
+    if (voiceHeld(cookHold)) ramenCapT = Math.max(ramenCapT, 2.2);   // his voice runs longer than guessed: caption stays, they wait
+    if (cookQueue.length && !cafePairSpeaking() && !cookSpeaking()) cookSayNow(cookQueue.shift());   // the voice is free: next line
     ramenCapEl.classList.toggle('on', ramenCapT > 0 && !SHOT && !talking);
     const inside = inRamen(player.pos.x, player.pos.z);
     // in and out of the door
     if (inside && !S.inside) { S.inside = true; setTimeout(() => { if (S.inside) { cookSay(COOK_LINES.irasshai); P.act('nod'); } }, 600); }
     if (!inside && S.inside) {
-      S.inside = false;
+      S.inside = false; cookQueue.length = 0;   // what he was waiting to say no longer fits
       if (S.served.length || S.order) cookSay(COOK_LINES.arigato);
       clearServed(); if (S.carry) { P.root.remove(S.carry.g); S.carry = null; }
       S.order = null; S.phase = ''; S.clearing = ''; go(home);

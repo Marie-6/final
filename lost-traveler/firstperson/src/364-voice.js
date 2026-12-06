@@ -143,6 +143,10 @@ async function sayParts(parts, voiceId, req, rate, onStart) {
 const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // is a voice making sound right now (recorded or built-in)? drives the text catching up and the 3D mouths
 const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.ended) || ('speechSynthesis' in window && speechSynthesis.speaking);
+// is this line still being said? h = { req, at, started }, made by whoever spoke it (368987, 36985): req is voiceReq right after
+// speak(), started is set in its onStart. True while its voice loads (up to 6 s) and while it plays; false once anything
+// else has spoken or the voice has ended. So the ramen shop's speakers wait for each other by the real audio, not a guess.
+const voiceHeld = h => !!h && h.req === voiceReq && (h.started ? voiceSpeaking() : performance.now() - h.at < 6000);
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it

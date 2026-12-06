@@ -11057,12 +11057,12 @@ function tmPaint() {
 <div class="th"><b>${rubyHTML([['食券', 'しょっけん']])}</b><span class="tr thsub">${tmTr('Meal tickets · buy here, then give the ticket to the cook', '餐券 · 在这里买，再交给厨师')}</span><button class="ibtn" data-x title="${tmTr('Close', '关闭')}">✕</button></div>
 <div class="say"><span>${rubyHTML(r)}</span><small><span class="ro">${ro}</span><span class="tr"> · ${tr}</span></small><span class="amt">¥${TM.credit}</span></div>
 <div class="tg">${TICKET_MENU.map((m, i) => `<button class="bt${TM.credit >= m.price ? ' lit' : ''}" data-i="${i}" style="background:${m.c}"><i></i><span>${rubyHTML(m.r)}</span><span class="tr bt-tr">${tmTr(...TM_SHORT[m.id])}</span><small>${m.price}円</small></button>`).join('')}</div>
-<div class="info">${TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
+<div class="info">${TM.credit && TM.printed.length ? `<b>${rubyHTML([['おつりを', ''], ['忘', 'わす'], ['れずに', '']])}</b>${tmT(' · don\'t forget your change: press おつり', ' · 别忘了按「おつり」取回零钱')}` : TM.credit ? '' : tmT('The buttons light up once there is enough money in the machine.', '投入足够的钱后，按钮会亮起来。')}</div>
 <div class="money">
   <button class="btn ticket" data-in="1000"><span class="tk"></span><span>${rubyHTML([['1000', 'せん'], ['円', 'えん'], ['札', 'さつ'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
   <button class="btn2" data-in="100"><span>${rubyHTML([['100', 'ひゃく'], ['円', 'えん'], ['玉', 'だま'], ['を', ''], ['入', 'い'], ['れる', '']])}</span></button>
   <span class="sp"></span>
-  <button class="btn2" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
+  <button class="btn2${TM.credit && TM.printed.length ? ' due' : ''}" data-change><span>${rubyHTML([['おつり', '']])}${tmT(' · change', ' · 找零')}</span></button>
 </div>
 <div class="money-tr">${tmT('Put in a 1000-yen note or a 100-yen coin', '投入1000日元纸币或100日元硬币')}</div>
 <div class="tray">${TM.printed.length || TM.change ? '' : `<em>${tmT('Tickets and change come out here', '餐券和零钱从这里出来')}</em>`}
@@ -11295,6 +11295,88 @@ actions.push({ x: 0, z: 0, reach: 1.3, y: 0,
     sfxCloth(0, .2, .4); kbRedraw();
   } });
 if (params.has('debug')) Object.assign(window, { KBC, KB, kbAim, KONBINI });
+//@src 3613-ramen-guide.js
+// ---------------------------------------------------------------- ラーメン 一番: first-visit guide to the ticket machine
+// The first time you walk into the ramen shop, a card on the right lists how to buy: money in, press a button,
+// take your おつり (change), sit at the counter. Each step ticks itself off as you do it (it watches TM, 361),
+// and the card goes away for good once your ticket is on the counter, or when you close it.
+// It sits at the side, under the HUD, so the middle of the screen stays clear. ?ramenguide shows it again (testing).
+const RG = { on: false, done: false, base: null, step: -1 };
+try { RG.done = !!localStorage.getItem('ramenGuideDone') && !params.has('ramenguide'); } catch (e) {}
+const RG_STEPS = [
+  { r: [['お', ''], ['金', 'かね'], ['を', ''], ['入', 'い'], ['れる', '']],
+    en: 'At the 券売機 by the door, put in a 1000円 note or 100円 coins.', zh: '在门边的餐券机投入1000日元纸币或100日元硬币。' },
+  { r: [['ボタンを', ''], ['押', 'お'], ['す', '']],
+    en: 'Press a lit button. Out comes a 食券 (meal ticket).', zh: '按一个亮着的按钮，就会出来一张餐券。' },
+  { r: [['おつりを', ''], ['忘', 'わす'], ['れずに', '']],
+    en: 'Money left over stays in the machine. Press おつり to get your change back!', zh: '剩下的钱还在机器里。按「おつり」把零钱取回来！' },
+  { r: [['カウンターに', ''], ['座', 'すわ'], ['る', '']],
+    en: 'Sit at the counter. Your ticket goes on the counter and the cook takes it.', zh: '坐到柜台前。餐券放在柜台上，厨师会来取。' },
+];
+const rgEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#rg{position:fixed;z-index:4;top:calc(66px + env(safe-area-inset-top,0px));right:16px;width:300px;max-width:calc(100% - 32px);display:none;padding:12px 14px 12px 18px;font-family:var(--font);box-shadow:var(--keyline),var(--lift),inset 4px 0 0 var(--hanko);animation:uiIn .3s ease-out}
+#rg.on{display:block}
+#rg .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#rg .hd b{font-size:16px;font-weight:900}
+#rg .hd rt{font-size:7px}
+#rg .hd small{font:600 11px var(--font);color:#C5D0E6}
+#rg .hd .ibtn{margin-left:auto;pointer-events:auto}
+#rg ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#rg li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;align-items:start;padding:6px 8px;border-radius:10px;opacity:.5;transition:opacity .2s,background .2s}
+#rg li .n{grid-row:span 2;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.14);font:900 12px var(--font)}
+#rg li .j{font-weight:900;font-size:14px}
+#rg li .j rt{font-size:7px}
+#rg li p{margin:0;font:500 12px/1.5 var(--font);color:#E4E9EF;display:none}
+#rg li.now{opacity:1;background:rgba(255,255,255,.08)}
+#rg li.now p{display:block}
+#rg li.now .n{background:var(--sun);color:#1D2B4A}
+#rg li.ok{opacity:.7}
+#rg li.ok .n{background:var(--matcha);color:#fff}
+#rg li.warn.now{background:rgba(216,67,63,.22)}
+#rg .end{margin-top:8px;font-weight:900;font-size:14px;color:var(--sun);display:none}
+#rg.fin .end{display:block}
+#tm .btn2.due{box-shadow:0 0 0 2px var(--sun);animation:rgDue 1s ease-in-out infinite}
+@keyframes rgDue{50%{box-shadow:0 0 0 2px var(--sun),0 0 14px 2px rgba(255,201,60,.6)}}
+@media (max-width:1000px){body:has(#tm.on) #rg{display:none}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'rg'; el.className = 'glass'; el.setAttribute('aria-live', 'polite');
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { if (e.target.closest('[data-x]')) rgFinish(false); });
+  return el;
+})();
+function rgPaint() {
+  const L = lang === 'zh' ? 'zh' : 'en';
+  rgEl.innerHTML = `<div class="hd"><b>${rubyHTML([['食券', 'しょっけん'], ['の', ''], ['買', 'か'], ['い', ''], ['方', 'かた']])}</b>`
+    + `<small>${L === 'en' ? 'How to buy ramen' : '怎么买拉面'}</small><button class="ibtn" data-x title="${L === 'en' ? 'Close' : '关闭'}">✕</button></div>`
+    + `<ol>${RG_STEPS.map((s, i) => `<li class="${i < RG.step ? 'ok' : i === RG.step ? 'now' : ''}${i === 2 ? ' warn' : ''}"><span class="n">${i < RG.step ? '✓' : i + 1}</span>`
+    + `<span class="j">${rubyHTML(s.r)}</span><p>${s[L]}</p></li>`).join('')}</ol>`
+    + `<div class="end">${rubyHTML([['いただきます！', '']])} ${L === 'en' ? 'You did it.' : '成功了！'}</div>`;
+}
+// which step you're on, read off the machine's state (361)
+function rgStepNow() {
+  const bought = TM.tickets.length > RG.base;
+  if (bought && TM.tickets.slice(RG.base).some(t => TM.placed.includes(t))) return 4;
+  if (!bought) return TM.credit > 0 ? 1 : 0;
+  return TM.credit > 0 ? 2 : 3;
+}
+function rgFinish(cheer) {
+  RG.done = true; try { localStorage.setItem('ramenGuideDone', '1'); } catch (e) {}
+  if (!cheer) { RG.on = false; rgEl.classList.remove('on'); return; }
+  rgEl.classList.add('fin');
+  setTimeout(() => { RG.on = false; rgEl.classList.remove('on', 'fin'); }, 3000);
+}
+setInterval(() => {
+  if (RG.done || document.body.classList.contains('shot') || typeof player === 'undefined') return;
+  const inside = inRamen(player.pos.x, player.pos.z) || TM.open || (seated && RAMEN.stools && RAMEN.stools.includes(seated.seat));
+  if (inside && !RG.on) { if (RG.base === null) RG.base = TM.tickets.length - TM.tickets.filter(t => !TM.placed.includes(t)).length; RG.on = true; RG.step = -1; rgEl.classList.add('on'); }
+  else if (!inside && RG.on) { RG.on = false; rgEl.classList.remove('on'); }
+  if (!RG.on) return;
+  const s = rgStepNow();
+  if (s !== RG.step || rgEl.dataset.lang !== lang) { RG.step = s; rgEl.dataset.lang = lang; rgPaint(); }
+  if (s >= RG_STEPS.length) rgFinish(true);
+}, 300);
 //@src 362-class-begins.js
 // ---------------------------------------------------------------- class begins: the first lesson at the 初級クラス blackboard
 // Sit at any classroom desk: the school chime rings (キーンコーンカーンコーン) and Tanaka-sensei's first lesson opens
@@ -11685,6 +11767,10 @@ async function sayParts(parts, voiceId, req, rate, onStart) {
 const voicePos = () => voiceAudio && !voiceAudio.paused ? voiceAudio.currentTime * 1000 : null;
 // is a voice making sound right now (recorded or built-in)? drives the text catching up and the 3D mouths
 const voiceSpeaking = () => !!(voiceAudio && !voiceAudio.paused && !voiceAudio.ended) || ('speechSynthesis' in window && speechSynthesis.speaking);
+// is this line still being said? h = { req, at, started }, made by whoever spoke it (368987, 36985): req is voiceReq right after
+// speak(), started is set in its onStart. True while its voice loads (up to 6 s) and while it plays; false once anything
+// else has spoken or the voice has ended. So the ramen shop's speakers wait for each other by the real audio, not a guess.
+const voiceHeld = h => !!h && h.req === voiceReq && (h.started ? voiceSpeaking() : performance.now() - h.at < 6000);
 // text may contain {漢字|かんじ} ruby; who is a VOICES key (unknown → built-in voice)
 // onStart(ms) is called once, when the voice actually starts (ms = how long it lasts, or null if unknown / no voice),
 // so text on screen can be revealed in step with it
@@ -13180,16 +13266,19 @@ function cafePairSay(l, onLen) {
   cafePairEl.innerHTML = `<b>${N.jp} · ${lang === 'en' ? N.en : N.zh}</b>${jp}<small>${lang === 'en' ? `${l.ro} · ${l.en}` : l.zh}</small>`;
   const est = voiceClean(l.jp).length * .13;
   cafePairT = est + 2.2; cafePairSayT = est;
-  speak(l.jp, l.who, undefined, ms => { if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
-  cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
+  const h = cafePairHold = { req: -1, at: performance.now(), started: false };
+  speak(l.jp, l.who, undefined, ms => { h.started = true; if (ms) { cafePairSayT = ms / 1000; cafePairT = ms / 1000 + 2.2; } if (onLen) onLen(cafePairT); });
+  h.req = cafePairReq = voiceReq;   // this line's voice (cafePairLevel sets its volume)
   return cafePairT;
 }
-const cafePairSpeaking = () => cafePairSayT > 0;
+let cafePairHold = null;   // the line being said, for voiceHeld (364): still loading or playing counts as speaking
+const cafePairSpeaking = () => cafePairSayT > 0 || voiceHeld(cafePairHold);
 const cafePairShowing = () => cafePairT > 0;
-function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairEl.classList.remove('on'); }
+function cafePairHide() { cafePairT = 0; cafePairSayT = 0; cafePairHold = null; cafePairEl.classList.remove('on'); }
 // show: whether you are close enough to make out the words (from across the room you hear them, but no caption)
 function cafePairBubble(dt, show = true) {
   cafePairT -= dt; cafePairSayT -= dt;
+  if (voiceHeld(cafePairHold)) cafePairT = Math.max(cafePairT, 2.2);   // the caption stays while the voice runs longer than guessed
   cafePairEl.classList.toggle('on', cafePairT > 0 && !SHOT && !talking && show);
 }
 // how loud they are from where you stand (d, metres): full right beside them, about half at 3 m, a fifth at 5 m, a murmur
@@ -13548,11 +13637,14 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
     if (!here) return;
     // you hear them anywhere in the shop, louder the closer you are (cafePairLevel); the caption only up close
     const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near && dist < 3.5;
-    // step away mid-line (or the cook starts talking, 36985) and it stops; they pick that line up again after
-    if ((!near || ramenCapT > 0) && S.line && cafePairShowing()) {
-      if (cafePairSpeaking()) stopVoice();
+    // step away mid-line and it stops; they pick that line up again after
+    if (!near && S.line && cafePairShowing()) {
+      if (cafePairSpeaking() && cafePairReq === voiceReq) stopVoice();   // (only their own voice, not the cook's goodbye)
       cafePairHide(); if (S.prev) [S.c, S.i] = S.prev; S.wait = 1; S.eater = null;
     }
+    // the cook (36985) waits until their line is said, then talks: their caption, already spoken, makes room for his
+    // (same spot on screen). Nothing is rewound, and they don't go on until he's done (ramenCapT, below).
+    if (near && ramenCapT > 0 && S.line && cafePairShowing() && !cafePairSpeaking()) cafePairHide();
     if (!near) { if ((S.away += dt) > 20) { S.i = 0; S.wait = 1.5; } }   // (away a while: the chat they were on, from its start)
     else S.away = 0;
     // the listener eats while the other one talks: the bite starts just after the line does and is swallowed about when it
@@ -13560,7 +13652,7 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
     if (S.eater && (S.eatIn -= dt) <= 0) { if (near) ramenBite(S.rigs[S.eater]); S.eater = null; }
     // the next line when the last one is done (a speaker swallows their bite first)
     // (the reply comes as soon as the voice ends: the old caption stays up until the new one replaces it)
-    if (near && !talking && ramenCapT <= 0 && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
+    if (near && !talking && ramenCapT <= 0 && !cookSpeaking() && !cookQueue.length && !cafePairSpeaking() && !ramenBiting(S.rigs[RAMEN_PAIR_CHATS[S.c][S.i].who]) && (S.wait -= dt) <= 0) {
       const C = RAMEN_PAIR_CHATS[S.c], l = C[S.i];
       S.prev = [S.c, S.i];
       S.line = l; cafePairSay(l);
@@ -15348,13 +15440,25 @@ const ramenCapEl = Object.assign(document.createElement('div'), { id: 'ramenCap'
 document.body.appendChild(ramenCapEl);
 const COOK_NAME = { taisho: { jp: '{大将|たいしょう}', en: 'The cook', zh: '老板' }, me: { jp: 'わたし', en: 'You', zh: '我' } };
 let ramenCapT = 0, ramenCapSayT = 0;
+// Nobody in the shop is cut off: while さき or りょう (368989) or the cook himself is still saying a line (by the real
+// audio: voiceHeld, 364), the cook's next line (or yours) waits its turn, and is said as soon as the voice is free
+// (the queue is let out in the cook's frame update below)
+const cookQueue = [];
+let cookHold = null;
+const cookSpeaking = () => ramenCapSayT > 0 || voiceHeld(cookHold);
 function cookSay(l) {
+  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && inRamen(player.pos.x, player.pos.z)) { cookQueue.push(l); return; }
+  cookSayNow(l);
+}
+function cookSayNow(l) {
   const who = l.who || 'taisho', N = COOK_NAME[who], rb = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
   ramenCapEl.className = who;
   ramenCapEl.innerHTML = `<b>${rb(N.jp)} · ${lang === 'en' ? N.en : N.zh}</b>${rb(l.jp)}<small>${lang === 'en' ? `<span class="ro">${l.ro} · </span><span class="tr">${l.en}</span>` : `<span class="tr">${l.zh}</span>`}</small>`;
   const est = voiceClean(l.jp).length * .13;
   ramenCapT = est + 2.2; ramenCapSayT = est;
-  speak(l.jp, who, undefined, ms => { if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+  const h = cookHold = { req: -1, at: performance.now(), started: false };
+  speak(l.jp, who, undefined, ms => { h.started = true; if (ms) { ramenCapSayT = ms / 1000; ramenCapT = ms / 1000 + 2.2; } });
+  h.req = voiceReq;
 }
 
 // ---- the cook: a black T-shirt, an indigo apron and a white towel tied round his head
@@ -15515,12 +15619,14 @@ function placeRamenCook() {
 
   people3dStage.push(dt => {
     ramenCapT -= dt; ramenCapSayT -= dt;
+    if (voiceHeld(cookHold)) ramenCapT = Math.max(ramenCapT, 2.2);   // his voice runs longer than guessed: caption stays, they wait
+    if (cookQueue.length && !cafePairSpeaking() && !cookSpeaking()) cookSayNow(cookQueue.shift());   // the voice is free: next line
     ramenCapEl.classList.toggle('on', ramenCapT > 0 && !SHOT && !talking);
     const inside = inRamen(player.pos.x, player.pos.z);
     // in and out of the door
     if (inside && !S.inside) { S.inside = true; setTimeout(() => { if (S.inside) { cookSay(COOK_LINES.irasshai); P.act('nod'); } }, 600); }
     if (!inside && S.inside) {
-      S.inside = false;
+      S.inside = false; cookQueue.length = 0;   // what he was waiting to say no longer fits
       if (S.served.length || S.order) cookSay(COOK_LINES.arigato);
       clearServed(); if (S.carry) { P.root.remove(S.carry.g); S.carry = null; }
       S.order = null; S.phase = ''; S.clearing = ''; go(home);
