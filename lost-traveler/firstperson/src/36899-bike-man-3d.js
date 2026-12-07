@@ -126,6 +126,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   const _head = new THREE.Vector3();
   const step = dt0 => {
     const dt = Math.min(dt0, .05);
+    if (konbiniNightBike(S, rig, lampMat)) return;   // at night: bike parked outside みなとマート, he's inside with ディエゴ (368999)
     const px = S.x, pz = S.z;
     let wantV = 0, lane = S.x, latK = .35, blocked = false;
     S.bellCd -= dt;

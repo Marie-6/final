@@ -73,7 +73,7 @@ scene.add(STUDENT3D.root);
   // at lunchtime (329 'lunch', only if you said いいですね) it's the lunch talk instead
   // (once he's given you yours, it's the second half: how is it?)
   const lunchTalk = () => { if (!S.given) return STUDENT_LUNCH; S.chat2 = true; return STUDENT_LUNCH_EAT; };
-  addAction(dx + .25, dz + .1, 1.7, () => 'hanasu', () => startTalk(goalStep === goalAt('lunch') ? lunchTalk() : studentTalk()), () => !talking, 0);
+  addAction(dx + .25, dz + .1, 1.7, () => 'hanasu', () => startTalk(goalStep === goalAt('lunch') ? lunchTalk() : studentTalk()), () => !talking && !konbiniNightOn(), 0);
   // you talk from wherever you are: you don't move, your view just turns gently to him
   const turn = (yaw, pitch, dur) => {
     const a = Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw));
@@ -129,6 +129,7 @@ scene.add(STUDENT3D.root);
       if (eating) { armL.hand.add(his.g); his.g.position.set(-.01, .05, .02); his.g.rotation.set(0, 0, 0); his.g.scale.setScalar(.85); }
       else { scene.add(his.g); his.g.position.set(dx + .02, top, dz - .1); his.g.rotation.set(0, 0, 0); his.g.scale.setScalar(1); }   // the empty box, back on the desk
     }
+    if (konbiniNightOn()) return;   // at night he's at みなとマート with やまださん (368999 places him and runs his pose)
     if (eating && E.t < 0 && !P.speaking && (S.eatT += dt) > 2.2) { S.eatT = 0; E.t = 0; }
     if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
     if (!T && S.on) { S.on = false; S.line = null; S.act = null; P.face = ''; S.move = null; }
