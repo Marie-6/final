@@ -12885,10 +12885,13 @@ scene.add(CLASSMATE3D.root);
   });
 }
 //@src 36895-talk-walker.js
-// ---------------------------------------------------------------- talk: a passer-by on the café side of the street
-// An older woman strolling on the sidewalk by カフェ みなと (36896-walker-3d.js). An optional talk, outside the goal steps:
-// you ask the way: すみません、駅はどこですか？ She points to みなと駅 (まっすぐ), and you thank her: ありがとうございます / どういたしまして.
-// point: true on a line turns her toward the station while she points, then back to you.
+// ---------------------------------------------------------------- talk: the おばあさん, a neighbour on her daily round
+// An older woman of みなと町 (36896-walker-3d.js): in the morning she shops at the konbini (368965), later she strolls the
+// café-side sidewalk. An optional talk, outside the goal steps: everyday small talk, different from やまださん's (368985):
+// the greeting for the time of day (おはようございます / こんにちは / こんばんは, set by walkerTalk() as the talk starts;
+// or just say さようなら and it ends), the cold (さむいですね), her morning shopping, what you had for breakfast
+// (〜を たべました; nothing at all, and she gives you a 肉まん to eat), and また あした.
+// No wrong answers: every reply is a fine thing to say.
 VOICES.walker = 'fish-c0b2549b3ee140e588d262e2be43158d';   // a Fish Audio voice: her lines are saved as mp3s by tools/fetch-voices.mjs
 BUILTIN_VOICE.walker = { like: /kyoko|o-ren|nanami|ayumi|haruka|female/i, pitch: .9 };
 TALK_ROLE.walker = { en: 'passer-by · みなと町', zh: '路人 · みなと町' };
@@ -12896,31 +12899,68 @@ document.head.appendChild(Object.assign(document.createElement('style'), { textC
 const WALKER_TALK = {
   who: 'walker', name: 'おばあさん', again: 'again',
   lines: [
-    { id: 'ask', jp: 'はい、なんでしょう？', ro: 'Hai, nan deshō?', en: 'Yes, can I help you?', zh: '是的，有什么事吗？', face: 'smile', introduce: true,
+    { id: 'hi', jp: '', ro: '', en: '', zh: '', face: 'smile', act: 'bow', introduce: true, choices: [] },   // filled in by walkerTalk()
+    { id: 'sayonara', jp: 'はい、さようなら。', ro: 'Hai, sayōnara.', en: 'Goodbye, then.', zh: '好，再见。', face: 'smile', act: 'bow', end: true },
+    { id: 'samui', jp: 'きょうは さむいですね。', ro: 'Kyō wa samui desu ne.', en: "It's cold today, isn't it?", zh: '今天真冷啊。',
       choices: [
-        { jp: 'すみません、{駅|えき}は どこですか？', ro: 'Sumimasen, eki wa doko desu ka?', en: 'Excuse me, where is the station?', zh: '不好意思，车站在哪里？', next: 'eki',
-          reward: { place: 'みなと町', jp: '〜はどこですか', ro: '~ wa doko desu ka', en: 'Where is ~?', zh: '~在哪里？' } },
-        { jp: 'ありがとうございます。', ro: 'Arigatō gozaimasu.', en: 'Thank you.', zh: '谢谢。', next: 'notyet', miss: true },
+        { jp: 'そうですね。さむいですね。', ro: 'Sō desu ne. Samui desu ne.', en: "It is. It's cold, isn't it?", zh: '是啊，真冷啊。', next: 'kaimono',
+          reward: { place: 'みなと町', jp: 'さむいですね', ro: 'Samui desu ne', en: "It's cold, isn't it?", zh: '真冷啊' } },
+        { jp: 'わたしは だいじょうぶです。', ro: 'Watashi wa daijōbu desu.', en: "I'm fine with it.", zh: '我还好。', next: 'wakai',
+          reward: { place: 'みなと町', jp: 'だいじょうぶです', ro: 'Daijōbu desu', en: "I'm fine / It's OK", zh: '没关系／我没事' } },
       ] },
-    { id: 'notyet', jp: 'あら？ まだ なにも して いませんよ。', ro: 'Ara? Mada nani mo shite imasen yo.', en: "Oh? I haven't done anything yet!", zh: '哎呀？我还什么都没做呢。', face: 'surprised', next: 'ask' },
-    { id: 'eki', jp: 'みなと{駅|えき}ですか？ あっちですよ。', ro: 'Minato-eki desu ka? Atchi desu yo.', en: 'Minato Station? It\'s that way.', zh: '港站吗？在那边哦。', act: 'point', point: true },
-    { id: 'go', jp: 'この {道|みち}を まっすぐ {行|い}って ください。', ro: 'Kono michi o massugu itte kudasai.', en: 'Go straight down this street.', zh: '沿着这条路一直走。', act: 'point', point: true },
-    { id: 'ok', jp: 'わかりましたか？', ro: 'Wakarimashita ka?', en: 'Did you get that?', zh: '明白了吗？', face: 'smile',
+    { id: 'wakai', jp: 'ふふふ、わかいですね。', ro: 'Fufufu, wakai desu ne.', en: "Hehe, you're young!", zh: '呵呵，年轻真好。', face: 'smile', next: 'kaimono' },
+    { id: 'kaimono', jp: 'わたしは {毎朝|まいあさ} コンビニで かいものを します。', ro: 'Watashi wa maiasa konbini de kaimono o shimasu.', en: 'Every morning I do my shopping at the konbini.', zh: '我每天早上在便利店买东西。' },
+    { id: 'asagohan', jp: 'あなたは {朝|あさ}ごはんに なにを {食|た}べましたか？', ro: 'Anata wa asagohan ni nani o tabemashita ka?', en: 'What did you have for breakfast?', zh: '你早饭吃了什么？', face: 'smile',
       choices: [
-        { jp: 'はい。ありがとうございます。', ro: 'Hai. Arigatō gozaimasu.', en: 'Yes. Thank you very much.', zh: '明白了，谢谢您。', next: 'bye',
-          reward: { place: 'みなと町', jp: 'ありがとうございます', ro: 'Arigatō gozaimasu', en: 'Thank you very much', zh: '谢谢您' } },
-        { jp: 'すみません、もう いちど おねがいします。', ro: 'Sumimasen, mō ichido onegaishimasu.', en: 'Sorry, once more please.', zh: '不好意思，请再说一遍。', next: 'once' },
+        { jp: 'パンを {食|た}べました。', ro: 'Pan o tabemashita.', en: 'I had bread.', zh: '我吃了面包。', next: 'pan',
+          reward: { place: 'みなと町', jp: '〜を たべました', ro: '~ o tabemashita', en: 'I ate ~', zh: '我吃了~' } },
+        { jp: 'おにぎりを {食|た}べました。', ro: 'Onigiri o tabemashita.', en: 'I had onigiri.', zh: '我吃了饭团。', next: 'onaji',
+          reward: { place: 'みなと町', jp: '〜を たべました', ro: '~ o tabemashita', en: 'I ate ~', zh: '我吃了~' } },
+        { jp: 'なにも {食|た}べませんでした。', ro: 'Nani mo tabemasen deshita.', en: "I didn't eat anything.", zh: '我什么都没吃。', next: 'ee',
+          reward: { place: 'みなと町', jp: 'なにも たべませんでした', ro: 'Nani mo tabemasen deshita', en: "I didn't eat anything", zh: '什么都没吃' } },
       ] },
-    { id: 'once', jp: 'まっすぐ ですよ。{駅|えき}は あっちです。', ro: 'Massugu desu yo. Eki wa atchi desu.', en: "Straight ahead. The station is that way.", zh: '一直走哦。车站在那边。', act: 'point', point: true, next: 'ok' },
-    { id: 'bye', jp: 'いいえ、どういたしまして。{気|き}をつけてね。', ro: 'Iie, dō itashimashite. Ki o tsukete ne.', en: "You're welcome. Take care!", zh: '不客气。路上小心哦。', face: 'smile', act: 'bow', end: true },
-    { id: 'again', jp: 'あら、また {会|あ}いましたね。{駅|えき}は あっちですよ。', ro: 'Ara, mata aimashita ne. Eki wa atchi desu yo.', en: 'Oh, we meet again. The station is that way.', zh: '哎呀，又见面了。车站在那边哦。', face: 'smile', act: 'point', point: true, end: true },
+    { id: 'pan', jp: 'パン、いいですね。わたしは いつも おにぎりです。', ro: 'Pan, ii desu ne. Watashi wa itsumo onigiri desu.', en: "Bread, that's nice. I always have onigiri.", zh: '面包，不错呢。我总是吃饭团。', face: 'smile', next: 'mata' },
+    { id: 'onaji', jp: 'あら、わたしと おなじ！ おにぎりは おいしいですね。', ro: 'Ara, watashi to onaji! Onigiri wa oishii desu ne.', en: 'Oh, same as me! Onigiri are delicious.', zh: '哎呀，和我一样！饭团真好吃。', face: 'smile', next: 'mata' },
+    // nothing at all: she's shocked, and hands you a 肉まん (give: 36896 puts it in your hands, to eat with E, 36987)
+    { id: 'ee', jp: 'えっ！ なにも？ だめですよ！', ro: 'E! Nani mo? Dame desu yo!', en: "What! Nothing? That won't do!", zh: '诶！什么都没吃？那可不行！', face: 'surprised' },
+    { id: 'niku', jp: 'はい、{肉|にく}まん。どうぞ {食|た}べて ください。', ro: 'Hai, nikuman. Dōzo tabete kudasai.', en: 'Here, a nikuman. Please, eat it.', zh: '给，肉包子。请吃吧。', face: 'smile', act: 'offer', give: 'niku',
+      choices: [
+        { jp: 'ありがとうございます！ いただきます。', ro: 'Arigatō gozaimasu! Itadakimasu.', en: "Thank you so much! I'll have it.", zh: '非常感谢！我开动了。', next: 'mata',
+          reward: { place: 'みなと町', jp: 'いただきます', ro: 'Itadakimasu', en: '(said before eating)', zh: '我开动了' } },
+        { jp: 'すみません。ありがとうございます。', ro: 'Sumimasen. Arigatō gozaimasu.', en: "Oh, I'm sorry. Thank you.", zh: '不好意思，谢谢您。', next: 'mata',
+          reward: { place: 'みなと町', jp: 'すみません', ro: 'Sumimasen', en: 'Sorry / Thank you (for the trouble)', zh: '不好意思' } },
+      ] },
+    { id: 'mata', jp: 'じゃあ、また あした。', ro: 'Jā, mata ashita.', en: 'Well then, see you tomorrow.', zh: '那么，明天见。', act: 'wave',
+      choices: [
+        { jp: 'はい、また あした。', ro: 'Hai, mata ashita.', en: 'Yes, see you tomorrow.', zh: '好的，明天见。', next: 'bye',
+          reward: { place: 'みなと町', jp: 'また あした', ro: 'Mata ashita', en: 'See you tomorrow', zh: '明天见' } },
+        { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'bye',
+          reward: { place: 'みなと町', jp: 'さようなら', ro: 'Sayōnara', en: 'Goodbye', zh: '再见' } },
+      ] },
+    { id: 'bye', jp: '{気|き}を つけてね。', ro: 'Ki o tsukete ne.', en: 'Take care.', zh: '路上小心哦。', face: 'smile', act: 'bow', end: true },
+    { id: 'again', jp: 'あら、また {会|あ}いましたね。ふふふ。', ro: 'Ara, mata aimashita ne. Fufufu.', en: 'Oh, we meet again. Hehe.', zh: '哎呀，又见面了。呵呵。', face: 'smile', act: 'bow', end: true },
   ],
 };
+// the greeting for the time of day (280 `current`): hers and yours
+const WALKER_HI = {
+  asa: { jp: 'おはようございます', ro: 'Ohayō gozaimasu', en: 'Good morning', zh: '早上好' },
+  hiru: { jp: 'こんにちは', ro: 'Konnichiwa', en: 'Hello', zh: '你好' },
+  yoru: { jp: 'こんばんは', ro: 'Konbanwa', en: 'Good evening', zh: '晚上好' },
+};
+function walkerTalk(t = current) {   // the script for this time of day (the voice harvest, 3699, lists all three)
+  const g = WALKER_HI[t] || WALKER_HI.hiru;
+  const hi = { ...WALKER_TALK.lines[0], jp: `あら、${g.jp}。`, ro: `Ara, ${g.ro.toLowerCase()}.`, en: `Oh, ${g.en.toLowerCase()}.`, zh: `哎呀，${g.zh}。`,
+    choices: [
+      { jp: `${g.jp}。`, ro: `${g.ro}.`, en: `${g.en}.`, zh: `${g.zh}。`, next: 'samui', reward: { place: 'みなと町', ...g } },
+      { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'sayonara' },   // ends the talk
+    ] };
+  return { ...WALKER_TALK, lines: [hi, ...WALKER_TALK.lines.slice(1)] };
+}
 //@src 36896-walker-3d.js
 // ---------------------------------------------------------------- a passer-by in 3D, walking the café-side sidewalk
 // She walks the whole street with a canvas tote bag in her left hand: from みなと駅's entrance to the far end of the street,
-// stands a moment, and walks back (she starts near カフェ みなと). Press E near her to ask the way
-// (36895-talk-walker.js): she stops, turns to you, turns toward みなと駅 (south, -z) to point, then back to you.
+// stands a moment, and walks back (she starts near カフェ みなと). Press E near her for a chat
+// (36895-talk-walker.js): she stops and turns to you (a line with point: true would turn her toward みなと駅, -z, first).
 // When the talk ends she bows and goes on with her walk. Her talk spot follows her along the sidewalk.
 const WALKER3D = makePerson3d({
   skin: '#F1D2BC', hair: '#B9B6B0', hairStyle: 'bob', bun: true, glasses: true, glassesColor: '#8A6A5A',
@@ -12932,7 +12972,7 @@ WALKER3D.root.visible = false;   // until the café is built
 {
   const P = WALKER3D, S = { placed: false, ends: null, leg: 1, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0, on: false, view: null };
   const fl = .15, toStation = Math.PI;   // the station is down the street toward -z
-  const spot = { x: 0, z: 0, reach: 2.2, word: () => 'kiku', act: () => startTalk(WALKER_TALK), when: () => !talking && P.root.visible && (P.reach ? P.reach() : player.pos.x < cafeDoor.x - .2), y: 0 };   // P.reach: her morning in the konbini (368965)
+  const spot = { x: 0, z: 0, reach: 2.2, word: () => 'hanasu', act: () => startTalk(walkerTalk()), when: () => !talking && P.root.visible && (P.reach ? P.reach() : player.pos.x < cafeDoor.x - .2), y: 0 };   // P.reach: her morning in the konbini (368965)
   actions.push(spot);   // like addTalkSpot (365), but it moves with her, and only from the street (not through the café glass)
   const faceYou = () => P.goTo(P.root.position.x, P.root.position.z, Math.atan2(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z));
   // her route: the open pavement on the building side (x = 5.0), drifting gently toward the curb (down to x = 4.46) a couple
@@ -12990,12 +13030,13 @@ WALKER3D.root.visible = false;   // until the café is built
       const by = T.line.by || 'npc';
       if (by === 'npc') {
         P.face = T.line.face || ''; S.act = T.line.act || null;
+        if (T.line.give) setTimeout(() => { if (talking === T) holdKbFood(T.line.give); }, 1100);   // she hands you something (a 肉まん) as her hands come forward (36987)
         if (T.line.point) { P.goTo(P.root.position.x, P.root.position.z, toStation); S.turnBack = 2.6; }
         else if (first || !S.turnBack) faceYou();
       } else if (by === 'me') P.face = '';
     }
     S.still += dt;
-    if (S.act && S.still > (T && T.line.point ? .7 : .35)) { P.act(S.act); S.act = null; }
+    if (S.act && S.still > (T && T.line.point ? .7 : .35)) { P.act(S.act === 'wave' && P.busyHand && P.busyHand() ? 'nod' : S.act); S.act = null; }   // busyHand: the basket on her waving arm (368965)
     if (S.turnBack && (S.turnBack -= dt) <= 0) { S.turnBack = 0; if (T) faceYou(); }
     if (!T && S.line) { S.line = null; S.act = null; S.turnBack = 0; P.face = ''; S.resume = 1.6; }   // her bow plays out, then she walks on
     spot.x = P.root.position.x; spot.z = P.root.position.z;
@@ -13050,6 +13091,7 @@ WALKER3D.root.visible = false;   // until the café is built
     box(.12, .06, .14, std('#E8C27A', { roughness: .7 }), .03, -.11, .07, basket, false);         // a bag of bread
     basket.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
   }
+  P.busyHand = () => basket.visible;   // no waving goodbye with the basket arm: she nods instead (36896)
   const here = () => [P.root.position.x, P.root.position.z];
   // a walk inside the shop: down her aisle to a corridor (the back one by the fridges, or the front one by the window),
   // along it, and up the next aisle; the same aisle: straight there
@@ -16548,7 +16590,7 @@ if (params.has('debug')) Object.assign(window, { HOME, homeAction, homeDo, homeI
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
 // (the 駅員さん's first replies are put into EKIIN when the talk starts (3686), so they're listed here on their own)
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, WALKER_TALK, BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, KONBINI_CLERK_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, ...['asa', 'hiru', 'yoru'].map(walkerTalk), BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, KONBINI_CLERK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {

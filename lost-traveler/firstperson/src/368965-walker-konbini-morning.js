@@ -31,6 +31,7 @@
     box(.12, .06, .14, std('#E8C27A', { roughness: .7 }), .03, -.11, .07, basket, false);         // a bag of bread
     basket.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
   }
+  P.busyHand = () => basket.visible;   // no waving goodbye with the basket arm: she nods instead (36896)
   const here = () => [P.root.position.x, P.root.position.z];
   // a walk inside the shop: down her aisle to a corridor (the back one by the fridges, or the front one by the window),
   // along it, and up the next aisle; the same aisle: straight there

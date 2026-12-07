@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- a passer-by in 3D, walking the café-side sidewalk
 // She walks the whole street with a canvas tote bag in her left hand: from みなと駅's entrance to the far end of the street,
-// stands a moment, and walks back (she starts near カフェ みなと). Press E near her to ask the way
-// (36895-talk-walker.js): she stops, turns to you, turns toward みなと駅 (south, -z) to point, then back to you.
+// stands a moment, and walks back (she starts near カフェ みなと). Press E near her for a chat
+// (36895-talk-walker.js): she stops and turns to you (a line with point: true would turn her toward みなと駅, -z, first).
 // When the talk ends she bows and goes on with her walk. Her talk spot follows her along the sidewalk.
 const WALKER3D = makePerson3d({
   skin: '#F1D2BC', hair: '#B9B6B0', hairStyle: 'bob', bun: true, glasses: true, glassesColor: '#8A6A5A',
@@ -13,7 +13,7 @@ WALKER3D.root.visible = false;   // until the café is built
 {
   const P = WALKER3D, S = { placed: false, ends: null, leg: 1, pause: 0, line: null, act: null, still: 0, turnBack: 0, resume: 0, on: false, view: null };
   const fl = .15, toStation = Math.PI;   // the station is down the street toward -z
-  const spot = { x: 0, z: 0, reach: 2.2, word: () => 'kiku', act: () => startTalk(WALKER_TALK), when: () => !talking && P.root.visible && (P.reach ? P.reach() : player.pos.x < cafeDoor.x - .2), y: 0 };   // P.reach: her morning in the konbini (368965)
+  const spot = { x: 0, z: 0, reach: 2.2, word: () => 'hanasu', act: () => startTalk(walkerTalk()), when: () => !talking && P.root.visible && (P.reach ? P.reach() : player.pos.x < cafeDoor.x - .2), y: 0 };   // P.reach: her morning in the konbini (368965)
   actions.push(spot);   // like addTalkSpot (365), but it moves with her, and only from the street (not through the café glass)
   const faceYou = () => P.goTo(P.root.position.x, P.root.position.z, Math.atan2(player.pos.x - P.root.position.x, player.pos.z - P.root.position.z));
   // her route: the open pavement on the building side (x = 5.0), drifting gently toward the curb (down to x = 4.46) a couple
@@ -71,12 +71,13 @@ WALKER3D.root.visible = false;   // until the café is built
       const by = T.line.by || 'npc';
       if (by === 'npc') {
         P.face = T.line.face || ''; S.act = T.line.act || null;
+        if (T.line.give) setTimeout(() => { if (talking === T) holdKbFood(T.line.give); }, 1100);   // she hands you something (a 肉まん) as her hands come forward (36987)
         if (T.line.point) { P.goTo(P.root.position.x, P.root.position.z, toStation); S.turnBack = 2.6; }
         else if (first || !S.turnBack) faceYou();
       } else if (by === 'me') P.face = '';
     }
     S.still += dt;
-    if (S.act && S.still > (T && T.line.point ? .7 : .35)) { P.act(S.act); S.act = null; }
+    if (S.act && S.still > (T && T.line.point ? .7 : .35)) { P.act(S.act === 'wave' && P.busyHand && P.busyHand() ? 'nod' : S.act); S.act = null; }   // busyHand: the basket on her waving arm (368965)
     if (S.turnBack && (S.turnBack -= dt) <= 0) { S.turnBack = 0; if (T) faceYou(); }
     if (!T && S.line) { S.line = null; S.act = null; S.turnBack = 0; P.face = ''; S.resume = 1.6; }   // her bow plays out, then she walks on
     spot.x = P.root.position.x; spot.z = P.root.position.z;
