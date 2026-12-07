@@ -5,6 +5,7 @@
 // homework (〜を しましたか / まだです), being sleepy (ねむいです), hobbies (しゅみは 〜です), and lunch together (〜ませんか).
 // No wrong answers: every reply is a fine thing to say.
 VOICES.student = 'fish-b82a75af6b744d6c8c217cb7d1f4ca2f';   // a Fish Audio voice: his lines are saved as mp3s by tools/fetch-voices.mjs
+VOICE_RATE.student = .9;   // 364: a touch slower
 BUILTIN_VOICE.student = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.12 };   // 364-voice.js
 TALK_ROLE.student = { en: 'classmate · 初級クラス', zh: '同学 · 初級クラス' };
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="student"]{--who:#C2703D;--hair:#2B1D16;--face-bg:#F0D2B8}' }));
