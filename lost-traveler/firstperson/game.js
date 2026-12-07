@@ -9989,7 +9989,11 @@ const GOAL_STEPS = [
     prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
   { id: 'cafe', name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', ja: [['カフェで コーヒーを ',''],['注文','ちゅうもん'],['する','']], en: 'Order a coffee', zh: '点一杯咖啡',
     hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
-    prev: [['教室', 'きょうしつ']], next: [['受付', 'うけつけ']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+    prev: [['教室', 'きょうしつ']], get next() { return studentLunchOn() ? [['昼', 'ひる'], ['ごはん', '']] : [['受付', 'うけつけ']]; }, at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+  // optional: only if you said いいですね to ディエゴ's lunch invitation (368946, 368947); his talk at his desk sets the goal on to tanakaRoom
+  { id: 'lunch', optional: () => studentLunchOn(), name: [['昼', 'ひる'], ['ごはん', '']], icon: 'bowl', ro: 'Hirugohan', ja: [['ディエゴさんと ',''],['昼','ひる'],['ごはんを ',''],['食','た'],['べる','']], en: 'Have lunch with Diego', zh: '和迭戈一起吃午饭',
+    hint: { en: 'He waits at his desk in the classroom, back row', zh: '他在教室最后一排的座位上等你' },
+    prev: [['カフェ', '']], next: [['受付', 'うけつけ']], at: () => ({ x: -20.45, z: 19.85, y: SCH.FL }) },
   // after the café (3662-talk-tanaka-room.js → 3688-wrong-doors.js → 3689-talk-sato.js → 3407-diary-page.js)
   { id: 'tanakaRoom', name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['田中','たなか'],['先生','せんせい'],['に ',''],['住','す'],['む ところを きく','']], en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
@@ -10101,7 +10105,7 @@ function goalPaint() {
   const s = GOAL_STEPS[goalStep], q = c => goalEl.querySelector(c), en = lang === 'en';
   q('.day').innerHTML = paperRuby([[String(gameDay), ''], ['日目', 'にちめ']]) + (en ? ` · Day ${gameDay}` : ` · 第${gameDay}天`);   // 3271
   // one dot per mission of today's day (the last step of a day is its クリア card, no dot)
-  const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done);
+  const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done && (!GOAL_STEPS[i].optional || GOAL_STEPS[i].optional()));
   q('.dots').innerHTML = today.map(i => `<i class="${i < goalStep ? 'on' : i === goalStep ? 'now' : ''}"></i>`).join('');
   q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
   // what to do, in Japanese with furigana, is the headline; its translation sits under it (always shown: you need it to play)
@@ -10119,6 +10123,7 @@ function goalPaint() {
 }
 function goalReach(n) {
   if (n <= goalStep || !GOAL_STEPS[n]) return;
+  const o = GOAL_STEPS[n - 1]; if (o && o.optional && o.optional() && goalStep < n - 1) n--;   // an optional step you took on comes first (lunch)
   goalStep = n; goalPaint();
   goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved');
   if (n === goalAt('class')) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
@@ -11571,7 +11576,7 @@ addEventListener('keydown', e => {
 }, true);
 
 // every chair in the 初級クラス (between the partition and the front wall) starts the class once you have sat down
-onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z < SCH.z1) classBegins(); });
+onSitHooks.push(s => { if (!s.noClass && s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z < SCH.z1) classBegins(); });
 //@src 3625-kana-chart-voice.js
 // ---------------------------------------------------------------- the ひらがな chart reads itself aloud
 // The chart on the classroom wall (150-build-the-school.js, texture in 140-school-textures.js). Press E by it and
@@ -12884,6 +12889,366 @@ scene.add(CLASSMATE3D.root);
     P.update(dt, T || near ? camera.position : notes);
   });
 }
+//@src 368946-talk-student.js
+// ---------------------------------------------------------------- talk: ディエゴ, a student in the 初級クラス
+// He sits at a back-row desk of the classroom (368947-student-3d.js), sleepy, his homework half done. An optional talk,
+// outside the goal steps: everyday small talk between classmates, different from ミンジュ's introductions (36893):
+// the greeting for the time of day (set by studentTalk() as the talk starts; or just say さようなら and it ends),
+// homework (〜を しましたか / まだです), being sleepy (ねむいです), hobbies (しゅみは 〜です), and lunch together (〜ませんか).
+// No wrong answers: every reply is a fine thing to say.
+VOICES.student = 'fish-b82a75af6b744d6c8c217cb7d1f4ca2f';   // a Fish Audio voice: his lines are saved as mp3s by tools/fetch-voices.mjs
+BUILTIN_VOICE.student = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.12 };   // 364-voice.js
+TALK_ROLE.student = { en: 'classmate · 初級クラス', zh: '同学 · 初級クラス' };
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#talk[data-who="student"]{--who:#C2703D;--hair:#2B1D16;--face-bg:#F0D2B8}' }));
+const STUDENT_PLACE = '初級クラス';
+const STUDENT_TALK = {
+  who: 'student', name: 'ディエゴさん', again: 'again',
+  lines: [
+    { id: 'hi', jp: '', ro: '', en: '', zh: '', face: 'smile', act: 'wave', choices: [] },   // filled in by studentTalk()
+    { id: 'sayonara', jp: 'あ、はい。さようなら。', ro: 'A, hai. Sayōnara.', en: 'Oh, OK. Bye.', zh: '啊，好。再见。', act: 'wave', end: true },
+    { id: 'who', jp: 'ぼくは ディエゴです。メキシコから {来|き}ました。', ro: 'Boku wa Diego desu. Mekishiko kara kimashita.', en: "I'm Diego. I came from Mexico.", zh: '我是迭戈，从墨西哥来。', face: 'smile', introduce: true },
+    { id: 'shukudai', jp: '%NAME%さん、{宿題|しゅくだい}を しましたか？', ro: '%RO%-san, shukudai o shimashita ka?', en: 'Did you do the homework, %RO%?', zh: '%RO%，你做作业了吗？',
+      choices: [
+        { jp: 'はい、しました。', ro: 'Hai, shimashita.', en: 'Yes, I did.', zh: '做了。', next: 'sugoi',
+          reward: { place: STUDENT_PLACE, jp: '〜を しましたか', ro: '~ o shimashita ka', en: 'Did you do ~?', zh: '你做了~吗' } },
+        { jp: 'いいえ、まだです。', ro: 'Iie, mada desu.', en: 'No, not yet.', zh: '还没有。', next: 'boku',
+          reward: { place: STUDENT_PLACE, jp: 'まだです', ro: 'Mada desu', en: 'Not yet', zh: '还没有' } },
+      ] },
+    { id: 'sugoi', jp: 'えっ、すごい！ ぼくは まだ はんぶんです…', ro: 'E, sugoi! Boku wa mada hanbun desu…', en: "Whoa, amazing! I'm only halfway…", zh: '诶，好厉害！我才做了一半……', face: 'surprised', next: 'nemui' },
+    { id: 'boku', jp: 'よかった、ぼくも まだです！ いっしょに がんばりましょう。', ro: 'Yokatta, boku mo mada desu! Issho ni ganbarimashō.', en: "Phew, me neither! Let's work on it together.", zh: '太好了，我也还没做！一起加油吧。', face: 'smile', act: 'nod', next: 'nemui' },
+    { id: 'nemui', jp: 'ふあ… ねむいです。きのう おそく {寝|ね}ました。', ro: 'Fua… Nemui desu. Kinō osoku nemashita.', en: 'Yawn… I\'m sleepy. I went to bed late yesterday.', zh: '哈……好困。昨天睡得很晚。',
+      choices: [
+        { jp: 'だいじょうぶですか？', ro: 'Daijōbu desu ka?', en: 'Are you OK?', zh: '你没事吧？', next: 'coffee',
+          reward: { place: STUDENT_PLACE, jp: 'だいじょうぶですか', ro: 'Daijōbu desu ka', en: 'Are you OK?', zh: '你没事吧' } },
+        { jp: 'わたしも ねむいです。', ro: 'Watashi mo nemui desu.', en: "I'm sleepy too.", zh: '我也很困。', next: 'onaji',
+          reward: { place: STUDENT_PLACE, jp: 'ねむいです', ro: 'Nemui desu', en: "I'm sleepy", zh: '好困' } },
+      ] },
+    { id: 'coffee', jp: 'はい、だいじょうぶです。あとで コーヒーを {飲|の}みます。', ro: 'Hai, daijōbu desu. Ato de kōhī o nomimasu.', en: "Yeah, I'm fine. I'll have a coffee later.", zh: '嗯，没事。等下喝杯咖啡。', face: 'smile', next: 'shumi' },
+    { id: 'onaji', jp: 'ははは、おなじですね。', ro: 'Hahaha, onaji desu ne.', en: 'Haha, same here.', zh: '哈哈，一样呢。', face: 'smile', next: 'shumi' },
+    { id: 'shumi', jp: '%NAME%さんの しゅみは なんですか？', ro: '%RO%-san no shumi wa nan desu ka?', en: 'What are your hobbies, %RO%?', zh: '%RO%，你的爱好是什么？',
+      choices: [
+        { jp: 'サッカーです。', ro: 'Sakkā desu.', en: 'Soccer.', zh: '足球。', next: 'soccer',
+          reward: { place: STUDENT_PLACE, jp: 'しゅみは 〜です', ro: 'Shumi wa ~ desu', en: 'My hobby is ~', zh: '我的爱好是~' } },
+        { jp: 'おんがくです。', ro: 'Ongaku desu.', en: 'Music.', zh: '音乐。', next: 'music',
+          reward: { place: STUDENT_PLACE, jp: 'しゅみは 〜です', ro: 'Shumi wa ~ desu', en: 'My hobby is ~', zh: '我的爱好是~' } },
+        { jp: 'りょうりです。', ro: 'Ryōri desu.', en: 'Cooking.', zh: '做饭。', next: 'ryori',
+          reward: { place: STUDENT_PLACE, jp: 'しゅみは 〜です', ro: 'Shumi wa ~ desu', en: 'My hobby is ~', zh: '我的爱好是~' } },
+      ] },
+    { id: 'soccer', jp: 'ほんとう？ ぼくも サッカーが {好|す}きです！', ro: 'Hontō? Boku mo sakkā ga suki desu!', en: 'Really? I like soccer too!', zh: '真的？我也喜欢足球！', face: 'surprised', act: 'nod', next: 'hiru' },
+    { id: 'music', jp: 'いいですね。ぼくは ギターを ひきます。', ro: 'Ii desu ne. Boku wa gitā o hikimasu.', en: 'Nice. I play the guitar.', zh: '不错呢。我弹吉他。', face: 'smile', next: 'hiru' },
+    { id: 'ryori', jp: 'すごい！ ぼくは りょうりが へたです。', ro: 'Sugoi! Boku wa ryōri ga heta desu.', en: "Cool! I'm bad at cooking.", zh: '好厉害！我不太会做饭。', face: 'smile', next: 'hiru' },
+    { id: 'hiru', jp: 'あとで いっしょに {昼|ひる}ごはんを {食|た}べませんか？', ro: 'Ato de issho ni hirugohan o tabemasen ka?', en: 'Want to have lunch together later?', zh: '等下一起吃午饭吧？', face: 'smile',
+      choices: [
+        { jp: 'いいですね！', ro: 'Ii desu ne!', en: 'Sounds good!', zh: '好啊！', next: 'yatta',
+          reward: { place: STUDENT_PLACE, jp: '〜ませんか', ro: '~ masen ka', en: "Won't you ~? / Shall we ~?", zh: '要不要一起~' } },
+        { jp: 'すみません、ちょっと…', ro: 'Sumimasen, chotto…', en: "Sorry, I can't today…", zh: '不好意思，今天有点……', next: 'kondo',
+          reward: { place: STUDENT_PLACE, jp: 'すみません、ちょっと…', ro: 'Sumimasen, chotto…', en: '(a polite way to say no)', zh: '不好意思，有点……（委婉拒绝）' } },
+      ] },
+    // yes: 368947 sees this line and keeps the promise (studentLunchOn): after the café, the goal sign sends you back to him (329 'lunch')
+    { id: 'yatta', jp: 'やった！ じゃあ、{教室|きょうしつ}で {待|ま}って います。', ro: 'Yatta! Jā, kyōshitsu de matte imasu.', en: "Yes! I'll wait for you in the classroom, then.", zh: '太好了！那我在教室等你。', face: 'smile', act: 'wave', end: true },
+    { id: 'kondo', jp: 'そうですか。じゃあ、また こんど。', ro: 'Sō desu ka. Jā, mata kondo.', en: 'I see. Next time, then.', zh: '这样啊。那下次吧。', face: 'smile', act: 'nod', end: true },
+    // too late for lunch (the café is done): his last question becomes a goodbye (studentTalk)
+    { id: 'jaa', jp: 'じゃあ、また あとで。', ro: 'Jā, mata ato de.', en: 'Well, see you later.', zh: '那待会儿见。', face: 'smile', act: 'wave', end: true },
+    // after lunch together (368947 keeps 'student:ate' in talkMet): next time, yakitori
+    { id: 'againAte', jp: 'あ、%NAME%さん！ ランチ、たのしかったですね。こんどは やきとりを {食|た}べに {行|い}きましょう！', ro: 'A, %RO%-san! Ranchi, tanoshikatta desu ne. Kondo wa yakitori o tabe ni ikimashō!', en: "Oh, %RO%! That was a fun lunch. Next time, let's go eat yakitori!", zh: '啊，%RO%！午饭吃得真开心。下次一起去吃烤鸡肉串吧！', face: 'smile', act: 'wave', end: true },
+    { id: 'againLunch', jp: 'あ、%NAME%さん！ あとで いっしょに {昼|ひる}ごはんを {食|た}べましょうね。', ro: 'A, %RO%-san! Ato de issho ni hirugohan o tabemashō ne.', en: "Oh, %RO%! Let's have lunch together later.", zh: '啊，%RO%！等下一起吃午饭吧。', face: 'smile', act: 'wave', end: true },
+    { id: 'again', jp: 'あ、%NAME%さん。{宿題|しゅくだい}、むずかしいですね…', ro: 'A, %RO%-san. Shukudai, muzukashii desu ne…', en: 'Oh, %RO%. The homework is hard, huh…', zh: '啊，%RO%。作业好难啊……', face: 'smile', act: 'wave', end: true },
+  ],
+};
+// the greeting for the time of day (280 `current`): his, a little casual, and yours
+const STUDENT_HI = {
+  asa: { jp: 'おはようございます', ro: 'Ohayō gozaimasu', en: 'Good morning', zh: '早上好' },
+  hiru: { jp: 'こんにちは', ro: 'Konnichiwa', en: 'Hello', zh: '你好' },
+  yoru: { jp: 'こんばんは', ro: 'Konbanwa', en: 'Good evening', zh: '晚上好' },
+};
+function studentTalk(t = current) {   // the script for this time of day (the voice harvest, 3699, lists all three)
+  const g = STUDENT_HI[t] || STUDENT_HI.hiru;
+  const hi = { ...STUDENT_TALK.lines[0], jp: `あ、${g.jp}！`, ro: `A, ${g.ro.toLowerCase()}!`, en: `Oh, ${g.en.toLowerCase()}!`, zh: `啊，${g.zh}！`,
+    choices: [
+      { jp: `${g.jp}。`, ro: `${g.ro}.`, en: `${g.en}.`, zh: `${g.zh}。`, next: 'who', reward: { place: STUDENT_PLACE, ...g } },
+      { jp: 'さようなら。', ro: 'Sayōnara.', en: 'Goodbye.', zh: '再见。', next: 'sayonara' },   // ends the talk
+    ] };
+  const late = typeof goalStep === 'number' && goalStep > goalAt('cafe');   // lunch is only offered before the café is done
+  const jaa = STUDENT_TALK.lines.find(l => l.id === 'jaa');
+  return { ...STUDENT_TALK, again: talkMet.has('student:ate') ? 'againAte' : studentLunchOn() ? 'againLunch' : 'again',
+    lines: [hi, ...STUDENT_TALK.lines.slice(1).map(l => late && l.id === 'hiru' ? { ...jaa, id: 'hiru' } : l)] };
+}
+// ---- lunch together: you said いいですね, so after the café the goal sign sends you back to him (329 'lunch').
+// The promise is kept in talkMet as 'student:lunch' so the save remembers it (3693). He bought two お弁当 at the konbini
+// and gives you one (give: 368947), then asks you to sit with him (ここに すわりませんか): yes, you sit down beside him
+// and eat and chat (おいしいです, ごちそうさまでした); no, お昼ごはん、たのしんでください. Either way the goal moves on to Tanaka.
+function studentLunchOn() { return talkMet.has('student:lunch'); }
+const STUDENT_LUNCH = {
+  who: 'student', name: 'ディエゴさん', lunch: true,   // lunch: 368947 sets the two お弁当 out while you talk
+  lines: [
+    { jp: 'あ、%NAME%さん！ {待|ま}って いましたよ。', ro: 'A, %RO%-san! Matte imashita yo.', en: 'Oh, %RO%! I was waiting for you.', zh: '啊，%RO%！我一直在等你呢。', face: 'smile', act: 'wave' },
+    { jp: 'コンビニで お{弁当|べんとう}を ふたつ {買|か}いました。ひとつ どうぞ！', ro: 'Konbini de obentō o futatsu kaimashita. Hitotsu dōzo!', en: 'I bought two bentos at the konbini. One is for you!', zh: '我在便利店买了两个便当。这个给你！', face: 'smile', act: 'offer', give: 'bento',
+      choices: [
+        { jp: 'いただきます！', ro: 'Itadakimasu!', en: "(Said before eating.) Thank you, I'll have one!", zh: '我开动了！', next: 'suwaru',
+          reward: { place: STUDENT_PLACE, jp: 'いただきます', ro: 'Itadakimasu', en: '(said before eating)', zh: '我开动了' } },
+        { jp: 'ありがとうございます！', ro: 'Arigatō gozaimasu!', en: 'Thank you very much!', zh: '非常感谢！', next: 'suwaru',
+          reward: { place: STUDENT_PLACE, jp: 'ありがとうございます', ro: 'Arigatō gozaimasu', en: 'Thank you very much', zh: '非常感谢' } },
+      ] },
+    // sit with him (368947 sits you down on the chair beside his desk at 'douzo') and eat together, or eat elsewhere
+    { id: 'suwaru', jp: 'ここに すわりませんか？ いっしょに {食|た}べましょう。', ro: 'Koko ni suwarimasen ka? Issho ni tabemashō.', en: "Won't you sit here? Let's eat together.", zh: '坐这儿吧？一起吃吧。', face: 'smile',
+      choices: [
+        { jp: 'はい、ありがとうございます。', ro: 'Hai, arigatō gozaimasu.', en: 'Yes, thank you.', zh: '好的，谢谢。', next: 'douzo',
+          reward: { place: STUDENT_PLACE, jp: '〜に すわります', ro: '~ ni suwarimasu', en: 'I sit (at/on ~)', zh: '坐在~' } },
+        { jp: 'すみません、ちょっと いそいで います。', ro: 'Sumimasen, chotto isoide imasu.', en: "Sorry, I'm in a bit of a hurry.", zh: '不好意思，我有点赶时间。', next: 'tanoshinde',
+          reward: { place: STUDENT_PLACE, jp: 'いそいで います', ro: 'Isoide imasu', en: "I'm in a hurry", zh: '我在赶时间' } },
+      ] },
+    { id: 'tanoshinde', jp: 'そうですか。じゃあ、お{昼|ひる}ごはん、たのしんで ください！', ro: 'Sō desu ka. Jā, ohirugohan, tanoshinde kudasai!', en: 'I see. Well, enjoy your lunch!', zh: '这样啊。那好好享用午饭吧！', face: 'smile', act: 'wave', end: true, goal: 'tanakaRoom' },
+    { id: 'douzo', jp: 'どうぞ、どうぞ！ さあ、{食|た}べましょう。', ro: 'Dōzo, dōzo! Saa, tabemashō.', en: "Go ahead, have a seat! Come on, let's eat.", zh: '请坐，请坐！来，开吃吧。', face: 'smile', act: 'nod', sit: true, end: true },
+  ],
+};
+// ---- the second half, once you've sat down and taken your first bite (368947 starts it; E eats, 360)
+const STUDENT_LUNCH_EAT = {
+  who: 'student', name: 'ディエゴさん', lunch: true,
+  lines: [
+    { id: 'dou', jp: 'どうですか？ おいしいですか？', ro: 'Dō desu ka? Oishii desu ka?', en: 'How is it? Is it good?', zh: '怎么样？好吃吗？', face: 'smile',
+      choices: [
+        { jp: 'はい、おいしいです！', ro: 'Hai, oishii desu!', en: "Yes, it's delicious!", zh: '嗯，很好吃！', next: 'yokatta',
+          reward: { place: STUDENT_PLACE, jp: 'おいしいです', ro: 'Oishii desu', en: "It's delicious", zh: '很好吃' } },
+        { jp: 'あたたかいですね！', ro: 'Atatakai desu ne!', en: "It's nice and warm!", zh: '还是热的呢！', next: 'atatame',
+          reward: { place: STUDENT_PLACE, jp: 'あたたかいです', ro: 'Atatakai desu', en: "It's warm", zh: '热乎乎的' } },
+      ] },
+    { id: 'yokatta', jp: 'よかった！ みなとマートの お{弁当|べんとう}は いちばんです。', ro: 'Yokatta! Minato Māto no obentō wa ichiban desu.', en: "Great! Minato Mart's bentos are the best.", zh: '太好了！みなとマート的便当是最棒的。', face: 'smile', act: 'nod', next: 'ippai' },
+    { id: 'atatame', jp: 'はい、コンビニで あたためて もらいました。', ro: 'Hai, konbini de atatamete moraimashita.', en: 'Yeah, they heated them up for me at the konbini.', zh: '嗯，在便利店请店员帮忙热过了。', face: 'smile', act: 'nod', next: 'ippai' },
+    { id: 'ippai', jp: 'ああ、おなかが いっぱいです。', ro: 'Ā, onaka ga ippai desu.', en: "Ahh, I'm full.", zh: '啊，吃饱了。', face: 'smile',
+      choices: [
+        { jp: 'ごちそうさまでした。', ro: 'Gochisōsama deshita.', en: 'Thank you for the meal.', zh: '谢谢款待／我吃好了。', next: 'end',
+          reward: { place: STUDENT_PLACE, jp: 'ごちそうさまでした', ro: 'Gochisōsama deshita', en: 'Thank you for the meal (said after eating)', zh: '谢谢款待（饭后说）' } },
+        { jp: 'わたしも いっぱいです。', ro: 'Watashi mo ippai desu.', en: "I'm full too.", zh: '我也吃饱了。', next: 'end',
+          reward: { place: STUDENT_PLACE, jp: 'おなかが いっぱいです', ro: 'Onaka ga ippai desu', en: "I'm full", zh: '吃饱了' } },
+      ] },
+    { id: 'end', jp: 'また いっしょに {食|た}べましょう！ {午後|ごご}も がんばって ください。', ro: 'Mata issho ni tabemashō! Gogo mo ganbatte kudasai.', en: "Let's eat together again! Good luck this afternoon.", zh: '下次再一起吃吧！下午也加油哦。', face: 'smile', act: 'wave', end: true, goal: 'tanakaRoom' },
+  ],
+};
+//@src 368947-student-3d.js
+// ---------------------------------------------------------------- ディエゴ in 3D, half asleep at his desk in the 初級クラス
+// He sits at the middle desk of the back row (150-build-the-school.js), facing the board, his homework open
+// and a can of coffee beside it. When you come near he looks up at you; press E near him to talk
+// (368946-talk-student.js): he stays seated, turns in his chair toward you, waves and nods.
+const STUDENT3D = makePerson3d({
+  skin: '#D9A77F', hair: '#2B1D16', shirt: '#C2703D', pants: '#3B3F47', shoes: '#F1EEE8', scale: .96,
+});
+people3d.student = STUDENT3D;
+scene.add(STUDENT3D.root);
+{
+  const P = STUDENT3D, fl = SCH.FL, dx = -20.7, dz = 19.75, cz = dz - .5;   // his desk, and his chair behind it
+  P.sit = true;
+  P.root.position.set(dx, fl - .32 * .96, cz + .02); P.root.rotation.y = 0;   // facing the board (+z)
+  // his homework sheet, a pencil and a can of coffee on the desk
+  const top = fl + .73, notes = new THREE.Vector3(dx, top, dz - .05);
+  const hw = new THREE.Group(); scene.add(hw);   // put away at lunchtime, when the two お弁当 come out
+  box(.21, .004, .3, std('#FBFAF5', { roughness: .85 }), dx - .04, top + .002, dz - .08, hw, false);
+  for (let k = 0; k < 4; k++) box(.12, .002, .004, std('#8D8D96'), dx - .06, top + .005, dz - .19 + k * .035, hw, false);   // half the answers
+  // lunch (329 'lunch'): his お弁当 and yours, side by side on his desk; yours goes into your hands when he offers it
+  const his = studentBento(scene), yours = studentBento(scene);
+  his.g.position.set(dx + .02, top, dz - .1); yours.g.position.set(dx - .22, top, dz - .02); yours.g.rotation.y = .3;
+  // and a chair pulled up into the aisle beside him, facing him: 'douzo' (368946) sits you down on it
+  const chairX = dx + .95, chairZ = dz - .3, guestChair = new THREE.Group(); scene.add(guestChair);
+  guestChair.position.set(chairX, fl, chairZ); guestChair.rotation.y = -Math.PI / 2;   // its back on the aisle side
+  { const wood = std('#C9A57A', { roughness: .55 }), steel = std('#8E959E', { roughness: .4, metalness: .6 });   // like the classroom's (150)
+    box(.4, .025, .38, wood, 0, .42, 0, guestChair); box(.38, .2, .02, wood, 0, .72, -.2, guestChair);
+    for (const sx of [-.18, .18]) { box(.022, .42, .022, steel, sx, .21, .17, guestChair); box(.022, .82, .022, steel, sx, .41, -.18, guestChair); } }
+  const lunchSeat = { x: chairX, z: chairZ, ry: -Math.PI / 2, yaw: Math.PI / 2, eye: 1.12, y: fl, noClass: true };   // not in `seats`: only he sits you here · noClass: no lesson starts (362)
+  for (const o of [hw, his.g, yours.g, guestChair]) o.traverse(m => { if (m.isMesh) dynamic.add(m); });   // they come and go: never merged (300)
+  const pen = cyl(.005, .005, .15, std('#3D7A5A'), dx + .09, top + .01, dz - .02, 6, scene, false); pen.rotation.set(Math.PI / 2, 0, -.6);
+  cyl(.033, .033, .12, std('#3A2A22', { roughness: .35, metalness: .5 }), dx + .2, top + .06, dz + .08, 14, scene, false);   // the coffee can
+  cyl(.034, .034, .03, std('#E9DFC9', { roughness: .4, metalness: .3 }), dx + .2, top + .08, dz + .08, 14, scene, false);   // its label band
+  const S = { line: null, act: null, still: 0, chairTaken: false, move: null, on: false, given: false, giveIn: 0, sitIn: 0, mine: null, chat2: false, chat2In: 0, eatT: 0 };
+  // ---- how he eats: his お弁当 in his left hand in front of him, chopsticks in his right, from the box up to his mouth.
+  // Both hands are placed by the café couple's two-bone arm IK (3689875 CAFE_SIP.reach), in his upper body's space
+  // (x: his left, y: up, z: forward; the mouth is at about (0, .62, .14)), after P.update has set the stock pose.
+  const [armR, armL] = P.rig.arms;   // 315: arms[0] is his right arm (-x side)
+  const hashi = new THREE.Group(); armR.hand.add(hashi); hashi.visible = false;   // they point along the hand's +z, 20 cm
+  for (const x of [-.006, .006]) { const c = cyl(.002, .0035, .2, std('#B8875A', { roughness: .5 }), x, 0, .1, 6, hashi, false); c.rotation.x = Math.PI / 2; }
+  hashi.traverse(m => { if (m.isMesh) dynamic.add(m); });
+  const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const BOX_HAND = v3(.08, .25, .3);   // his left hand, holding the box in front of his chest
+  const EAT_KEYS = [   // a bite: time (s) · chopstick tips · the way they point · head bent down
+    { t: 0, tip: v3(.07, .34, .3), dir: v3(.25, -.6, .76), head: .18 },     // resting in the box
+    { t: .45, tip: v3(.07, .315, .3), dir: v3(.25, -.6, .76), head: .26 },   // picking some up
+    { t: .8, tip: v3(.07, .35, .3), dir: v3(.25, -.6, .76), head: .2 },
+    { t: 1.4, tip: v3(.03, .58, .34), dir: v3(.05, .95, .3), head: .05 },    // lifted, the sticks turning toward him
+    { t: 1.9, tip: v3(0, .625, .16), dir: v3(0, .35, -.94), head: .02 },     // into his mouth (the bite: a piece gets smaller)
+    { t: 2.4, tip: v3(0, .62, .2), dir: v3(0, .3, -.95), head: 0 },
+    { t: 3.1, tip: v3(.03, .58, .34), dir: v3(.05, .95, .3), head: .05 },
+    { t: 3.7, tip: v3(.07, .34, .3), dir: v3(.25, -.6, .76), head: .18 },    // back in the box, chewing
+  ];
+  const EAT_LEN = EAT_KEYS[EAT_KEYS.length - 1].t, Z = v3(0, 0, 1);
+  const E = { t: -1, bit: false, tip: v3(0, 0, 0), dir: v3(0, 0, 1), hand: v3(0, 0, 0), Q: new THREE.Quaternion(), Ql: new THREE.Quaternion() };
+  function eatPose(dt) {
+    let a = EAT_KEYS[0], b = a, f = 0;
+    if (E.t >= 0) {
+      E.t += dt;
+      if (E.t >= EAT_LEN) E.t = -1, E.bit = false;
+      else { let i = 0; while (EAT_KEYS[i + 1].t < E.t) i++; a = EAT_KEYS[i]; b = EAT_KEYS[i + 1]; f = (E.t - a.t) / (b.t - a.t); f = f * f * (3 - 2 * f); }
+      if (E.t > 1.9 && !E.bit) {   // the bite: one piece of his お弁当 gets smaller
+        E.bit = true; const k = his.pieces.find(([p]) => p.visible);
+        if (k) { k.left = (k.left ?? k[1]) - 1; k[0].scale.setScalar(Math.max(.001, k.left / k[1])); if (k.left <= 0) k[0].visible = false; }
+      }
+    }
+    E.tip.lerpVectors(a.tip, b.tip, f); E.dir.lerpVectors(a.dir, b.dir, f).normalize();
+    E.hand.copy(E.tip).addScaledVector(E.dir, -.2); E.Q.setFromUnitVectors(Z, E.dir);
+    CAFE_SIP.reach(armR, E.hand, E.Q);
+    CAFE_SIP.reach(armL, BOX_HAND, E.Ql);
+    P.rig.neck.rotation.x += a.head + (b.head - a.head) * f;
+  }
+  // talk from the aisle beside him or in front of his desk; the greeting follows the time of day (studentTalk, 368946)
+  // at lunchtime (329 'lunch', only if you said いいですね) it's the lunch talk instead
+  // (once he's given you yours, it's the second half: how is it?)
+  const lunchTalk = () => { if (!S.given) return STUDENT_LUNCH; S.chat2 = true; return STUDENT_LUNCH_EAT; };
+  addAction(dx + .25, dz + .1, 1.7, () => 'hanasu', () => startTalk(goalStep === goalAt('lunch') ? lunchTalk() : studentTalk()), () => !talking, 0);
+  // you talk from wherever you are: you don't move, your view just turns gently to him
+  const turn = (yaw, pitch, dur) => {
+    const a = Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw));
+    S.move = { t: 0, dur, y0: player.yaw, dy: a, p0: player.pitch, dp: pitch - player.pitch };
+  };
+  const turnStep = dt => {
+    const M = S.move; if (!M) return;
+    M.t = Math.min(1, M.t + dt / M.dur); const e = M.t * M.t * (3 - 2 * M.t);   // ease in and out
+    player.yaw = M.y0 + M.dy * e; player.pitch = M.p0 + M.dp * e;
+    if (M.t >= 1) S.move = null;
+  };
+  // seated beside him with your お弁当: E eats (360 toggleSeat), instead of standing up; when it's gone, E stands
+  seatedActs.push({ when: () => seated && seated.seat === lunchSeat && holding && holding.food === 'bento', word: () => 'taberu', act: () => holding.eat() });
+  people3dStage.push(dt => {
+    if (!S.chairTaken) {   // his chair is taken, so you can't sit in it (the school's seats exist once the street is built)
+      const i = seats.findIndex(s => Math.hypot(s.x - dx, s.z - cz) < .2);
+      if (i >= 0) { seats.splice(i, 1); S.chairTaken = true; }
+    }
+    const T = talking && talking.script.who === 'student' ? talking : null;
+    if (T && !S.on) {
+      const ex = player.pos.x - dx, ez = player.pos.z - cz;
+      S.on = true; turn(Math.atan2(ex, ez), Math.atan2(fl + 1.0 - camera.position.y, Math.hypot(ex, ez)), 1.0);
+    }
+    if (T && T.line !== S.line) {
+      S.line = T.line; S.still = 0;
+      const by = T.line.by || 'npc';
+      if (by === 'npc') { P.face = T.line.face || ''; S.act = T.line.act || null; }
+      else if (by === 'me') P.face = '';
+      if (T.line.id === 'yatta') talkMet.add('student:lunch');   // you said いいですね: lunch after the café (368946 studentLunchOn)
+      if (T.line.sit) S.sitIn = .6, S.sat = true;   // you said yes: he pulls the chair up and you sit down beside him (below)
+      if (T.script.lunch && T.line.goal === 'tanakaRoom' && S.chat2) talkMet.add('student:ate');   // lunch together, done: next time he talks about yakitori (368946)
+      if (T.line.give && !S.given) S.giveIn = 1.1;   // he hands you your お弁当 as his hands come forward (below)
+    }
+    S.still += dt;
+    if (S.giveIn > 0 && (S.giveIn -= dt) <= 0) { S.given = true; S.mine = holdStudentBento(); }
+    if (S.sitIn > 0 && (S.sitIn -= dt) <= 0 && !seated && !seatAnim) sitDown(lunchSeat);
+    // seated beside him, the talk pauses so you can eat (E); after your first bite he asks how it is
+    const mySeat = seated && seated.seat === lunchSeat;
+    const myBites = S.mine ? S.mine.bites.reduce((n, b) => n + b.per - b.left, 0) : 0;
+    if (mySeat && S.given && !S.chat2 && !talking && !actAnim && goalStep === goalAt('lunch') && (myBites >= 1 || holding !== S.mine)) {
+      if ((S.chat2In += dt) > .8) { S.chat2 = true; startTalk(STUDENT_LUNCH_EAT); }
+    } else S.chat2In = 0;
+    const dist = Math.hypot(player.pos.x - dx, player.pos.z - cz);
+    if (S.given && !S.done && current === 'yoru') S.done = true;   // by night the lunch things are long gone
+    if (S.given && !S.done && goalStep > goalAt('lunch') && !T && !(seated && seated.seat === lunchSeat) && dist > 6) S.done = true;   // you've walked off: lunch is over
+    const lunch = goalStep === goalAt('lunch') || !!(T && T.script.lunch) || (S.given && !S.done);   // it stays while you're still at the table
+    hw.visible = !lunch; his.g.visible = lunch; guestChair.visible = lunch && !!S.sat && current !== 'yoru';   // the chair only if you said you'd sit with him
+    yours.g.visible = lunch && !S.given;   // once yours is in your hands, only his is left
+    // after he gives you yours, he eats his: the box in his left hand, a bite now and then while he isn't talking
+    const eating = lunch && S.given && (his.pieces.some(([p]) => p.visible) || E.t >= 0);
+    if (eating !== hashi.visible) {
+      hashi.visible = eating;
+      if (eating) { armL.hand.add(his.g); his.g.position.set(-.01, .05, .02); his.g.rotation.set(0, 0, 0); his.g.scale.setScalar(.85); }
+      else { scene.add(his.g); his.g.position.set(dx + .02, top, dz - .1); his.g.rotation.set(0, 0, 0); his.g.scale.setScalar(1); }   // the empty box, back on the desk
+    }
+    if (eating && E.t < 0 && !P.speaking && (S.eatT += dt) > 2.2) { S.eatT = 0; E.t = 0; }
+    if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
+    if (!T && S.on) { S.on = false; S.line = null; S.act = null; P.face = ''; S.move = null; }
+    if (T) turnStep(dt);
+    // while you talk he turns sideways in his chair toward you (at most a quarter turn), then back to his homework
+    const withYou = T || (seated && seated.seat === lunchSeat);   // sitting with him: he stays turned to you
+    const want = withYou ? THREE.MathUtils.clamp(Math.atan2(player.pos.x - dx, player.pos.z - cz), -1.6, 1.6) : 0;
+    P.root.rotation.y += (want - P.root.rotation.y) * Math.min(1, dt * 3);
+    P.speaking = talkMouth(T);   // 365
+    const near = Math.hypot(player.pos.x - dx, player.pos.z - cz) < 2.6 && Math.abs(player.fy - fl) < 1.5;
+    P.update(dt, T || near ? camera.position : notes);
+    if (eating) eatPose(dt);   // after the stock pose: his hands on the box and the chopsticks
+  });
+}
+// ---- an お弁当 from みなとマート: a black tray, rice with a pickled plum, karaage, a slice of tamagoyaki and lettuce.
+// pieces: the parts you eat (rice, karaage, egg), each made smaller a bite at a time
+function studentBento(parent) {
+  const g = new THREE.Group(); parent.add(g);
+  const M = (c, o = {}) => std(c, { roughness: .6, ...o });
+  box(.2, .028, .15, M('#17171A', { roughness: .35 }), 0, .014, 0, g, false);   // the tray
+  box(.204, .006, .154, M('#C23B2E', { roughness: .4 }), 0, .025, 0, g, false);   // its red rim
+  const rice = new THREE.Group(); rice.position.set(-.048, .03, 0); g.add(rice);
+  box(.09, .014, .13, M('#F6F3EA', { roughness: .9 }), 0, 0, 0, rice, false);
+  mesh(new THREE.SphereGeometry(.011, 10, 8), M('#B3263A', { roughness: .5 }), 0, .009, 0, rice, false);   // the 梅干し
+  box(.085, .008, .06, M('#78B84A', { roughness: .7 }), .05, .03, -.03, g, false);   // lettuce
+  const kara = new THREE.Group(); kara.position.set(.05, .04, -.03); g.add(kara);
+  for (const [x, z] of [[-.02, -.008], [.004, .012], [.026, -.01]]) mesh(new THREE.SphereGeometry(.016, 10, 8), M('#B8722E', { roughness: .85 }), x, 0, z, kara, false);
+  const egg = new THREE.Group(); egg.position.set(.05, .036, .04); g.add(egg);
+  box(.07, .018, .035, M('#F2C230', { roughness: .6 }), 0, 0, 0, egg, false);
+  return { g, pieces: [[rice, 3], [kara, 2], [egg, 1]] };
+}
+// your お弁当 in your hands, low in front of you, and your chopsticks coming in from the right. E (350 drink → H.eat, or 360
+// seatedActs when you sit beside him): the chopsticks dip in, pick up a bite (rice, karaage, egg), bring it up to your
+// mouth and go back down; the box stays in your hand. The last bite puts it all away with ごちそうさまでした.
+const MY_HASHI_REST = new THREE.Vector3(.13, -.1, .12), MY_HASHI_MOUTH = new THREE.Vector3(.12, -.12, .05);   // where the hand is, from the tips
+function holdStudentBento() {
+  if (holding) camera.remove(holding.g);
+  if (!camera.parent) scene.add(camera);
+  const G = new THREE.Group(); camera.add(G);
+  const B = studentBento(G); B.g.position.set(.1, -.22, -.4); B.g.rotation.set(.8, -.2, 0); B.g.scale.setScalar(.6);   // low, tipped toward you: clearly in your hands
+  const hs = new THREE.Group(); G.add(hs);   // your chopsticks: from the hand (the group's origin) along +z to the tips
+  for (const x of [-.005, .005]) { const c = cyl(.0015, .003, .2, std('#C0392B', { roughness: .4 }), x, 0, .1, 6, hs, false); c.rotation.x = Math.PI / 2; }
+  const bit = mesh(new THREE.SphereGeometry(.009, 10, 8), std('#F6F3EA', { roughness: .8 }), 0, 0, 0, G, false); bit.visible = false;   // the bite on the tips
+  const H = { g: G, food: 'bento', box: B.g, hs, bit, bites: B.pieces.map(([p, per]) => ({ p, left: per, per })), tip: new THREE.Vector3(), from: new THREE.Vector3() };
+  H.eat = () => myBentoBite(H);
+  myHashiAt(H, myHashiRest(H), MY_HASHI_REST);
+  toast(`お弁当 · ${lang === 'en' ? 'E: 食べる (taberu) · eat' : 'E：食べる · 吃'}`, 2200);
+  return holding = H;
+}
+// the next bite's spot in the box, as seen from the camera (just above the food)
+function myHashiRest(H) {
+  const b = H.bites.find(x => x.left > 0) || H.bites[0];
+  H.box.updateMatrix(); return b.p.position.clone().add(new THREE.Vector3(0, .015, 0)).applyMatrix4(H.box.matrix);
+}
+// put the chopsticks with their tips at `tip` and the hand `off` away from them
+function myHashiAt(H, tip, off) {
+  const hand = tip.clone().add(off), d = tip.clone().sub(hand), len = d.length();
+  H.hs.position.copy(hand); H.hs.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()); H.hs.scale.set(1, 1, len / .2);
+  H.bit.position.copy(tip); H.tip.copy(tip);
+}
+function myBentoBite(H) {
+  const b = H.bites.find(x => x.left > 0); if (!b || actAnim) return;
+  const food = myHashiRest(H), dip = food.clone().add(new THREE.Vector3(0, -.012, 0)), mouth = new THREE.Vector3(0, -.075, -.17);
+  const off = new THREE.Vector3(), tip = new THREE.Vector3(), ease = k => k * k * (3 - 2 * k);
+  H.bit.material.color.set({ 3: '#F6F3EA', 2: '#B8722E', 1: '#F2C230' }[b.per]);   // rice, karaage, egg
+  let picked = false, eaten = false;
+  playAnim(1.5, k => {
+    if (k < .25) { const f = ease(k / .25); tip.lerpVectors(food, dip, f); off.copy(MY_HASHI_REST); }                // into the box
+    else if (k < .35) { tip.copy(dip); off.copy(MY_HASHI_REST); }                                                   // pick it up
+    else if (k < .7) { const f = ease((k - .35) / .35); tip.lerpVectors(dip, mouth, f); off.lerpVectors(MY_HASHI_REST, MY_HASHI_MOUTH, f); }   // up to your mouth
+    else if (k < .8) { tip.copy(mouth); off.copy(MY_HASHI_MOUTH); }
+    else { const f = ease((k - .8) / .2); tip.lerpVectors(mouth, myHashiRest(H), f); off.lerpVectors(MY_HASHI_MOUTH, MY_HASHI_REST, f); }   // back down
+    if (k > .3 && !picked) { picked = true; b.left--; b.p.scale.setScalar(Math.max(.001, b.left / b.per)); if (!b.left) b.p.visible = false; H.bit.visible = true; }
+    if (k > .75 && !eaten) { eaten = true; H.bit.visible = false; if (typeof sfxHiss === 'function') { sfxLevel('gate'); sfxHiss(0, .06, .05); sfxHiss(.12, .05, .04); } }
+    myHashiAt(H, tip, off);
+  }, () => {
+    if (H.bites.some(x => x.left > 0)) return;
+    camera.remove(H.g); if (holding === H) holding = null; dinnerEaten();   // 36990 (only counts at dinner time)
+    toast(lang === 'en' ? 'ごちそうさまでした！ · gochisōsama deshita · That was good!' : 'ごちそうさまでした！ · 我吃好了', 2200);
+  });
+}
+// ---- testing: ?debug&title=0&jump=lunch puts you beside him at lunchtime and opens the lunch talk (jump=student: the first chat)
+if (params.has('debug') && /^(lunch|student)$/.test(params.get('jump') || '')) (function jumpToStudent() {
+  if (document.getElementById('loading') || document.body.classList.contains('title') || document.body.classList.contains('intro')) return setTimeout(jumpToStudent, 300);
+  const lunch = params.get('jump') === 'lunch';
+  if (lunch) { talkMet.add('student'); talkMet.add('student:lunch'); goalReach(goalAt('lunch')); }
+  if (!params.get('t')) setTime(lunch ? 'hiru' : 'asa');
+  seated = null; eyeY = 1.62;
+  const x = -19.65, z = 20.25, fl = SCH.FL;   // the aisle beside his desk (clear of the lunch chair)
+  player.pos.set(x, 0, z); player.fy = fl; frame.fy = fl;
+  player.yaw = Math.atan2(x + 20.7, z - 19.25); player.pitch = -.15;
+  setTimeout(() => startTalk(lunch ? STUDENT_LUNCH : studentTalk()), 600);
+})();
 //@src 36895-talk-walker.js
 // ---------------------------------------------------------------- talk: the おばあさん, a neighbour on her daily round
 // An older woman of みなと町 (36896-walker-3d.js): in the morning she shops at the konbini (368965), later she strolls the
@@ -16590,7 +16955,7 @@ if (params.has('debug')) Object.assign(window, { HOME, homeAction, homeDo, homeI
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
 // (the 駅員さん's first replies are put into EKIIN when the talk starts (3686), so they're listed here on their own)
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, GUEST_TALK, ...['asa', 'hiru', 'yoru'].map(walkerTalk), BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, KONBINI_CLERK_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, ...['asa', 'hiru', 'yoru'].map(studentTalk), STUDENT_LUNCH, STUDENT_LUNCH_EAT, GUEST_TALK, ...['asa', 'hiru', 'yoru'].map(walkerTalk), BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, KONBINI_CLERK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {

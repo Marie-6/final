@@ -18,7 +18,11 @@ const GOAL_STEPS = [
     prev: [['受付', 'うけつけ']], next: [['カフェ', '']], at: () => ({ x: -19.7, z: 21.3, y: SCH.FL }) },
   { id: 'cafe', name: [['カフェ', '']], icon: 'cup', ro: 'Kafe', ja: [['カフェで コーヒーを ',''],['注文','ちゅうもん'],['する','']], en: 'Order a coffee', zh: '点一杯咖啡',
     hint: { en: 'Across the street from the school', zh: '在学校对面的街上' },
-    prev: [['教室', 'きょうしつ']], next: [['受付', 'うけつけ']], at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+    prev: [['教室', 'きょうしつ']], get next() { return studentLunchOn() ? [['昼', 'ひる'], ['ごはん', '']] : [['受付', 'うけつけ']]; }, at: () => cafeDoor.x ? { x: cafeDoor.x, z: cafeDoor.z, y: .15 } : null },
+  // optional: only if you said いいですね to ディエゴ's lunch invitation (368946, 368947); his talk at his desk sets the goal on to tanakaRoom
+  { id: 'lunch', optional: () => studentLunchOn(), name: [['昼', 'ひる'], ['ごはん', '']], icon: 'bowl', ro: 'Hirugohan', ja: [['ディエゴさんと ',''],['昼','ひる'],['ごはんを ',''],['食','た'],['べる','']], en: 'Have lunch with Diego', zh: '和迭戈一起吃午饭',
+    hint: { en: 'He waits at his desk in the classroom, back row', zh: '他在教室最后一排的座位上等你' },
+    prev: [['カフェ', '']], next: [['受付', 'うけつけ']], at: () => ({ x: -20.45, z: 19.85, y: SCH.FL }) },
   // after the café (3662-talk-tanaka-room.js → 3688-wrong-doors.js → 3689-talk-sato.js → 3407-diary-page.js)
   { id: 'tanakaRoom', name: [['受付', 'うけつけ']], icon: 'bell', ro: 'Uketsuke', ja: [['田中','たなか'],['先生','せんせい'],['に ',''],['住','す'],['む ところを きく','']], en: 'Back to Tanaka: ask about a place to stay', zh: '回去找田中老师：问住的地方',
     hint: { en: 'Ring the bell at the school reception again', zh: '再去按学校接待处的铃' },
@@ -130,7 +134,7 @@ function goalPaint() {
   const s = GOAL_STEPS[goalStep], q = c => goalEl.querySelector(c), en = lang === 'en';
   q('.day').innerHTML = paperRuby([[String(gameDay), ''], ['日目', 'にちめ']]) + (en ? ` · Day ${gameDay}` : ` · 第${gameDay}天`);   // 3271
   // one dot per mission of today's day (the last step of a day is its クリア card, no dot)
-  const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done);
+  const today = GOAL_STEPS.map((x, i) => i).filter(i => goalDay(GOAL_STEPS[i]) === goalDay(s) && !GOAL_STEPS[i].done && (!GOAL_STEPS[i].optional || GOAL_STEPS[i].optional()));
   q('.dots').innerHTML = today.map(i => `<i class="${i < goalStep ? 'on' : i === goalStep ? 'now' : ''}"></i>`).join('');
   q('.ic').innerHTML = uiIcon(s.icon, '#fff', 22);
   // what to do, in Japanese with furigana, is the headline; its translation sits under it (always shown: you need it to play)
@@ -148,6 +152,7 @@ function goalPaint() {
 }
 function goalReach(n) {
   if (n <= goalStep || !GOAL_STEPS[n]) return;
+  const o = GOAL_STEPS[n - 1]; if (o && o.optional && o.optional() && goalStep < n - 1) n--;   // an optional step you took on comes first (lunch)
   goalStep = n; goalPaint();
   goalEl.classList.remove('moved'); void goalEl.offsetWidth; goalEl.classList.add('moved');
   if (n === goalAt('class')) setTimeout(settingsHint, 1200);   // first time only (328-settings.js)
