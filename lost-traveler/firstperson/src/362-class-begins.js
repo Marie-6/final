@@ -191,4 +191,4 @@ addEventListener('keydown', e => {
 }, true);
 
 // every chair in the 初級クラス (between the partition and the front wall) starts the class once you have sat down
-onSitHooks.push(s => { if (s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z < SCH.z1) classBegins(); });
+onSitHooks.push(s => { if (!s.noClass && s.x > SCH.part && s.x < SCH.fx && s.z > 17.5 && s.z < SCH.z1) classBegins(); });
