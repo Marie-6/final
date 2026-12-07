@@ -6,7 +6,7 @@
 // you pick what you heard (the other two tickets swap the digits, ひゃくはちじゅう vs はちじゅう…). He hands it over and E eats it.
 // Lines are made per order by kbOrder(), since every order has its own price; the voice harvest (3699) lists them all.
 // fetch: 'warmer' | 'steamer' (narrator line, wait) sends him to the case; order: the item id; give: true hands it to you.
-VOICES.tenin = 'fish-d738c70d206149e69f8e3b6fc8af9d96'; BUILTIN_VOICE.tenin = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.05 };   // 364-voice.js: a Fish Audio voice (lines saved as mp3s by tools/fetch-voices.mjs, or made by the voice helper)
+VOICES.tenin = 'fish-8fb06bac5bff4f51936abd2a36df1535'; BUILTIN_VOICE.tenin = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.05 };   // 364-voice.js: a Fish Audio voice (lines saved as mp3s by tools/fetch-voices.mjs, or made by the voice helper)
 TALK_ROLE.tenin = { en: 'clerk · みなとマート', zh: '店员 · みなとマート' };
 
 // what is on sale at the register (prices as on the ホットスナック sign and the 肉まん card, 178-konbini-textures.js)
