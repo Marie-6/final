@@ -4829,7 +4829,7 @@ function konbiniTick(now) {
   K.open += ((near ? 1 : 0) - K.open) * Math.min(1, dt * 5);
   for (const p of K.panels) p.g.position.z = p.home + p.dir * K.open * p.slide;
   for (const d of K.fridge) {   // fridge doors swing to where you set them, and close by themselves once you walk away
-    if (d.target && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) > 2.6) d.target = 0;
+    if (d.target && !d.hold && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) > 2.6) d.target = 0;   // hold: someone at night is reaching in (3689995)
     d.open += (d.target - d.open) * Math.min(1, dt * 6); d.g.rotation.y = d.open * 1.45;
   }
   const dv = K.open - prev, dir = dv > 1e-4 ? 1 : dv < -1e-4 ? -1 : 0;
@@ -13101,7 +13101,7 @@ scene.add(STUDENT3D.root);
   // at lunchtime (329 'lunch', only if you said いいですね) it's the lunch talk instead
   // (once he's given you yours, it's the second half: how is it?)
   const lunchTalk = () => { if (!S.given) return STUDENT_LUNCH; S.chat2 = true; return STUDENT_LUNCH_EAT; };
-  addAction(dx + .25, dz + .1, 1.7, () => 'hanasu', () => startTalk(goalStep === goalAt('lunch') ? lunchTalk() : studentTalk()), () => !talking, 0);
+  addAction(dx + .25, dz + .1, 1.7, () => 'hanasu', () => startTalk(goalStep === goalAt('lunch') ? lunchTalk() : studentTalk()), () => !talking && !konbiniNightOn(), 0);
   // you talk from wherever you are: you don't move, your view just turns gently to him
   const turn = (yaw, pitch, dur) => {
     const a = Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw));
@@ -13157,6 +13157,7 @@ scene.add(STUDENT3D.root);
       if (eating) { armL.hand.add(his.g); his.g.position.set(-.01, .05, .02); his.g.rotation.set(0, 0, 0); his.g.scale.setScalar(.85); }
       else { scene.add(his.g); his.g.position.set(dx + .02, top, dz - .1); his.g.rotation.set(0, 0, 0); his.g.scale.setScalar(1); }   // the empty box, back on the desk
     }
+    if (konbiniNightOn()) return;   // at night he's at みなとマート with やまださん (368999 places him and runs his pose)
     if (eating && E.t < 0 && !P.speaking && (S.eatT += dt) > 2.2) { S.eatT = 0; E.t = 0; }
     if (S.act && S.still > .35) { P.act(S.act); S.act = null; }
     if (!T && S.on) { S.on = false; S.line = null; S.act = null; P.face = ''; S.move = null; }
@@ -14347,6 +14348,7 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   const _head = new THREE.Vector3();
   const step = dt0 => {
     const dt = Math.min(dt0, .05);
+    if (konbiniNightBike(S, rig, lampMat)) return;   // at night: bike parked outside みなとマート, he's inside with ディエゴ (368999)
     const px = S.x, pz = S.z;
     let wantV = 0, lane = S.x, latK = .35, blocked = false;
     S.bellCd -= dt;
@@ -14528,6 +14530,464 @@ people3d.bikeman = BIKER3D;   // the talk (365) shows him in the world, not as a
   };
   people3dStage.push(step);
   if (params.has('debug')) window.BIKER_STEP = step;   // to fast-forward him from the console
+}
+//@src 368998-npc-nav.js
+// ---------------------------------------------------------------- walking people round things: a grid path-finder over the colliders
+// For people who walk somewhere indoors (or on a stretch of sidewalk) without going through shelves, counters or walls.
+// It reads the same boxes that stop you (320 colliders, only what is at body height), marks a grid of standing spots in a
+// rectangle as free or not (keeping a body's width, r, from everything), and finds the shortest way over it (A*, 8
+// directions), then cuts the corners wherever the straight line stays clear, so people walk in a few natural legs.
+//   const nav = navGrid({ x0, x1, z0, z1, cell, r })   (built the first time it's used: the colliders exist by then)
+//   nav.path([x, z], [x, z], avoid)  → [[x, z], …] to walk (the start left out), or null; avoid: [{ x, z, r }] (people in the way)
+//   nav.snap(x, z)                    → the nearest free spot to (x, z)
+//   nav.free(x, z, avoid)             → can someone stand here?
+function navGrid(o) {
+  const c = o.cell || .12, R = o.r ?? .3, nx = Math.ceil((o.x1 - o.x0) / c) + 1, nz = Math.ceil((o.z1 - o.z0) / c) + 1;
+  let grid = null;
+  const build = () => {
+    grid = new Uint8Array(nx * nz);
+    const list = colliders.filter(b => b.max.y > .35 && b.min.y < 1.7 && b.max.x > o.x0 - R && b.min.x < o.x1 + R && b.max.z > o.z0 - R && b.min.z < o.z1 + R);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const x = o.x0 + i * c, z = o.z0 + j * c;
+      grid[i + j * nx] = list.some(b => x > b.min.x - R && x < b.max.x + R && z > b.min.z - R && z < b.max.z + R) ? 0 : 1;
+    }
+  };
+  const ix = x => Math.round((x - o.x0) / c), iz = z => Math.round((z - o.z0) / c);
+  const cellFree = (i, j, avoid) => {
+    if (i < 0 || j < 0 || i >= nx || j >= nz || !grid[i + j * nx]) return false;
+    if (avoid) { const x = o.x0 + i * c, z = o.z0 + j * c; for (const a of avoid) if (Math.hypot(x - a.x, z - a.z) < a.r) return false; }
+    return true;
+  };
+  const free = (x, z, avoid) => { if (!grid) build(); return cellFree(ix(x), iz(z), avoid); };
+  // the nearest free cell, looking outward ring by ring (up to about a metre)
+  const snapIJ = (i0, j0, avoid) => {
+    for (let k = 0; k <= Math.ceil(1 / c); k++) {
+      let best = null, bd = 1e9;
+      for (let i = i0 - k; i <= i0 + k; i++) for (let j = j0 - k; j <= j0 + k; j++) {
+        if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== k || !cellFree(i, j, avoid)) continue;
+        const d = (i - i0) ** 2 + (j - j0) ** 2; if (d < bd) { bd = d; best = [i, j]; }
+      }
+      if (best) return best;
+    }
+    return null;
+  };
+  const snap = (x, z, avoid) => { if (!grid) build(); const s = snapIJ(ix(x), iz(z), avoid); return s ? [o.x0 + s[0] * c, o.z0 + s[1] * c] : [x, z]; };
+  // a straight line from a to b stays on free cells (checked every half cell)
+  const sees = (a, b, avoid) => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (c * .5));
+    for (let k = 1; k < n; k++) { const f = k / n; if (!cellFree(ix(a[0] + (b[0] - a[0]) * f), iz(a[1] + (b[1] - a[1]) * f), avoid)) return false; }
+    return true;
+  };
+  const path = (from, to, avoid = []) => {
+    if (!grid) build();
+    const s = snapIJ(ix(from[0]), iz(from[1]), null), g = snapIJ(ix(to[0]), iz(to[1]), avoid);
+    if (!s || !g) return null;
+    const N = nx * nz, gs = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
+    const S = s[0] + s[1] * nx, G = g[0] + g[1] * nx, h = k => Math.hypot(k % nx - g[0], ((k / nx) | 0) - g[1]);
+    const heap = [[h(S), S]]; gs[S] = 0;
+    const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= e[0]) break; heap[i] = heap[p]; i = p; } heap[i] = e; };
+    const pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; const v = k => (k === i ? e : heap[k])[0]; if (l < heap.length && heap[l][0] < v(m)) m = l; if (r < heap.length && heap[r][0] < v(m)) m = r; if (m === i) break; heap[i] = heap[m]; i = m; } heap[i] = e; } return top; };
+    const nearAvoid = avoid.length ? avoid : null;
+    while (heap.length) {
+      const [, k] = pop(); if (shut[k]) continue; shut[k] = 1;
+      if (k === G) break;
+      const i = k % nx, j = (k / nx) | 0;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        if (!di && !dj) continue;
+        const a = i + di, b = j + dj;
+        // (the start may be a little inside someone's avoid circle: you can always walk away from it)
+        if (!cellFree(a, b, k === S ? null : nearAvoid) || (di && dj && (!cellFree(i + di, j, null) || !cellFree(i, j + dj, null)))) continue;   // no cutting a corner
+        const n = a + b * nx, gn = gs[k] + (di && dj ? Math.SQRT2 : 1);
+        if (gn < gs[n]) { gs[n] = gn; came[n] = k; push([gn + h(n), n]); }
+      }
+    }
+    if (came[G] < 0 && G !== S) return null;
+    const cells = []; for (let k = G; k !== S && k >= 0; k = came[k]) cells.push([o.x0 + (k % nx) * c, o.z0 + ((k / nx) | 0) * c]);
+    cells.reverse();
+    // string-pulling: from each point, on to the farthest one still in a straight line of sight
+    const out = []; let at = from;
+    for (let i = 0; i < cells.length;) {
+      let j = cells.length - 1; while (j > i && !sees(at, cells[j], nearAvoid)) j--;
+      out.push(cells[j]); at = cells[j]; i = j + 1;
+    }
+    if (!out.length) out.push([o.x0 + g[0] * c, o.z0 + g[1] * c]);
+    if (cellFree(ix(to[0]), iz(to[1]), nearAvoid)) out[out.length - 1] = [to[0], to[1]];   // end exactly there when it's free (not on the grid's nearest cell)
+    return out;
+  };
+  return { path, snap, free, sees: (a, b, avoid) => { if (!grid) build(); return sees(a, b, avoid); } };
+}
+//@src 368999-konbini-night-chat.js
+// ---------------------------------------------------------------- at night (夜): ディエゴ and やまださん chatting in みなとマート
+// ディエゴ (the student, 368947) leaves the 初級クラス, and やまださん (the bike man, 36899) parks his ママチャリ on the
+// sidewalk outside the konbini (left of the door) and goes in. The two of them stand in the aisle by the magazine rack
+// and talk with each other, not with you: walk in and you overhear them, like さき and りょう in the café at noon
+// (368987: cafePairSay shows each line as a caption with furigana and speaks it in the speaker's voice).
+// After the chat each does their shopping and pays: ディエゴ after a minute, やまださん after two. This file: what they
+// say, and the bike; the two of them in the shop (walking, picking things up, the register): 3689995-konbini-night-shopping.js.
+// Hooks: the student's stage stops early at night (368947), the bike man's step parks his bike (36899), the clerk's mouth (36987).
+CAFE_PAIR_NAME.student = { jp: 'ディエゴ', en: 'Diego', zh: '迭戈' };
+CAFE_PAIR_NAME.bikeman = { jp: 'やまだ', en: 'Yamada', zh: '山田' };
+CAFE_PAIR_NAME.tenin = { jp: '店員さん', en: 'Clerk', zh: '店员' };
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#cafePair.bikeman b::before{background:#7FA7C9}#cafePair.tenin b::before{background:#1F8F5A}' }));
+// who: the speaker · face: theirs while saying it · act: theirs · re: the listener's reaction (face + act)
+const KONBINI_NIGHT_LINES = [
+  { who: 'bikeman', face: 'smile', act: 'wave', jp: 'おう、ディエゴくん。こんばんは。', ro: 'Ō, Diego-kun. Konbanwa.', en: 'Oh, Diego. Good evening.', zh: '哦，迭戈。晚上好。', re: { face: 'surprised' } },
+  { who: 'student', face: 'smile', act: 'bow', jp: 'あ、やまださん！ こんばんは。{今日|きょう}も {自転車|じてんしゃ}ですか？', ro: 'A, Yamada-san! Konbanwa. Kyō mo jitensha desu ka?', en: 'Oh, Mr. Yamada! Good evening. On your bike again today?', zh: '啊，山田先生！晚上好。今天也骑自行车吗？' },
+  { who: 'bikeman', face: 'smile', jp: 'うん。{毎日|まいにち} {乗|の}ってるよ。ディエゴくんは {何|なに}を {買|か}うの？', ro: 'Un. Mainichi notteru yo. Diego-kun wa nani o kau no?', en: 'Yep. I ride it every day. What are you buying, Diego?', zh: '嗯，我每天都骑。迭戈你买什么？' },
+  { who: 'student', jp: '{晩|ばん}ごはんです。おにぎりと コーヒー。', ro: 'Bangohan desu. Onigiri to kōhī.', en: 'Dinner. Onigiri and coffee.', zh: '晚饭。饭团和咖啡。', re: { face: 'surprised' } },
+  { who: 'bikeman', face: 'surprised', jp: 'また コーヒー？ {夜|よる}、{寝|ね}られないよ。', ro: 'Mata kōhī? Yoru, nerarenai yo.', en: 'Coffee again? You won’t be able to sleep tonight.', zh: '又喝咖啡？晚上会睡不着的哦。' },
+  { who: 'student', face: 'smile', jp: '{宿題|しゅくだい}が ありますから…', ro: 'Shukudai ga arimasu kara…', en: 'I have homework, so…', zh: '因为还有作业……', re: { act: 'nod' } },
+  { who: 'bikeman', face: 'smile', act: 'nod', jp: 'そうか。がんばってね。', ro: 'Sō ka. Ganbatte ne.', en: 'I see. Good luck with it.', zh: '这样啊。加油哦。' },
+  { who: 'student', face: 'smile', jp: 'ありがとうございます。やまださんは？', ro: 'Arigatō gozaimasu. Yamada-san wa?', en: 'Thank you. How about you, Mr. Yamada?', zh: '谢谢。山田先生呢？' },
+  { who: 'bikeman', face: 'smile', jp: 'ぼくは おでん。{寒|さむ}いからね。', ro: 'Boku wa oden. Samui kara ne.', en: 'Oden for me. Because it’s cold.', zh: '我买关东煮。因为天冷嘛。', re: { face: 'smile' } },
+  { who: 'student', face: 'smile', jp: 'いいですね！ ぼくも おでんを {食|た}べたいです。', ro: 'Ii desu ne! Boku mo oden o tabetai desu.', en: 'Nice! I want to eat oden too.', zh: '真好！我也想吃关东煮。' },
+  { who: 'bikeman', face: 'smile', act: 'nod', jp: 'いいね。じゃあ、{買|か}いもの しようか。', ro: 'Ii ne. Jā, kaimono shiyō ka.', en: 'Sounds good. Well then, shall we do our shopping?', zh: '好啊。那我们去买东西吧。', re: { face: 'smile', act: 'nod' } },
+];
+// the checkout at the register, overheard the same way (3689995 runs it). do: what happens on that line (the basket onto
+// the counter, paying, the age button, the bag) · clerk: the clerk's gesture (36987) · act / face: the customer's
+const KONBINI_NIGHT_PAY = {
+  student: [
+    { who: 'tenin', do: 'basket', jp: 'いらっしゃいませ。', ro: 'Irasshaimase.', en: 'Welcome.', zh: '欢迎光临。' },
+    { who: 'tenin', jp: 'ふくろは いりますか？', ro: 'Fukuro wa irimasu ka?', en: 'Do you need a bag?', zh: '需要袋子吗？' },
+    { who: 'student', act: 'nod', jp: 'はい、おねがいします。', ro: 'Hai, onegai shimasu.', en: 'Yes, please.', zh: '要，麻烦了。' },
+    { who: 'tenin', jp: 'ぜんぶで {680円|ろっぴゃくはちじゅうえん}です。', ro: 'Zenbu de roppyaku-hachijū en desu.', en: 'That’s 680 yen altogether.', zh: '一共680日元。' },
+    { who: 'student', do: 'pay', jp: 'カードで おねがいします。', ro: 'Kādo de onegai shimasu.', en: 'By card, please.', zh: '刷卡，麻烦了。' },
+    { who: 'tenin', jp: 'はい。こちらに タッチして ください。', ro: 'Hai. Kochira ni tatchi shite kudasai.', en: 'Sure. Please tap here.', zh: '好的。请在这里刷一下。' },
+    { who: 'tenin', do: 'bag', clerk: 'bow', jp: 'ありがとうございました！', ro: 'Arigatō gozaimashita!', en: 'Thank you very much!', zh: '谢谢惠顾！' },
+    { who: 'student', act: 'bow', face: 'smile', jp: 'どうも。', ro: 'Dōmo.', en: 'Thanks.', zh: '谢谢。' },
+  ],
+  bikeman: [
+    { who: 'tenin', do: 'basket', jp: 'いらっしゃいませ。', ro: 'Irasshaimase.', en: 'Welcome.', zh: '欢迎光临。' },
+    { who: 'bikeman', jp: 'あと、おでんを ください。だいこんと たまご。', ro: 'Ato, oden o kudasai. Daikon to tamago.', en: 'And some oden, please. Daikon and an egg.', zh: '还有，请给我关东煮。萝卜和鸡蛋。' },
+    { who: 'tenin', clerk: 'nod', jp: 'はい、だいこんと たまごですね。', ro: 'Hai, daikon to tamago desu ne.', en: 'Sure, daikon and an egg.', zh: '好的，萝卜和鸡蛋对吧。' },
+    { who: 'tenin', jp: 'おさけが ありますので、{画面|がめん}の ボタンを おして ください。', ro: 'Osake ga arimasu node, gamen no botan o oshite kudasai.', en: 'There’s alcohol, so please press the button on the screen.', zh: '因为有酒，请按一下屏幕上的按钮。' },
+    { who: 'bikeman', face: 'smile', do: 'press', jp: 'はいはい。もう {60歳|ろくじゅっさい}だよ。', ro: 'Hai hai. Mō rokujussai da yo.', en: 'Sure, sure. I’m already sixty.', zh: '好好。我都六十岁了。' },
+    { who: 'tenin', jp: 'ぜんぶで {920円|きゅうひゃくにじゅうえん}です。', ro: 'Zenbu de kyūhyaku-nijū en desu.', en: 'That’s 920 yen altogether.', zh: '一共920日元。' },
+    { who: 'bikeman', do: 'pay', jp: '{現金|げんきん}で。はい、{千円|せんえん}。', ro: 'Genkin de. Hai, sen en.', en: 'Cash. Here, a thousand yen.', zh: '付现金。给，一千日元。' },
+    { who: 'tenin', do: 'bag', clerk: 'bow', jp: '{80円|はちじゅうえん}の おかえしです。ありがとうございました！', ro: 'Hachijū en no okaeshi desu. Arigatō gozaimashita!', en: 'Here’s your 80 yen change. Thank you very much!', zh: '找您80日元。谢谢惠顾！' },
+    { who: 'bikeman', act: 'nod', jp: 'どうも。', ro: 'Dōmo.', en: 'Thanks.', zh: '谢谢。' },
+  ],
+};
+// so the voice harvest (3699) saves their lines too, one script per speaker (in the voices they already have)
+const KONBINI_NIGHT_TALKS = ['student', 'bikeman', 'tenin'].map(who => ({ who, lines: [...KONBINI_NIGHT_LINES, ...KONBINI_NIGHT_PAY.student, ...KONBINI_NIGHT_PAY.bikeman].filter(l => l.who === who) }));
+// the clerk's mouth moves on his lines here too (36987)
+function konbiniNightClerkSays() { return !!(KNIGHT.payLine && KNIGHT.payLine.who === 'tenin' && cafePairSpeaking()); }
+const konbiniNightOn = () => current === 'yoru' && !!KONBINI.fx;
+
+// ---- the bike man's step (36899) calls this first: at night his bike stands outside and he is inside (true: skip the ride).
+// Once he has paid and walked back out to it (KNIGHT.gone), he swings on and rides the street again for the rest of the night.
+const KNIGHT = { bike: false, on: false, gone: false, home: null, park: { x: -4.55, z: -20.3 }, payLine: null, atReg: null, paying: null, S: { i: 0, wait: 1.5, line: null, away: 0 } };
+// a spot left of the door where the whole bike (1.8 m along the curb) and the man beside it stand clear of poles, bins and signs
+function konbiniNightPark() {
+  const hit = (x, z, r) => colliders.some(b => b.max.y > .35 && b.min.y < 1.7 && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r);
+  for (const z of [-20.3, -19.6, -21, -18.9, -21.7, -22.3]) {
+    if ([-.9, -.45, 0, .45, .9].some(d => hit(-4.55, z + d, .14)) || hit(-4.91, z + .12, .3)) continue;
+    KNIGHT.park.z = z; return;
+  }
+}
+function konbiniNightBike(S, rig, lamp) {
+  const night = konbiniNightOn() && !KNIGHT.gone, B = KNIGHT.park;
+  if (night && !KNIGHT.bike) {   // parked on the sidewalk left of the door, along the curb, the stand down (a slight lean)
+    konbiniNightPark();
+    KNIGHT.bike = true; S.mode = 'night'; S.v = 0; S.x = B.x; S.z = B.z; S.yaw = Math.PI; S.tilt = 0; S.foot = 0;
+    rig.position.set(S.x, .15, S.z); rig.rotation.set(0, S.yaw, .07);
+    lamp.emissiveIntensity = 0;
+    scene.add(BIKER3D.root);   // he leaves the bike: the stage below puts him in the shop
+    for (const L of BIKER3D.rig.legs) L.hip.rotation.z = 0;
+    for (const A of BIKER3D.rig.arms) A.hand.rotation.set(0, 0, 0);
+    BIKER3D.root.scale.setScalar(1);
+  }
+  if (!night && KNIGHT.bike) {
+    KNIGHT.bike = false; rig.add(BIKER3D.root);
+    const reset = { dir: -1, v: 0, yaw: Math.PI, dist: 45, faced: false, facing: false, plan: null, around: null, blockT: 0, asked: false };
+    if (KNIGHT.gone) Object.assign(S, reset, { mode: 'on', t: 0, w: 0, x: B.x, z: B.z });   // back from the shop: he swings onto the saddle where it stands
+    else Object.assign(S, reset, { mode: 'ride', w: 1, x: -2.5, z: B.z });                   // morning: riding off from the konbini (the left lane, toward -z)
+  }
+  return night;
+}
+
+// ---- testing: ?debug&title=0&jump=konbini-night puts you inside みなとマート at night, by the door (&nightShop=.2: shopping five times quicker)
+if (params.has('debug') && params.get('jump') === 'konbini-night') (function jumpToKonbiniNight() {
+  if (document.getElementById('loading') || document.body.classList.contains('title') || document.body.classList.contains('intro')) return setTimeout(jumpToKonbiniNight, 300);
+  setTime('yoru'); seated = null; eyeY = 1.62;
+  player.pos.set(-6.9, 0, -14.6); player.fy = .16; frame.fy = .16;
+  player.yaw = Math.atan2(-6.9 + 7.55, -14.6 + 10.15); player.pitch = -.05;   // toward the two of them (yaw = atan2 of you − them, as in 368947)
+})();
+//@src 3689995-konbini-night-shopping.js
+// ---------------------------------------------------------------- at night: ディエゴ and やまださん in みなとマート (what they say: 368999)
+// First they chat in the aisle between the magazine rack and the shelves, facing each other. When the chat is over each
+// takes a red basket on the right arm and goes from shelf to shelf, reaching for things with the free (left) hand and
+// putting them in the basket. ディエゴ takes his to the register after a minute, やまださん after two (?nightShop=.2: five
+// times sooner, for testing). At the register they talk with the clerk (KONBINI_NIGHT_PAY, overheard with captions and
+// voices when you're inside), pay and walk out through the automatic door with a white bag: ディエゴ up the street and
+// gone for the night, やまださん round to his bike (368999 konbiniNightBike), and off he rides.
+// No walking through things: every walk is planned round the shop's colliders (368998 navGrid), and while walking they
+// stop for each other and for you, then go round if you stay in the way.
+{
+  const F = .16, K = KONBINI, X = d => K.fx - d, spot = { student: [-7.15, -10.55], bikeman: [-7.95, -9.75] };
+  const P = { student: STUDENT3D, bikeman: BIKER3D }, WHO = ['student', 'bikeman'], other = w => (w === 'student' ? 'bikeman' : 'student');
+  const SCALE = +params.get('nightShop') || 1, SHOP_S = { student: 60, bikeman: 120 }, SPEED = { student: .75, bikeman: .62 };
+  // the shop and the sidewalk in front of it, up to the curb
+  const nav = navGrid({ x0: -16.3, x1: -3.75, z0: -24.3, z1: -5.7, cell: .12, r: .3 });
+  // shelf stops: [depth into the shop, z, facing, height of the shelf he reaches into (above the floor)]. Each starts
+  // toward his own side of the aisle (ディエゴ toward the counter, やまださん toward the window end), so they don't cross
+  const stops = w => w === 'student' ? [
+    [5.5, K.dz + 3.0, Math.PI, 1.0],          // snacks
+    [8.4, K.dz + 3.3, -Math.PI / 2, 1.2, 1],  // a can of coffee from the drinks fridges (1: behind a glass door)
+    [4.0, K.zb - 1.5, 0, .95],                // onigiri in the open chilled case
+    [6.0, K.dz + 6.25, Math.PI, 1.1],         // bread
+  ] : [
+    [.95, K.dz + 6.6, Math.PI / 2, .8],       // a magazine from the rack
+    [4.6, K.dz + 4.2, 0, 1.0],                // cup noodles
+    [8.4, K.dz + .6, -Math.PI / 2, 1.25, 1],  // a beer from the fridges
+    [5.2, K.dz - .3, Math.PI, .7],            // everyday goods
+  ];
+  const regSpot = () => [X(3.6), K.za + 3.3, Math.PI];   // in front of the clerk's register, facing him
+  const heads = {}, mid = new THREE.Vector3();
+  for (const w of WHO) heads[w] = new THREE.Vector3(spot[w][0], F + 1.5, spot[w][1]);
+  mid.set((spot.student[0] + spot.bikeman[0]) / 2, 0, (spot.student[1] + spot.bikeman[1]) / 2);
+  const red = std('#D8382E', { roughness: .5 }), keep = g => g.traverse(m => { if (m.isMesh) { m.userData.noCollide = true; dynamic.add(m); } });
+  // やまださん's basket at his feet while they chat, with a can of beer and a bottle of tea in it
+  const kago = new THREE.Group(); scene.add(kago); kago.visible = false;
+  kago.position.set(spot.bikeman[0] - .3, F, spot.bikeman[1] + .3); kago.rotation.y = .5;
+  box(.42, .02, .3, red, 0, .01, 0, kago, false);
+  for (const s of [-1, 1]) { box(.42, .22, .015, red, 0, .11, s * .15, kago, false); box(.015, .22, .3, red, s * .21, .11, 0, kago, false); }
+  cyl(.033, .033, .12, std('#D9B44A', { roughness: .3, metalness: .6 }), -.08, .08, .02, 12, kago, false);
+  cyl(.035, .035, .2, std('#7FA86A', { roughness: .2 }), .08, .12, -.03, 12, kago, false);
+  keep(kago);
+  // the basket on the right arm (like the おばあさん's, 368965); what he picks up goes in it, one thing per shelf
+  const basketOn = w => {
+    const b = new THREE.Group(); P[w].hands[0].add(b); b.position.set(-.06, -.17, 0); b.visible = false;
+    const W = .22, H = .15, L = .32;
+    box(W, .015, L, red, 0, -H, 0, b, false);
+    for (const s of [-1, 1]) { box(.012, H, L, red, s * W / 2, -H / 2, 0, b, false); box(W, H, .012, red, 0, -H / 2, s * L / 2, b, false); }
+    for (const z of [-.05, .05]) box(.012, .02, .012, std('#B02A22'), 0, 0, z, b, false);
+    const goods = [];   // [in the basket, the same thing in his left hand on the way there]
+    const put = (geo, mat, x, y, z) => {
+      const m = mesh(geo, mat, x, y, z, b, false); m.visible = false;
+      const h = mesh(geo, mat, 0, -.06, .03, P[w].hands[1], false); h.visible = false;
+      goods.push([m, h]);
+    };
+    if (w === 'student') {
+      put(new THREE.BoxGeometry(.12, .04, .1), std('#E39B2F', { roughness: .5 }), -.03, -.12, .06);        // a bag of chips
+      put(new THREE.CylinderGeometry(.03, .03, .1, 10), std('#3A2A22', { roughness: .35, metalness: .5 }), .05, -.1, -.06);   // coffee
+      put(new THREE.BoxGeometry(.08, .03, .07), std('#F4F2EA', { roughness: .8 }), -.05, -.12, -.08);      // onigiri (in their film)
+      put(new THREE.BoxGeometry(.1, .05, .08), std('#E8C27A', { roughness: .7 }), .05, -.11, .09);         // a bread roll
+    } else {
+      put(new THREE.BoxGeometry(.11, .015, .15), std('#C95B4A', { roughness: .6 }), .05, -.13, .09);       // a magazine
+      put(new THREE.CylinderGeometry(.055, .045, .07, 12), std('#E8E4DA', { roughness: .5 }), -.05, -.11, -.08);   // cup noodles
+      put(new THREE.CylinderGeometry(.033, .033, .12, 10), std('#D9B44A', { roughness: .3, metalness: .6 }), .05, -.09, -.07);   // a beer
+      put(new THREE.BoxGeometry(.12, .05, .09), std('#7FB3D6', { roughness: .6 }), -.03, -.12, .07);       // tissues
+    }
+    keep(b); for (const [, h] of goods) keep(h);
+    return { b, goods };
+  };
+  // the white plastic bag they walk out with, in the right hand (where the basket was)
+  const bagOn = w => {
+    const g = new THREE.Group(); P[w].hands[0].add(g); g.position.set(0, -.18, 0); g.visible = false;
+    const white = std('#F7F7F4', { roughness: .7, transparent: true, opacity: .93 });
+    box(.24, .2, .12, white, 0, -.06, 0, g, false);
+    for (const s of [-1, 1]) box(.02, .1, .02, white, s * .05, .07, 0, g, false);   // the handles
+    keep(g); return g;
+  };
+  const gear = { student: { ...basketOn('student'), bag: bagOn('student') }, bikeman: { ...basketOn('bikeman'), bag: bagOn('bikeman') } };
+  let R = { student: { mode: 'chat' }, bikeman: { mode: 'chat' } };
+  const pos = w => [P[w].root.position.x, P[w].root.position.z];
+  const arrived = w => { const Q = P[w]; return !R[w].held && (!Q.target || (!Q.path.length && Math.hypot(Q.target.x - Q.root.position.x, Q.target.y - Q.root.position.z) < .03)); };
+  // walk to (x, z) round everything (and round `avoid`), turning to `face` there; then = more points to walk after it (outside)
+  const walkTo = (w, x, z, face, avoid = [], then = []) => {
+    const S = R[w], pts = nav.path(pos(w), [x, z], avoid);
+    if (!pts) return false;
+    S.goal = [x, z, face, then]; S.held = null;
+    const all = [...pts, ...then], last = all[all.length - 1];
+    P[w].goTo(last[0], last[1], then.length ? null : face, all.slice(0, -1));
+    return true;
+  };
+  // a fridge: stand square in front of the nearest glass door (it's hinged on its -z edge and swings out beside you, 179)
+  const goStop = w => {
+    const s = stops(w)[R[w].i], S = R[w];
+    S.door = s[4] ? K.fridge.reduce((a, d) => Math.abs(d.z - s[1]) < Math.abs(a.z - s[1]) ? d : a) : null;
+    const [x, z] = S.door ? nav.snap(S.door.x + .25, S.door.z) : nav.snap(X(s[0]), s[1]);
+    walkTo(w, x, z, s[2]); S.phase = 'walk';
+  };
+  const doorShut = S => { if (S.door) { S.door.target = 0; S.door.hold = false; } };
+  const startShop = w => {
+    Object.assign(R[w], { mode: 'shop', t: 0, i: 0, phase: 'walk', reach: -1, blockT: 0 });
+    P[w].speed = SPEED[w]; P[w].face = '';
+    gear[w].b.visible = true; for (const g of gear[w].goods) g[0].visible = g[1].visible = false;
+    if (w === 'bikeman') kago.visible = false;   // he picks his basket up off the floor
+    goStop(w);
+  };
+  // out through the door: ディエゴ onto the sidewalk and up the street along the おばあさん's clear line (36896 makeRoute),
+  // やまださん round to the far side of his bike, where he stands to walk it (36899 PUSH_ROOT)
+  let west = null;
+  const goOut = w => {
+    R[w].mode = 'out'; P[w].speed = .8;
+    const B = KNIGHT.park;
+    if (w === 'bikeman') { walkTo(w, B.x - .36, B.z + .12, Math.PI, [-.6, 0, .6].map(d => ({ x: B.x, z: B.z + d, r: .3 }))); return; }   // not through the bike itself
+    west = west || WALKER3D.makeRoute(-1);
+    const on = west.filter(p => p[1] > -6.5);   // from the end of the konbini's front, up the street
+    const [ex, ez] = nav.snap(-4.9, -7.0);
+    if (!walkTo(w, ex, ez, null, [], on)) P[w].goTo(on[on.length - 1][0], on[on.length - 1][1], null, [[X(1.4), K.dz], [X(-1), K.dz], ...on.slice(0, -1)]);
+  };
+  const doorNear = () => WHO.some(w => R[w].mode === 'out' && Math.abs(P[w].root.position.x - K.fx) < 2.2 && Math.abs(P[w].root.position.z - K.dz) < 1.6);
+
+  // ---- not walking into anyone: someone (the other one, or you) close in front → stop; still there after a moment → go round
+  const _v = new THREE.Vector3();
+  const giveWay = (w, dt) => {
+    const Q = P[w], S = R[w];
+    const tgt = S.held ? S.held.target : Q.target;
+    if (!tgt || (!S.held && arrived(w))) return;
+    const [px, pz] = pos(w), dx = tgt.x - px, dz = tgt.y - pz, d = Math.hypot(dx, dz) || 1;
+    const obs = [];
+    const o = other(w); if (R[o].mode !== 'gone' && P[o].root.visible) obs.push(pos(o));
+    if (player.fy < 1) obs.push([player.pos.x, player.pos.z]);
+    let block = null;
+    for (const [ox, oz] of obs) { const vx = ox - px, vz = oz - pz, r = Math.hypot(vx, vz); if (r < .85 && (vx * dx + vz * dz) / (r * d) > .25) block = [ox, oz]; }
+    if (block && !S.held) { S.held = { target: Q.target.clone(), path: Q.path.slice(), face: Q.faceAngle }; Q.target = null; Q.path = []; S.blockT = 0; }   // stop where he is
+    if (!block && S.held) { Q.target = S.held.target; Q.path = S.held.path; Q.faceAngle = S.held.face; S.held = null; return; }   // the way is clear: on he goes
+    if (!block) return;
+    // when the two of them meet, やまださん gives way first (and goes round sooner); for you they wait a little longer
+    const mine = block[0] === player.pos.x && block[1] === player.pos.z ? 1.6 : w === 'bikeman' ? .5 : 1.4;
+    if ((S.blockT += dt) > mine && S.goal) {
+      S.blockT = 0;
+      const [gx, gz, face, then] = S.goal, held = S.held;
+      if (!walkTo(w, gx, gz, face, [{ x: block[0], z: block[1], r: .75 }], then)) S.held = held;   // no way round: keep waiting
+    }
+  };
+
+  // ---- reaching into a shelf with the free left hand (the basket stays on the right arm): the hand goes from where it
+  // hangs to the shelf in front of him, picks the thing up and brings it back down to the basket (two-bone IK: 3689875)
+  const REACH_LEN = 1.7, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion();
+  const reachPose = (w, dt) => {
+    const S = R[w]; if (S.reach < 0) return;
+    const Q = P[w], A = Q.rig.arms[1], up = Q.rig.upper, G = gear[w].goods[S.i];
+    S.reach += dt; const k = Math.min(1, S.reach / REACH_LEN);
+    Q.root.updateMatrixWorld(true);
+    if (!S.rest) { A.hand.getWorldPosition(_a); S.rest = up.worldToLocal(_a).clone(); }   // where the hand hangs now
+    const s = stops(w)[S.i], f = Q.root.rotation.y;
+    _b.set(Q.root.position.x + Math.sin(f) * .42 + Math.cos(f) * .08, F + s[3], Q.root.position.z + Math.cos(f) * .42 - Math.sin(f) * .08);   // the shelf, in front and a little to his left
+    up.worldToLocal(_b);
+    const e = k < .4 ? (k / .4) : k < .55 ? 1 : 1 - (k - .55) / .45, env = e * e * (3 - 2 * e);
+    _t.lerpVectors(S.rest, _b, env);
+    CAFE_SIP.reach(A, _t, _q.identity());
+    if (G) { G[1].visible = k > .4 && k < .9; if (k >= .9) G[0].visible = true; }   // in his hand from the shelf, then into the basket
+    if (k >= 1) { S.reach = -1; S.rest = null; doorShut(S); }   // and the fridge door swings shut
+  };
+
+  // ---- the register: their lines with the clerk, one after the other (each when the last one's voice is done)
+  const payTick = (w, dt) => {
+    const Q = P[w], S = R[w], G = gear[w], clerk = people3d.tenin, lines = KONBINI_NIGHT_PAY[w];
+    if (S.wait > 0) { S.wait -= dt; return; }
+    if (talking || cafePairSpeaking()) return;
+    if (S.j < lines.length) {
+      const l = lines[S.j++], inside = inKonbini(player.pos.x, player.pos.z);
+      KNIGHT.payLine = l;
+      if (inside) { cafePairSay(l); S.wait = .25; }            // overheard: the caption and the voice (the next line when it's done)
+      else S.wait = 1.2 + voiceClean(l.jp).length * .12;       // you're outside: it goes on without you
+      if (l.who !== 'tenin') { Q.face = l.face || ''; if (l.act) setTimeout(() => Q.act(l.act), 300); }
+      if (l.clerk && clerk) setTimeout(() => clerk.act(l.clerk), 300);
+      if (l.do === 'basket') { Q.act('offer'); setTimeout(() => { G.b.visible = false; }, 900); }   // the basket onto the counter
+      if (l.do === 'pay') setTimeout(() => Q.act('offer'), 500);   // the card / the 千円 note
+      if (l.do === 'press') setTimeout(() => Q.act('point'), 500);   // the age button on the screen
+      if (l.do === 'bag') setTimeout(() => { G.bag.visible = true; }, 1200);
+      return;
+    }
+    if ((S.leave = (S.leave || 0) + dt) > 1.2) { KNIGHT.payLine = null; KNIGHT.atReg = null; KNIGHT.paying = null; Q.face = ''; G.bag.visible = true; goOut(w); }
+  };
+
+  const shop = (w, dt) => {
+    const Q = P[w], S = R[w], G = gear[w];
+    Q.root.position.y = inKonbini(Q.root.position.x, Q.root.position.z) ? F : .15;
+    if (S.mode === 'shop') {
+      S.t += dt;
+      if (S.phase === 'walk' && arrived(w)) { S.phase = 'browse'; S.dwell = 9 + Math.random() * 8; S.pick = 1.5 + Math.random() * 2; }
+      else if (S.phase === 'browse') {
+        const want = S.reach < 0 && G.goods[S.i] && !G.goods[S.i][0].visible;
+        if (S.door && want && S.pick < .8) { S.door.hold = true; S.door.target = 1; }   // opens the glass door first (it stays open while he reaches: 179)
+        if ((S.pick -= dt) <= 0 && want) { S.pick = 99; S.reach = 0; S.rest = null; }
+        if ((S.dwell -= dt) <= 0 && S.reach < 0) {
+          if (S.t >= SHOP_S[w] * SCALE && !KNIGHT.atReg) {   // his time's up and the register is free
+            S.phase = 'toReg'; KNIGHT.atReg = w; const [x, z, f] = regSpot(); walkTo(w, x, z, f);
+          } else if (S.t >= SHOP_S[w] * SCALE) S.dwell = 3;   // someone's paying: a little longer at this shelf
+          else { S.i = (S.i + 1) % stops(w).length; goStop(w); }
+        }
+      } else if (S.phase === 'toReg' && arrived(w)) { S.phase = 'pay'; S.j = 0; S.wait = .4; S.leave = 0; KNIGHT.paying = Q; }   // the clerk is his now (36987: you can't talk to him meanwhile)
+      else if (S.phase === 'pay') payTick(w, dt);
+    } else if (S.mode === 'out' && arrived(w)) {
+      S.mode = 'gone'; G.bag.visible = false; Q.target = null; Q.path = [];
+      if (w === 'student') Q.root.visible = false;   // off up the street, home for the night
+      else KNIGHT.gone = true;   // the bag into the bike's basket; his step (36899) takes him from here
+    }
+  };
+
+  const C = KNIGHT.S, LAST = KONBINI_NIGHT_LINES[KONBINI_NIGHT_LINES.length - 1];
+  people3dStage.push(dt => {
+    const here = konbiniNightOn();
+    if (here !== KNIGHT.on) {
+      KNIGHT.on = here; kago.visible = here;
+      const S = STUDENT3D;
+      for (const w of WHO) if (R[w].door) doorShut(R[w]);   // (a fridge door he was holding open)
+      R = { student: { mode: 'chat' }, bikeman: { mode: 'chat' } };
+      for (const w of WHO) {
+        P[w].target = null; P[w].path = []; P[w].face = ''; P[w].speaking = false;
+        gear[w].b.visible = gear[w].bag.visible = false; for (const g of gear[w].goods) g[0].visible = g[1].visible = false;
+      }
+      if (K.guestNear === doorNear) K.guestNear = null;
+      cafePairHide(); C.line = null; C.i = 0; C.wait = 1.5; KNIGHT.payLine = KNIGHT.atReg = KNIGHT.paying = null;
+      if (here) {   // ディエゴ stands up from his desk and comes here (he keeps his seat to go back to in the morning)
+        KNIGHT.home = { pos: S.root.position.clone(), ry: S.root.rotation.y };
+        S.sit = false; S.root.visible = true;
+      } else {
+        KNIGHT.gone = false;
+        if (KNIGHT.home) { S.sit = true; S.root.visible = true; S.root.position.copy(KNIGHT.home.pos); S.root.rotation.y = KNIGHT.home.ry; }
+      }
+    }
+    if (!here) return;
+    const near = inKonbini(player.pos.x, player.pos.z);
+    let ear = mid;   // where the talking is: the chat spot, or the register
+    if (R.student.mode === 'chat') {
+      for (const w of WHO) {
+        const [x, z] = spot[w], o = spot[other(w)];
+        P[w].root.position.set(x, F, z); P[w].root.rotation.set(0, Math.atan2(o[0] - x, o[1] - z), 0);
+      }
+      // step out mid-line and it stops; they pick that line up again when you come back (after a long while away, from the top)
+      if (!near && C.line && cafePairShowing()) {
+        if (cafePairSpeaking()) stopVoice();
+        cafePairHide(); C.i = Math.max(0, C.i - 1); C.wait = 1;
+      }
+      if (!near) { if ((C.away += dt) > 20) { C.i = 0; C.wait = 1.5; } } else C.away = 0;
+      if (near && !talking && !cafePairSpeaking() && C.i < KONBINI_NIGHT_LINES.length && (C.wait -= dt) <= 0) {
+        const l = KONBINI_NIGHT_LINES[C.i], S = P[l.who], L = P[other(l.who)];
+        C.line = l; cafePairSay(l);
+        S.face = l.face || ''; if (l.act) setTimeout(() => S.act(l.act), 400);
+        L.face = (l.re && l.re.face) || '';
+        if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
+        C.i++; C.wait = .15 + Math.random() * .3;
+      }
+      if (C.line && !cafePairShowing()) {
+        const done = C.line === LAST; C.line = null; P.student.face = P.bikeman.face = '';
+        if (done) { startShop('student'); setTimeout(() => { if (R.bikeman.mode === 'chat' && konbiniNightOn()) startShop('bikeman'); }, 1500); }   // the chat is over: off to the shelves
+      }
+    } else {
+      for (const w of WHO) if (R[w].mode !== 'chat') { giveWay(w, dt); shop(w, dt); }
+      K.guestNear = WHO.some(w => R[w].mode === 'out') ? doorNear : K.guestNear === doorNear ? null : K.guestNear;
+      if (KNIGHT.atReg) { const [x, z] = regSpot(); ear = _v.set(x, 0, z); }
+    }
+    const who = KNIGHT.payLine ? KNIGHT.payLine.who : C.line && C.line.who;
+    for (const w of WHO) {
+      if (R[w].mode === 'gone') continue;   // ディエゴ's gone home; やまださん's on his bike (36899 runs him)
+      const Q = P[w], S = R[w];
+      Q.speaking = who === w && cafePairSpeaking();
+      const youNear = Math.hypot(player.pos.x - Q.root.position.x, player.pos.z - Q.root.position.z) < 2.2;
+      const look = S.mode === 'chat' ? heads[other(w)] : S.phase === 'pay' ? people3d.tenin && people3d.tenin.root.position.clone().setY(F + 1.5) : youNear ? camera.position : null;
+      Q.update(dt, look);   // they look at each other; at the register at the clerk; shopping, at you if you come close
+      if (S.mode === 'shop') reachPose(w, dt);   // after the stock pose: the left hand into the shelf
+    }
+    const dist = Math.hypot(player.pos.x - ear.x, player.pos.z - ear.z);
+    // the shop is small and quiet at night: anywhere inside you hear them clearly (at least ~70%) and read the caption
+    cafePairBubble(dt, near); cafePairLevel(Math.min(dist, 2.5));
+  });
 }
 //@src 369-barista-3d.js
 // ---------------------------------------------------------------- the barista in 3D, behind カフェ みなと's register
@@ -16250,7 +16710,7 @@ function placeRamenCook() {
 // you pick what you heard (the other two tickets swap the digits, ひゃくはちじゅう vs はちじゅう…). He hands it over and E eats it.
 // Lines are made per order by kbOrder(), since every order has its own price; the voice harvest (3699) lists them all.
 // fetch: 'warmer' | 'steamer' (narrator line, wait) sends him to the case; order: the item id; give: true hands it to you.
-VOICES.tenin = 'fish-d738c70d206149e69f8e3b6fc8af9d96'; BUILTIN_VOICE.tenin = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.05 };   // 364-voice.js: a Fish Audio voice (lines saved as mp3s by tools/fetch-voices.mjs, or made by the voice helper)
+VOICES.tenin = 'fish-8fb06bac5bff4f51936abd2a36df1535'; BUILTIN_VOICE.tenin = { like: /otoya|hattori|ichiro|keita|male/i, pitch: 1.05 };   // 364-voice.js: a Fish Audio voice (lines saved as mp3s by tools/fetch-voices.mjs, or made by the voice helper)
 TALK_ROLE.tenin = { en: 'clerk · みなとマート', zh: '店员 · みなとマート' };
 
 // what is on sale at the register (prices as on the ホットスナック sign and the 肉まん card, 178-konbini-textures.js)
@@ -16444,7 +16904,7 @@ function placeKonbiniClerk() {
   const P = CLERK3D;
   P.root.position.set(home[0], F, home[1]); P.root.rotation.y = 0; P.root.visible = true; P.speed = 1.2;
   // (not while you hold his food: then E eats it). kbClerkScript (36988) adds お会計 when you carry goods
-  addAction(stand[0], cf + .3, 1.6, () => 'hanasu', () => startTalk(kbClerkScript), () => !talking && !(holding && holding.food));
+  addAction(stand[0], cf + .3, 1.6, () => 'hanasu', () => startTalk(kbClerkScript), () => !talking && !(holding && holding.food) && !KNIGHT.paying);   // (not while he's serving ディエゴ or やまださん at night: 3689995)
   const S = { line: null, order: 'niku', n: 1, act: null, give: false, fetch: 0, t: 0, inside: false };
   const arrived = () => !P.path.length && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
   P.goTo(...home);
@@ -16470,10 +16930,10 @@ function placeKonbiniClerk() {
     if (!T && S.line) { S.line = null; P.face = ''; S.act = null; S.fetch = 0; P.goTo(...home); }
     // walking in: いらっしゃいませ！ from behind the counter
     const inside = inKonbini(player.pos.x, player.pos.z);
-    if (inside && !S.inside && !T) setTimeout(() => { if (inKonbini(player.pos.x, player.pos.z) && !talking) { cookSay({ ...COOK_LINES.irasshai, who: 'tenin' }); P.act('bow'); } }, 700);
+    if (inside && !S.inside && !T && !KNIGHT.paying) setTimeout(() => { if (inKonbini(player.pos.x, player.pos.z) && !talking) { cookSay({ ...COOK_LINES.irasshai, who: 'tenin' }); P.act('bow'); } }, 700);
     S.inside = inside;
-    P.speaking = talkMouth(T) || (ramenCapSayT > 0 && ramenCapEl.className === 'tenin');
-    P.update(dt, T || (inside && Math.hypot(player.pos.x - home[0], player.pos.z - home[1]) < 6) ? camera.position : null);
+    P.speaking = talkMouth(T) || (ramenCapSayT > 0 && ramenCapEl.className === 'tenin') || konbiniNightClerkSays();   // 368999: checking out ディエゴ or やまださん at night
+    P.update(dt, KNIGHT.paying ? KNIGHT.paying.root.position.clone().setY(F + 1.5) : T || (inside && Math.hypot(player.pos.x - home[0], player.pos.z - home[1]) < 6) ? camera.position : null);
     kbClerkPose(dt);   // scanning your goods at the checkout: his arm reaches for each one (36988)
     if (T) people3dFrame(P, F + 1.58, stand[0], stand[1], dt);
   });
@@ -16956,7 +17416,7 @@ if (params.has('debug')) Object.assign(window, { HOME, homeAction, homeDo, homeI
 // New conversation? Add its script to HARVEST_TALKS below.
 // Lines made from your name use the name saved now; with another name those few lines go back to Inworld.
 // (the 駅員さん's first replies are put into EKIIN when the talk starts (3686), so they're listed here on their own)
-const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, ...['asa', 'hiru', 'yoru'].map(studentTalk), STUDENT_LUNCH, STUDENT_LUNCH_EAT, GUEST_TALK, ...['asa', 'hiru', 'yoru'].map(walkerTalk), BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...RAMEN_COOK_TALKS, KONBINI_CLERK_TALK, ...WRONG_DOORS.map(d => d.script)];
+const HARVEST_TALKS = () => [TANAKA_DAY1, TANAKA_ROOM, TANAKA_AFTER, TANAKA_DESK, BARISTA_DAY1, EKIIN, { who: 'ekiin', lines: [{ jp: '', choices: [EKIIN_SCHOOL, EKIIN_TRAIN, EKIIN_HELP] }] }, SATO_DAY1, CLASSMATE_TALK, ...['asa', 'hiru', 'yoru'].map(studentTalk), STUDENT_LUNCH, STUDENT_LUNCH_EAT, GUEST_TALK, ...['asa', 'hiru', 'yoru'].map(walkerTalk), BIKE_TALK, BIKE_BARK_TALK, ...CAFE_PAIR_TALKS, ...KONBINI_NIGHT_TALKS, ...RAMEN_COOK_TALKS, KONBINI_CLERK_TALK, ...WRONG_DOORS.map(d => d.script)];
 function voiceHarvest() {
   const out = new Map(), set0 = { ...UI_SET };
   const add = (text, who, rate) => {

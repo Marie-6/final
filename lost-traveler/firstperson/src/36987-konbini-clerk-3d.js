@@ -92,7 +92,7 @@ function placeKonbiniClerk() {
   const P = CLERK3D;
   P.root.position.set(home[0], F, home[1]); P.root.rotation.y = 0; P.root.visible = true; P.speed = 1.2;
   // (not while you hold his food: then E eats it). kbClerkScript (36988) adds お会計 when you carry goods
-  addAction(stand[0], cf + .3, 1.6, () => 'hanasu', () => startTalk(kbClerkScript), () => !talking && !(holding && holding.food));
+  addAction(stand[0], cf + .3, 1.6, () => 'hanasu', () => startTalk(kbClerkScript), () => !talking && !(holding && holding.food) && !KNIGHT.paying);   // (not while he's serving ディエゴ or やまださん at night: 3689995)
   const S = { line: null, order: 'niku', n: 1, act: null, give: false, fetch: 0, t: 0, inside: false };
   const arrived = () => !P.path.length && Math.hypot(P.target.x - P.root.position.x, P.target.y - P.root.position.z) < .03;
   P.goTo(...home);
@@ -118,10 +118,10 @@ function placeKonbiniClerk() {
     if (!T && S.line) { S.line = null; P.face = ''; S.act = null; S.fetch = 0; P.goTo(...home); }
     // walking in: いらっしゃいませ！ from behind the counter
     const inside = inKonbini(player.pos.x, player.pos.z);
-    if (inside && !S.inside && !T) setTimeout(() => { if (inKonbini(player.pos.x, player.pos.z) && !talking) { cookSay({ ...COOK_LINES.irasshai, who: 'tenin' }); P.act('bow'); } }, 700);
+    if (inside && !S.inside && !T && !KNIGHT.paying) setTimeout(() => { if (inKonbini(player.pos.x, player.pos.z) && !talking) { cookSay({ ...COOK_LINES.irasshai, who: 'tenin' }); P.act('bow'); } }, 700);
     S.inside = inside;
-    P.speaking = talkMouth(T) || (ramenCapSayT > 0 && ramenCapEl.className === 'tenin');
-    P.update(dt, T || (inside && Math.hypot(player.pos.x - home[0], player.pos.z - home[1]) < 6) ? camera.position : null);
+    P.speaking = talkMouth(T) || (ramenCapSayT > 0 && ramenCapEl.className === 'tenin') || konbiniNightClerkSays();   // 368999: checking out ディエゴ or やまださん at night
+    P.update(dt, KNIGHT.paying ? KNIGHT.paying.root.position.clone().setY(F + 1.5) : T || (inside && Math.hypot(player.pos.x - home[0], player.pos.z - home[1]) < 6) ? camera.position : null);
     kbClerkPose(dt);   // scanning your goods at the checkout: his arm reaches for each one (36988)
     if (T) people3dFrame(P, F + 1.58, stand[0], stand[1], dt);
   });

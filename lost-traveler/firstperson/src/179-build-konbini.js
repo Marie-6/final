@@ -357,7 +357,7 @@ function konbiniTick(now) {
   K.open += ((near ? 1 : 0) - K.open) * Math.min(1, dt * 5);
   for (const p of K.panels) p.g.position.z = p.home + p.dir * K.open * p.slide;
   for (const d of K.fridge) {   // fridge doors swing to where you set them, and close by themselves once you walk away
-    if (d.target && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) > 2.6) d.target = 0;
+    if (d.target && !d.hold && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) > 2.6) d.target = 0;   // hold: someone at night is reaching in (3689995)
     d.open += (d.target - d.open) * Math.min(1, dt * 6); d.g.rotation.y = d.open * 1.45;
   }
   const dv = K.open - prev, dir = dv > 1e-4 ? 1 : dv < -1e-4 ? -1 : 0;
