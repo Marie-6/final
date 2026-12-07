@@ -110,13 +110,13 @@ scene.add(STUDENT3D.root);
     S.still += dt;
     if (S.giveIn > 0 && (S.giveIn -= dt) <= 0) { S.given = true; S.mine = holdStudentBento(); }
     if (S.sitIn > 0 && (S.sitIn -= dt) <= 0 && !seated && !seatAnim) sitDown(lunchSeat);
-    // seated beside him, the talk pauses so you can eat (E); after your first bite he asks how it is
+    // seated beside him (or standing by him), the talk pauses so you can eat (E); after your first bite he asks how it is
     const mySeat = seated && seated.seat === lunchSeat;
+    const dist = Math.hypot(player.pos.x - dx, player.pos.z - cz);
     const myBites = S.mine ? S.mine.bites.reduce((n, b) => n + b.per - b.left, 0) : 0;
-    if (mySeat && S.given && !S.chat2 && !talking && !actAnim && goalStep === goalAt('lunch') && (myBites >= 1 || holding !== S.mine)) {
+    if ((mySeat || dist < 2.6) && S.given && !S.chat2 && !talking && !actAnim && goalStep === goalAt('lunch') && (myBites >= 1 || holding !== S.mine)) {
       if ((S.chat2In += dt) > .8) { S.chat2 = true; startTalk(STUDENT_LUNCH_EAT); }
     } else S.chat2In = 0;
-    const dist = Math.hypot(player.pos.x - dx, player.pos.z - cz);
     if (S.given && !S.done && current === 'yoru') S.done = true;   // by night the lunch things are long gone
     if (S.given && !S.done && goalStep > goalAt('lunch') && !T && !(seated && seated.seat === lunchSeat) && dist > 6) S.done = true;   // you've walked off: lunch is over
     const lunch = goalStep === goalAt('lunch') || !!(T && T.script.lunch) || (S.given && !S.done);   // it stays while you're still at the table
