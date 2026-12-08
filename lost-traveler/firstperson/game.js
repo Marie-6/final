@@ -10412,7 +10412,7 @@ const nbkEl = (() => {
 #nbk .top b rt{font:700 10px var(--font);color:#4A5878}
 #nbk .top .seal{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--pg),0 0 0 3.5px var(--sun)}
 #nbk .top .no{margin-left:auto;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--red)}
-#nbk .stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;justify-items:center}
+#nbk .stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;justify-items:center;flex:0 1 auto;min-height:130px;max-height:calc(3 * 118px + 2 * 14px + 24px);overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:12px 10px;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(200,55,47,.35) transparent}   /* 9 stamps (3x3) to a page; more scroll inside the page instead of spilling out of the book */
 #nbk .st{position:relative;width:118px;height:118px;display:grid;place-items:center;align-content:center;border-radius:50%;text-align:center;padding:0 10px;box-sizing:border-box}
 #nbk .st.got{border:4px double var(--red);color:var(--red);transform:rotate(var(--r,-10deg));mix-blend-mode:multiply;cursor:pointer;background:radial-gradient(rgba(200,55,47,.06),transparent 70%);transition:transform .15s}
 #nbk .st.got:hover{transform:rotate(var(--r,-10deg)) scale(1.06)}
@@ -10458,7 +10458,7 @@ const nbkEl = (() => {
 #nbk .ft{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:14px;font:700 11px var(--font);color:#6E7A93}
 #nbk .ft kbd{box-shadow:0 2px 0 rgba(29,43,74,.25);background:#fff}
 #nbk .ft .btn{margin-left:auto}
-@media (max-width:680px){#nbk .book{grid-template-columns:1fr;grid-template-rows:auto;height:auto;max-height:calc(100vh - 24px);overflow:auto}#nbk .tickets{overflow:visible}#nbk .book::after,#nbk .rib{display:none}#nbk .pg{min-height:0;border-radius:8px!important;box-shadow:none!important}#nbk .pg.r{margin-top:6px;animation:none}#nbk .st{width:92px;height:92px}#nbk .st b{font-size:12px}}`;
+@media (max-width:680px){#nbk .book{grid-template-columns:1fr;grid-template-rows:auto;height:auto;max-height:calc(100vh - 24px);overflow:auto}#nbk .tickets{overflow:visible}#nbk .book::after,#nbk .rib{display:none}#nbk .pg{min-height:0;border-radius:8px!important;box-shadow:none!important}#nbk .pg.r{margin-top:6px;animation:none}#nbk .st{width:92px;height:92px}#nbk .st b{font-size:12px}#nbk .stamps{max-height:calc(3 * 92px + 2 * 14px + 24px)}}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'nbk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Notebook');
   el.innerHTML = `<div class="book"><span class="rib"></span>
@@ -10486,7 +10486,7 @@ function notebookPaint() {
   const lines = i => (en ? `<span class="ro">${i.ro}</span>` : '') + `<span class="tr">${en ? i.en : i.zh}</span>`;
   const top = (icon, title, sub, n) => `<div class="top"><span class="seal">${uiIcon(icon, '#FFC93C', 15)}</span><div><b>${title}</b><br><span>${sub}</span></div><span class="no">× ${n}</span></div>`;
   // page 0: stamps in the order you earned them, then empty spots still to collect, and the one you tapped
-  const slots = Math.max(6, Math.ceil((phrases.length + 1) / 3) * 3);
+  const slots = Math.max(9, Math.ceil(phrases.length / 3) * 3);   // a full 3x3 page, then whole rows (the grid scrolls past 9)
   const p = phrases.find(x => x.ro === nbkPick) || phrases[phrases.length - 1];
   const stampsPage = top('bell', '<ruby>駅<rt>えき</rt></ruby>スタンプ', en ? 'PHRASES USED IN REAL LIFE' : '真实生活中用上的句子', phrases.length)
     + '<div class="stamps">' + phrases.map((p, i) => `<button type="button" class="st got${i >= nbkSeen ? ' new' : ''}" data-ro="${p.ro}" style="--r:${NB_TILT[i % 6]}deg;animation-delay:${.5 + (i - nbkSeen) * .15}s"><em>${p.place || 'みなと'}</em><b>${p.jp}</b><small>MINATO</small></button>`).join('')
@@ -10507,6 +10507,8 @@ function notebookPaint() {
   nbkEl.querySelector('.kh').innerHTML = en ? 'Tap anything to hear it · <kbd>N</kbd>' : '点一下听发音 · <kbd>N</kbd>';
   nbkEl.querySelector('.x .lb').innerHTML = uiBtnLabel('とじる', 'Close', '合上');
   nbkShow();
+  const sg = nbkSpread === 0 && nbkEl.querySelector('.pg.l .stamps'), nw = sg && sg.querySelector('.st.got.new');
+  if (nw) sg.scrollTop = nw.offsetTop - sg.offsetTop - 12;   // scroll the grid to the first new stamp so it slams in where you can see it
   nbkPages[0] = nbkPages[0].replace(/"st got new"/g, '"st got"');   // the new stamps slam in once, not on every turn back
 }
 // split the tickets into pages: lay them all out in the right page and break between rows that run past its bottom
