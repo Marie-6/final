@@ -14885,11 +14885,11 @@ if (params.has('debug') && params.get('jump') === 'konbini-night') (function jum
   const payTick = (w, dt) => {
     const Q = P[w], S = R[w], G = gear[w], clerk = people3d.tenin, lines = KONBINI_NIGHT_PAY[w];
     if (S.wait > 0) { S.wait -= dt; return; }
-    if (talking || cafePairSpeaking()) return;
+    if (talking || cafePairSpeaking() || cookSpeaking()) return;   // (or the clerk's own いらっしゃいませ, 36985 cookSay)
     if (S.j < lines.length) {
       const l = lines[S.j++], inside = inKonbini(player.pos.x, player.pos.z);
       KNIGHT.payLine = l;
-      if (inside) { cafePairSay(l); S.wait = .25; }            // overheard: the caption and the voice (the next line when it's done)
+      if (inside) { ramenCapT = 0; cafePairSay(l); S.wait = .25; }            // overheard: the caption and the voice (the next line when it's done)
       else S.wait = 1.2 + voiceClean(l.jp).length * .12;       // you're outside: it goes on without you
       if (l.who !== 'tenin') { Q.face = l.face || ''; if (l.act) setTimeout(() => Q.act(l.act), 300); }
       if (l.clerk && clerk) setTimeout(() => clerk.act(l.clerk), 300);
@@ -14963,9 +14963,9 @@ if (params.has('debug') && params.get('jump') === 'konbini-night') (function jum
         cafePairHide(); C.i = Math.max(0, C.i - 1); C.wait = 1;
       }
       if (!near) { if ((C.away += dt) > 20) { C.i = 0; C.wait = 1.5; } } else C.away = 0;
-      if (near && !talking && !cafePairSpeaking() && C.i < KONBINI_NIGHT_LINES.length && (C.wait -= dt) <= 0) {
+      if (near && !talking && !cafePairSpeaking() && !cookSpeaking() && C.i < KONBINI_NIGHT_LINES.length && (C.wait -= dt) <= 0) {
         const l = KONBINI_NIGHT_LINES[C.i], S = P[l.who], L = P[other(l.who)];
-        C.line = l; cafePairSay(l);
+        C.line = l; ramenCapT = 0; cafePairSay(l);   // the clerk's caption (same spot) gives way
         S.face = l.face || ''; if (l.act) setTimeout(() => S.act(l.act), 400);
         L.face = (l.re && l.re.face) || '';
         if (l.re && l.re.act) setTimeout(() => L.act(l.re.act), 900 + Math.random() * 500);
@@ -16450,11 +16450,12 @@ const cookQueue = [];
 let cookHold = null;
 const cookSpeaking = () => ramenCapSayT > 0 || voiceHeld(cookHold);
 function cookSay(l) {
-  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && inRamen(player.pos.x, player.pos.z)) { cookQueue.push(l); return; }
+  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && (inRamen(player.pos.x, player.pos.z) || inKonbini(player.pos.x, player.pos.z))) { cookQueue.push(l); return; }   // the konbini clerk waits for ディエゴ and やまださん too (3689995)
   cookSayNow(l);
 }
 function cookSayNow(l) {
   const who = l.who || 'taisho', N = COOK_NAME[who], rb = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  if (inKonbini(player.pos.x, player.pos.z)) cafePairHide();   // one caption at a time: the night chat's last line clears (same spot on screen)
   ramenCapEl.className = who;
   ramenCapEl.innerHTML = `<b>${rb(N.jp)} · ${lang === 'en' ? N.en : N.zh}</b>${rb(l.jp)}<small>${lang === 'en' ? `<span class="ro">${l.ro} · </span><span class="tr">${l.en}</span>` : `<span class="tr">${l.zh}</span>`}</small>`;
   const est = voiceClean(l.jp).length * .13;

@@ -54,11 +54,12 @@ const cookQueue = [];
 let cookHold = null;
 const cookSpeaking = () => ramenCapSayT > 0 || voiceHeld(cookHold);
 function cookSay(l) {
-  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && inRamen(player.pos.x, player.pos.z)) { cookQueue.push(l); return; }
+  if ((cafePairSpeaking() || cookSpeaking() || cookQueue.length) && (inRamen(player.pos.x, player.pos.z) || inKonbini(player.pos.x, player.pos.z))) { cookQueue.push(l); return; }   // the konbini clerk waits for ディエゴ and やまださん too (3689995)
   cookSayNow(l);
 }
 function cookSayNow(l) {
   const who = l.who || 'taisho', N = COOK_NAME[who], rb = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  if (inKonbini(player.pos.x, player.pos.z)) cafePairHide();   // one caption at a time: the night chat's last line clears (same spot on screen)
   ramenCapEl.className = who;
   ramenCapEl.innerHTML = `<b>${rb(N.jp)} · ${lang === 'en' ? N.en : N.zh}</b>${rb(l.jp)}<small>${lang === 'en' ? `<span class="ro">${l.ro} · </span><span class="tr">${l.en}</span>` : `<span class="tr">${l.zh}</span>`}</small>`;
   const est = voiceClean(l.jp).length * .13;
