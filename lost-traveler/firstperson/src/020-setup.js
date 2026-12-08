@@ -9,7 +9,7 @@ renderer.toneMappingExposure = 1.1;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 700);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 700);
 camera.rotation.order = 'YXZ';
 
 let seed = 20261120;

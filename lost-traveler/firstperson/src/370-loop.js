@@ -75,7 +75,11 @@ function frame() {
   const onWalk = frame.fy;
   updateSeatPrompt();
   camera.position.set(player.pos.x, eyeY + onWalk + (seated || seatAnim ? 0 : Math.sin(player.bob) * .03), player.pos.z);
-  camera.rotation.set(player.pitch, player.yaw, 0);
+  // ease the view toward where you're looking (~40 ms) so raw mouse steps don't jolt it; big jumps (scripted turns) snap
+  const ease = 1 - Math.exp(-dt * 25);
+  if (frame.yaw === undefined || Math.abs(player.yaw - frame.yaw) > 1) { frame.yaw = player.yaw; frame.pitch = player.pitch; }
+  else { frame.yaw += (player.yaw - frame.yaw) * ease; frame.pitch += (player.pitch - frame.pitch) * ease; }
+  camera.rotation.set(frame.pitch, frame.yaw, 0);
   sky.position.copy(camera.position);
   // keep the sun's shadow box around you, moving it in whole shadow-map texels
   // (any other step shifts the texel grid and makes small shadows shimmer as you walk)

@@ -8,20 +8,22 @@ addEventListener('blur', () => keys.clear());
 let drag = null, moved = 0;
 const cv = renderer.domElement;
 const locked = () => document.pointerLockElement === cv;
+// raw mouse counts, without the OS pointer acceleration (Chrome/Edge); other browsers fall back to a plain lock
+const lockMouse = () => { const p = cv.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => cv.requestPointerLock()); };
 const look = (dx, dy, k) => { player.yaw -= dx * k; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * k, -1.2, 1.2); };
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') {
     if (locked()) tapAt(0, 0);
-    else { card.style.display = 'none'; closeVend(); cv.requestPointerLock(); }
+    else { card.style.display = 'none'; closeVend(); lockMouse(); }
     return;
   }
   drag = { x: e.clientX, y: e.clientY }; moved = 0; cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { if (locked()) look(e.movementX, e.movementY, .0022); return; }
+  if (e.pointerType === 'mouse') { if (locked() && Math.abs(e.movementX) < 200 && Math.abs(e.movementY) < 200) look(e.movementX, e.movementY, .0007); return; }   // ≈ 0.04°/count, a bit under CS2's default (0.055°); big jumps are browser glitches, skip them
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
-  look(dx, dy, .004);
+  look(dx, dy, .0013);
   drag = { x: e.clientX, y: e.clientY };
 });
 cv.addEventListener('pointerup', e => {
