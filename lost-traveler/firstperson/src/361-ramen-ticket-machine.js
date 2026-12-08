@@ -24,8 +24,10 @@ VERBS.shokken = { r: [['食券', 'しょっけん'], ['を', ''], ['買', 'か']
 const tmEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#tm{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;display:none;padding:0 14px 14px;font-family:var(--font)}
+#tm{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 170px);overflow:auto;display:none;padding:0 14px 14px;font-family:var(--font)}
 #tm.on{display:block}
+body:has(#tm.on) #cafePair,body:has(#tm.on) #ramenCap{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:6}
+body:has(#tm.on) #seat{visibility:hidden}
 #tm .th{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -14px 10px;padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.12);background:linear-gradient(90deg,rgba(216,67,63,.28),rgba(216,67,63,0) 60%);border-radius:14px 14px 0 0}
 #tm .th b{font-size:24px;font-weight:900}
 #tm .th rt{font-size:11px}

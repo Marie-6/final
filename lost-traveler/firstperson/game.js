@@ -11004,8 +11004,10 @@ VERBS.shokken = { r: [['食券', 'しょっけん'], ['を', ''], ['買', 'か']
 const tmEl = (() => {
   const st = document.createElement('style');
   st.textContent = `
-#tm{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;display:none;padding:0 14px 14px;font-family:var(--font)}
+#tm{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 170px);overflow:auto;display:none;padding:0 14px 14px;font-family:var(--font)}
 #tm.on{display:block}
+body:has(#tm.on) #cafePair,body:has(#tm.on) #ramenCap{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:6}
+body:has(#tm.on) #seat{visibility:hidden}
 #tm .th{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -14px 10px;padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.12);background:linear-gradient(90deg,rgba(216,67,63,.28),rgba(216,67,63,0) 60%);border-radius:14px 14px 0 0}
 #tm .th b{font-size:24px;font-weight:900}
 #tm .th rt{font-size:11px}
@@ -14099,7 +14101,7 @@ function ramenEatPose(R, dt) {
 // At noon they sit over coffee in the café (368988) and end up saying they'll go for ramen together (368987). At night
 // (夜) they are at the second table for two in the middle of the ramen shop, a bowl each (miso for her, a 大盛り shōyu for
 // him), eating with chopsticks between lines and still chatting. As in the café you hear them anywhere in the shop,
-// louder the closer you are, and the caption shows anywhere inside the shop (it is one small room). Their lines use the café caption (cafePairSay, 368987).
+// louder the closer you are, and the caption shows within about 3.5 m. Their lines use the café caption (cafePairSay, 368987).
 // They are a second pair of figures with the same looks (CAFE_PAIR_LOOK), so the café cups and the chopsticks never mix.
 const RAMEN_PAIR_LINES = [
   { who: 'saki', face: 'smile', jp: 'ここの ラーメン、おいしいね！', ro: 'Koko no rāmen, oishii ne!', en: 'The ramen here is good, isn’t it!', zh: '这里的拉面真好吃呢！', re: { act: 'nod' } },
@@ -14175,8 +14177,8 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
       if (!here) { if (S.line) cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
     }
     if (!here) return;
-    // you hear them anywhere in the shop, louder the closer you are (cafePairLevel), with the caption
-    const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near;   // caption anywhere in the shop
+    // you hear them anywhere in the shop, louder the closer you are (cafePairLevel); the caption only up close
+    const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near && dist < 3.5;
     // step away mid-line and it stops; they pick that line up again after
     if (!near && S.line && cafePairShowing()) {
       if (cafePairSpeaking() && cafePairReq === voiceReq) stopVoice();   // (only their own voice, not the cook's goodbye)
