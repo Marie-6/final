@@ -20,7 +20,7 @@ cv.addEventListener('pointerdown', e => {
   drag = { x: e.clientX, y: e.clientY }; moved = 0; cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { if (locked() && Math.abs(e.movementX) < 200 && Math.abs(e.movementY) < 200) look(e.movementX, e.movementY, .0007); return; }   // ≈ 0.04°/count, a bit under CS2's default (0.055°); big jumps are browser glitches, skip them
+  if (e.pointerType === 'mouse') { if (locked() && Math.abs(e.movementX) < 200 && Math.abs(e.movementY) < 200) look(e.movementX, e.movementY, .0022); return; }   // big jumps are browser glitches, skip them
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
   look(dx, dy, .0013);
