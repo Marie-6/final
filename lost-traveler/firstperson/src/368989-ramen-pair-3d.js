@@ -2,7 +2,7 @@
 // At noon they sit over coffee in the café (368988) and end up saying they'll go for ramen together (368987). At night
 // (夜) they are at the second table for two in the middle of the ramen shop, a bowl each (miso for her, a 大盛り shōyu for
 // him), eating with chopsticks between lines and still chatting. As in the café you hear them anywhere in the shop,
-// louder the closer you are, and the caption shows within about 3.5 m. Their lines use the café caption (cafePairSay, 368987).
+// louder the closer you are, and the caption shows anywhere inside the shop (it is one small room). Their lines use the café caption (cafePairSay, 368987).
 // They are a second pair of figures with the same looks (CAFE_PAIR_LOOK), so the café cups and the chopsticks never mix.
 const RAMEN_PAIR_LINES = [
   { who: 'saki', face: 'smile', jp: 'ここの ラーメン、おいしいね！', ro: 'Koko no rāmen, oishii ne!', en: 'The ramen here is good, isn’t it!', zh: '这里的拉面真好吃呢！', re: { act: 'nod' } },
@@ -78,8 +78,8 @@ for (const P of Object.values(RAMEN_PAIR)) { scene.add(P.root); P.root.visible =
       if (!here) { if (S.line) cafePairHide(); S.line = null; S.i = 0; S.wait = 2; }
     }
     if (!here) return;
-    // you hear them anywhere in the shop, louder the closer you are (cafePairLevel); the caption only up close
-    const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near && dist < 3.5;
+    // you hear them anywhere in the shop, louder the closer you are (cafePairLevel), with the caption
+    const dist = Math.hypot(player.pos.x - S.T.x, player.pos.z - S.T.z), near = inRamen(player.pos.x, player.pos.z), close = near;   // caption anywhere in the shop
     // step away mid-line and it stops; they pick that line up again after
     if (!near && S.line && cafePairShowing()) {
       if (cafePairSpeaking() && cafePairReq === voiceReq) stopVoice();   // (only their own voice, not the cook's goodbye)

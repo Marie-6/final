@@ -270,6 +270,8 @@
     }
     const dist = Math.hypot(player.pos.x - ear.x, player.pos.z - ear.z);
     // the shop is small and quiet at night: anywhere inside you hear them clearly (at least ~70%) and read the caption
-    cafePairBubble(dt, near); cafePairLevel(Math.min(dist, 2.5));
+    // only while you're in here: the caption box is shared with さき and りょう at the ramen shop (368989), also at night,
+    // and ticking it from out there too would hide their caption and run its timer twice as fast
+    if (near) { cafePairBubble(dt, true); cafePairLevel(Math.min(dist, 2.5)); }
   });
 }
