@@ -97,6 +97,7 @@ function frame() {
     const near = lampPositions.slice().sort((a, b) => a.distanceToSquared(camera.position) - b.distanceToSquared(camera.position));
     nightLights.forEach((l, i) => { if (near[i]) l.position.copy(near[i]); l.intensity = TIMES[current].night * 10; });
   }
+  stepLightPool(dt);                             // 3006
   composer.render();
   requestAnimationFrame(frame);
 }
@@ -114,6 +115,7 @@ Promise.race([
   fixCoplanar();                                 // 295: no z-fighting between flush faces
   buildColliders();
   mergeStatic();
+  lightPool();                                   // 3006: the nearest lamps share a fixed pool of real lights
   buildTraffic();                                // built after merging: the cars move (312)
   setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'asa');   // the day begins in the morning
   const c = params.get('cam');
