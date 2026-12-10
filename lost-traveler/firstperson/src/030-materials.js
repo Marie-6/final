@@ -20,7 +20,7 @@ function glowMat(map, emissiveMap, day, night, extra = {}) {
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas');
   c.width = Math.max(4, Math.round(w)); c.height = Math.max(4, Math.round(h));
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });   // kept in memory, so 2995 can compare pictures quickly
   draw(g, c.width, c.height);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

@@ -97,6 +97,7 @@ function frame() {
     const near = lampPositions.slice().sort((a, b) => a.distanceToSquared(camera.position) - b.distanceToSquared(camera.position));
     nightLights.forEach((l, i) => { if (near[i]) l.position.copy(near[i]); l.intensity = TIMES[current].night * 10; });
   }
+  stepLightPool(dt);                             // 3006
   composer.render();
   requestAnimationFrame(frame);
 }
@@ -109,11 +110,12 @@ addEventListener('resize', () => {
 Promise.race([
   Promise.all([document.fonts.load('900 64px "Zen Maru Gothic"', '日本語学校さくら書店カフェ止まれ' + SCHOOL_GLYPHS + STATION_GLYPHS), document.fonts.load('700 64px "Zen Maru Gothic"', 'COFFEE' + SCHOOL_GLYPHS + STATION_GLYPHS), document.fonts.load('600 64px "Klee One"', '日本語学校本日' + SCHOOL_GLYPHS)]),
   new Promise(r => setTimeout(r, 4000))
-]).then(() => {
+]).then(async () => {
   buildStreet();
   fixCoplanar();                                 // 295: no z-fighting between flush faces
   buildColliders();
   mergeStatic();
+  lightPool();                                   // 3006: the nearest lamps share a fixed pool of real lights
   buildTraffic();                                // built after merging: the cars move (312)
   setTime(params.get('t') && TIMES[params.get('t')] ? params.get('t') : 'asa');   // the day begins in the morning
   const c = params.get('cam');
@@ -125,6 +127,7 @@ Promise.race([
     seated = { seat: s, from: START.from.clone() };
     player.pos.set(s.x, 0, s.z); eyeY = s.eye; player.yaw = 2.7; player.pitch = .12;
   }
+  await warmUp(renderer, scene, camera, () => composer.render());   // 3007: every shader, picture and shape ready while loading still shows
   document.getElementById('loading').remove();
   if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, talkMet, cafeDoor, goalReach, goalAt, holdKbFood, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
   frame();
