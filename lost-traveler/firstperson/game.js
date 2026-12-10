@@ -8970,6 +8970,37 @@ function stepLightPool(dt) {
     if (!l || l.intensity <= 0) { p.intensity = 0; return; }
     p.position.copy(l.position); p.color.copy(l.color); p.intensity = l.intensity; p.distance = l.distance; p.decay = l.decay; });
 }
+//@src 3007-warmup.js
+// Warm-up: draw everything once, out of sight, before the game is shown.
+//
+// The browser prepares a shader (a small program for the graphics card) and uploads each picture the first time
+// something is drawn. If that first time is in the middle of play (the first slash, the first KO), the game stops
+// for a moment. This draws every object once while the loading screen is still up, so nothing is new later.
+//
+//   await warmUp(renderer, scene, camera, draw, extras)   (src/ files share one scope, so no import is needed)
+//   draw   the game's own draw function (with its post-processing), called twice
+//   extras objects the game only makes when they are needed (one slash, one KO); shown once, then taken away
+//
+// Objects made here stay in memory on purpose: as long as one material uses a shader, three.js keeps it compiled.
+async function warmUp(renderer, scene, camera, draw, extras = []) {
+  extras.forEach(o => scene.add(o));
+  const shown = [], culled = [];
+  scene.traverse(o => {
+    if (!o.visible) { shown.push(o); o.visible = true; }
+    if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+  });
+  if (renderer.compileAsync) await renderer.compileAsync(scene, camera);   // three.js r158+: compiles without freezing the page
+  else renderer.compile(scene, camera);
+  scene.traverse(o => [o.material].flat().forEach(m => {
+    if (!m) return;
+    for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map(u => u && u.value)]) if (v && v.isTexture && v.image) renderer.initTexture(v);
+  }));
+  draw();                                   // one real frame: shadows and post-processing get ready too
+  shown.forEach(o => (o.visible = false));
+  culled.forEach(o => (o.frustumCulled = true));
+  extras.forEach(o => o.parent && o.parent.remove(o));
+  draw();                                   // the normal frame, drawn straight after, is the one that is shown
+}
 //@src 310-street-life.js
 // ================================================================ street life
 const walkers = [], movers = [];   // movers: the cars driving on the road, run by 312-street-traffic.js
@@ -17887,7 +17918,7 @@ addEventListener('resize', () => {
 Promise.race([
   Promise.all([document.fonts.load('900 64px "Zen Maru Gothic"', '日本語学校さくら書店カフェ止まれ' + SCHOOL_GLYPHS + STATION_GLYPHS), document.fonts.load('700 64px "Zen Maru Gothic"', 'COFFEE' + SCHOOL_GLYPHS + STATION_GLYPHS), document.fonts.load('600 64px "Klee One"', '日本語学校本日' + SCHOOL_GLYPHS)]),
   new Promise(r => setTimeout(r, 4000))
-]).then(() => {
+]).then(async () => {
   buildStreet();
   fixCoplanar();                                 // 295: no z-fighting between flush faces
   buildColliders();
@@ -17904,6 +17935,7 @@ Promise.race([
     seated = { seat: s, from: START.from.clone() };
     player.pos.set(s.x, 0, s.z); eyeY = s.eye; player.yaw = 2.7; player.pitch = .12;
   }
+  await warmUp(renderer, scene, camera, () => composer.render());   // 3007: every shader, picture and shape ready while loading still shows
   document.getElementById('loading').remove();
   if (params.has('debug')) Object.assign(window, { player, TRAIN, STA, floorAt, blocked, people3d, talkMet, cafeDoor, goalReach, goalAt, holdKbFood, startTalk, scene, colliders, giveYen: (n = 2000) => { yen += n; hudPaint(); hudPop('.wal', `+${n}<small>円</small>`, 'get'); return yen; } });
   frame();
