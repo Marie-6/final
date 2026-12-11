@@ -208,7 +208,9 @@ function myRoomBedBath(C) {
   for (const [dz, c] of [[-.01, '#D8433F'], [.01, '#2F6FB8']]) { const t = cyl0(.004, .004, .16, std(c), vx0 + .06, vH + .1, vz0 + .12 + dz, 5); t.rotation.x = dz * 10; }
   cyl0(.03, .032, .13, std('#F0C66A', { roughness: .3 }), vx0 + .07, vH + .065, vz1 - .1); cyl0(.008, .008, .04, std('#DDDDDD'), vx0 + .07, vH + .15, vz1 - .1, 6);   // hand soap
   rblk(vx0 + .04, vx0 + .1, vH, vH + .02, vz1 - .26, vz1 - .18, .006, std('#9CCB9A'), false);                         // a soap dish
-  solid(vx0, vx1, vz0, vz1); R.things.basin = { x: (vx0 + vx1) / 2, z: vzc };
+  // its collision stops .35 short of the toilet end: the toilet doorway is right past the basin's end, and with your body's
+  // width on both sides there was no way left to step into it (now you can stand at the door's spot, z −30.35)
+  solid(vx0, vx1, vz0, vz1 - .35); R.things.basin = { x: (vx0 + vx1) / 2, z: vzc };
   // washing machine: rounded body, a round glass door, a control panel; a rack over it with towels and detergent
   const wm = new THREE.Group(); wm.position.set(-10.45, fl, -31.0); G.add(wm);
   mesh(rboxGeo(.6, .85, .6, .04), std('#F7F7F5', { roughness: .35 }), 0, .425, 0, wm);

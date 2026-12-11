@@ -155,10 +155,10 @@ function buildMyRoom() {
 
   // ---------- doors: the entrance (201, from the corridor), the bathroom and the bedroom (3691 opens them)
   const hm = std('#B8BCC2', { roughness: .2, metalness: .8 });
-  const door = (hx, hz, w, axis, faceMat, plate, slide = 0) => {   // slide ±1: a 引き戸 that slides along the wall that way (3691)
+  const door = (hx, hz, w, axis, faceMat, plate, slide = 0, backMat = null) => {   // slide ±1: a 引き戸 that slides along the wall that way (3691); backMat: the inside face, if not the same
     const gD = new THREE.Group(); gD.position.set(hx, axis === 'z' ? FY : fl, hz); scene.add(gD);
     const edge = std('#8A8E95');
-    if (axis === 'z') mesh(new THREE.BoxGeometry(.05, dh, w - .02), [faceMat, faceMat, edge, edge, edge, edge], 0, dh / 2, -w / 2, gD);
+    if (axis === 'z') mesh(new THREE.BoxGeometry(.05, dh, w - .02), [faceMat, backMat || faceMat, edge, edge, edge, edge], 0, dh / 2, -w / 2, gD);
     else mesh(new THREE.BoxGeometry(w - .02, 1.98, .04), [edge, edge, edge, edge, faceMat, faceMat], -w / 2, .99, 0, gD);
     if (plate) { const p = mesh(new THREE.PlaneGeometry(.5, .23), std('#ffffff', { map: plate }), .03, 1.72, -w / 2, gD, false); p.rotation.y = Math.PI / 2; }
     const px = -w / 2 - slide * (w / 2 - .09);   // a 引手 (recessed pull) near the edge that closes against the frame
@@ -169,7 +169,8 @@ function buildMyRoom() {
     }
     return gD;
   };
-  R.doors.push({ id: 'entrance', g: door(R.front - .06, ed0, ed0 - ed1, 'z', doorMat(1), sakurasouNumber(201)), open: 0, target: 0,
+  // inside, the steel door is plain: the corridor face (doorMat) has a painted room number that only the 201 plate covers
+  R.doors.push({ id: 'entrance', g: door(R.front - .06, ed0, ed0 - ed1, 'z', doorMat(1), sakurasouNumber(201), 0, std('#C4C8CD', { roughness: .5, metalness: .2 })), open: 0, target: 0,
     lane: { x0: iF - .35, x1: R.front + .2, z0: ed1, z1: ed0 }, leaf: { x0: R.front - .95, x1: R.front - .06, z0: ed0 - .05, z1: ed0 + .02 },
     spots: [[R.front + .55, -33.75, FY], [R.front - .6, -33.95, FY]] });
   const innerFace = M(T.whiteDoor, 1, 1, { roughness: .45 });

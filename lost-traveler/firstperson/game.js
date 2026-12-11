@@ -7165,10 +7165,10 @@ function buildMyRoom() {
 
   // ---------- doors: the entrance (201, from the corridor), the bathroom and the bedroom (3691 opens them)
   const hm = std('#B8BCC2', { roughness: .2, metalness: .8 });
-  const door = (hx, hz, w, axis, faceMat, plate, slide = 0) => {   // slide ±1: a 引き戸 that slides along the wall that way (3691)
+  const door = (hx, hz, w, axis, faceMat, plate, slide = 0, backMat = null) => {   // slide ±1: a 引き戸 that slides along the wall that way (3691); backMat: the inside face, if not the same
     const gD = new THREE.Group(); gD.position.set(hx, axis === 'z' ? FY : fl, hz); scene.add(gD);
     const edge = std('#8A8E95');
-    if (axis === 'z') mesh(new THREE.BoxGeometry(.05, dh, w - .02), [faceMat, faceMat, edge, edge, edge, edge], 0, dh / 2, -w / 2, gD);
+    if (axis === 'z') mesh(new THREE.BoxGeometry(.05, dh, w - .02), [faceMat, backMat || faceMat, edge, edge, edge, edge], 0, dh / 2, -w / 2, gD);
     else mesh(new THREE.BoxGeometry(w - .02, 1.98, .04), [edge, edge, edge, edge, faceMat, faceMat], -w / 2, .99, 0, gD);
     if (plate) { const p = mesh(new THREE.PlaneGeometry(.5, .23), std('#ffffff', { map: plate }), .03, 1.72, -w / 2, gD, false); p.rotation.y = Math.PI / 2; }
     const px = -w / 2 - slide * (w / 2 - .09);   // a 引手 (recessed pull) near the edge that closes against the frame
@@ -7179,7 +7179,8 @@ function buildMyRoom() {
     }
     return gD;
   };
-  R.doors.push({ id: 'entrance', g: door(R.front - .06, ed0, ed0 - ed1, 'z', doorMat(1), sakurasouNumber(201)), open: 0, target: 0,
+  // inside, the steel door is plain: the corridor face (doorMat) has a painted room number that only the 201 plate covers
+  R.doors.push({ id: 'entrance', g: door(R.front - .06, ed0, ed0 - ed1, 'z', doorMat(1), sakurasouNumber(201), 0, std('#C4C8CD', { roughness: .5, metalness: .2 })), open: 0, target: 0,
     lane: { x0: iF - .35, x1: R.front + .2, z0: ed1, z1: ed0 }, leaf: { x0: R.front - .95, x1: R.front - .06, z0: ed0 - .05, z1: ed0 + .02 },
     spots: [[R.front + .55, -33.75, FY], [R.front - .6, -33.95, FY]] });
   const innerFace = M(T.whiteDoor, 1, 1, { roughness: .45 });
@@ -7652,7 +7653,9 @@ function myRoomBedBath(C) {
   for (const [dz, c] of [[-.01, '#D8433F'], [.01, '#2F6FB8']]) { const t = cyl0(.004, .004, .16, std(c), vx0 + .06, vH + .1, vz0 + .12 + dz, 5); t.rotation.x = dz * 10; }
   cyl0(.03, .032, .13, std('#F0C66A', { roughness: .3 }), vx0 + .07, vH + .065, vz1 - .1); cyl0(.008, .008, .04, std('#DDDDDD'), vx0 + .07, vH + .15, vz1 - .1, 6);   // hand soap
   rblk(vx0 + .04, vx0 + .1, vH, vH + .02, vz1 - .26, vz1 - .18, .006, std('#9CCB9A'), false);                         // a soap dish
-  solid(vx0, vx1, vz0, vz1); R.things.basin = { x: (vx0 + vx1) / 2, z: vzc };
+  // its collision stops .35 short of the toilet end: the toilet doorway is right past the basin's end, and with your body's
+  // width on both sides there was no way left to step into it (now you can stand at the door's spot, z −30.35)
+  solid(vx0, vx1, vz0, vz1 - .35); R.things.basin = { x: (vx0 + vx1) / 2, z: vzc };
   // washing machine: rounded body, a round glass door, a control panel; a rack over it with towels and detergent
   const wm = new THREE.Group(); wm.position.set(-10.45, fl, -31.0); G.add(wm);
   mesh(rboxGeo(.6, .85, .6, .04), std('#F7F7F5', { roughness: .35 }), 0, .425, 0, wm);
@@ -10911,7 +10914,10 @@ addEventListener('keydown', e => {
 });
 function buyDrink(m, it) {
   closeVend();
-  const d = DRINKS[it.id], dm = drinkModel(d); scene.add(dm);
+  const d = DRINKS[it.id];
+  if (yen < d.price) { toast(`${rubyHTML([['お', ''], ['金', 'かね'], ['が たりない…', '']])} · ¥${yen}`, 2200); return; }   // as at the konbini register (36988)
+  walletPay(d.price);   // 327-hud.js: the wallet drops, with a −¥ pop
+  const dm = drinkModel(d); scene.add(dm);
   m.g.updateMatrixWorld();
   const out = m.g.localToWorld(new THREE.Vector3(0, .2, .48)), top = m.g.localToWorld(new THREE.Vector3(0, .75, .48));
   const ss = k => k * k * (3 - 2 * k), seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
@@ -17257,7 +17263,7 @@ function kbCoCancel() {
 // Where everything is (in your hands, on the table, in the fridge) is kept in the save (3693: homeSave / homeLoad).
 // The fridge and table are built in 2594-my-room-ldk.js; the fridge's upper door is R201.things.fridge.
 VERBS.oku = { r: [['テーブル', ''], ['に', ''], ['置', 'お'], ['く', '']], ro: 'tēburu ni oku', en: 'Put it on the table', zh: '放在桌上' };
-VERBS.toru = { r: [['テーブル', ''], ['から', ''], ['取', 'と'], ['る', '']], ro: 'tēburu kara toru', en: 'Take it from the table', zh: '从桌上拿' };
+VERBS.tableToru = { r: [['テーブル', ''], ['から', ''], ['取', 'と'], ['る', '']], ro: 'tēburu kara toru', en: 'Take it from the table', zh: '从桌上拿' };
 VERBS.ireru = { r: [['冷蔵庫', 'れいぞうこ'], ['に', ''], ['入', 'い'], ['れる', '']], ro: 'reizōko ni ireru', en: 'Put it in the fridge', zh: '放进冰箱' };
 VERBS.dasu = { r: [['冷蔵庫', 'れいぞうこ'], ['から', ''], ['出', 'だ'], ['す', '']], ro: 'reizōko kara dasu', en: 'Take it out of the fridge', zh: '从冰箱拿出来' };
 
@@ -17332,7 +17338,7 @@ function homeAction() {
   }
   if (homeNear(HOME_TABLE.x, HOME_TABLE.z, 1.3)) {
     if (B.length) return 'oku';
-    if (HOME.table.length) return 'toru';
+    if (HOME.table.length) return 'tableToru';
   }
   return null;
 }
@@ -17346,7 +17352,7 @@ function homeDo(a) {
     if (HOME.table.length === before) return homeSay('テーブルが いっぱいです。', 'The table is full.', '桌子放满了。');
     sfxCloth(0, .3, .35);
     homeSay('テーブルに 置きました。', 'You put it on the table.', '放在桌上了。');
-  } else if (a === 'toru') {
+  } else if (a === 'tableToru') {
     B.push(...HOME.table.splice(0)); sfxCloth(0, .25, .3);
     homeSay('テーブルから 取りました。', 'You picked it up from the table.', '从桌上拿起来了。');
   } else if (a === 'ireru') {

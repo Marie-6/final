@@ -38,7 +38,10 @@ addEventListener('keydown', e => {
 });
 function buyDrink(m, it) {
   closeVend();
-  const d = DRINKS[it.id], dm = drinkModel(d); scene.add(dm);
+  const d = DRINKS[it.id];
+  if (yen < d.price) { toast(`${rubyHTML([['お', ''], ['金', 'かね'], ['が たりない…', '']])} · ¥${yen}`, 2200); return; }   // as at the konbini register (36988)
+  walletPay(d.price);   // 327-hud.js: the wallet drops, with a −¥ pop
+  const dm = drinkModel(d); scene.add(dm);
   m.g.updateMatrixWorld();
   const out = m.g.localToWorld(new THREE.Vector3(0, .2, .48)), top = m.g.localToWorld(new THREE.Vector3(0, .75, .48));
   const ss = k => k * k * (3 - 2 * k), seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));

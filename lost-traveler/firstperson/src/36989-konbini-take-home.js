@@ -7,7 +7,7 @@
 // Where everything is (in your hands, on the table, in the fridge) is kept in the save (3693: homeSave / homeLoad).
 // The fridge and table are built in 2594-my-room-ldk.js; the fridge's upper door is R201.things.fridge.
 VERBS.oku = { r: [['テーブル', ''], ['に', ''], ['置', 'お'], ['く', '']], ro: 'tēburu ni oku', en: 'Put it on the table', zh: '放在桌上' };
-VERBS.toru = { r: [['テーブル', ''], ['から', ''], ['取', 'と'], ['る', '']], ro: 'tēburu kara toru', en: 'Take it from the table', zh: '从桌上拿' };
+VERBS.tableToru = { r: [['テーブル', ''], ['から', ''], ['取', 'と'], ['る', '']], ro: 'tēburu kara toru', en: 'Take it from the table', zh: '从桌上拿' };
 VERBS.ireru = { r: [['冷蔵庫', 'れいぞうこ'], ['に', ''], ['入', 'い'], ['れる', '']], ro: 'reizōko ni ireru', en: 'Put it in the fridge', zh: '放进冰箱' };
 VERBS.dasu = { r: [['冷蔵庫', 'れいぞうこ'], ['から', ''], ['出', 'だ'], ['す', '']], ro: 'reizōko kara dasu', en: 'Take it out of the fridge', zh: '从冰箱拿出来' };
 
@@ -82,7 +82,7 @@ function homeAction() {
   }
   if (homeNear(HOME_TABLE.x, HOME_TABLE.z, 1.3)) {
     if (B.length) return 'oku';
-    if (HOME.table.length) return 'toru';
+    if (HOME.table.length) return 'tableToru';
   }
   return null;
 }
@@ -96,7 +96,7 @@ function homeDo(a) {
     if (HOME.table.length === before) return homeSay('テーブルが いっぱいです。', 'The table is full.', '桌子放满了。');
     sfxCloth(0, .3, .35);
     homeSay('テーブルに 置きました。', 'You put it on the table.', '放在桌上了。');
-  } else if (a === 'toru') {
+  } else if (a === 'tableToru') {
     B.push(...HOME.table.splice(0)); sfxCloth(0, .25, .3);
     homeSay('テーブルから 取りました。', 'You picked it up from the table.', '从桌上拿起来了。');
   } else if (a === 'ireru') {
