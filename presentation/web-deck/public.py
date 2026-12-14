@@ -158,14 +158,14 @@ slides.forEach(s => {{
   const v = s.querySelector('video'); if (!v) return;
   const chaps = [];
   s.querySelectorAll('.row').forEach(r => {{
-    const b = r.querySelector('p.amb b'), m = b && b.textContent.trim().match(/^(\\d+):(\\d\\d)$/);
+    const b = r.querySelector(':scope > p.amb > b'), m = b && b.textContent.trim().match(/^(\\d+):(\\d\\d)$/);
     if (!m) return;
     const at = +m[1] * 60 + +m[2];
     chaps.push({{ r, at }});
     r.classList.add('chap'); r.title = 'Jump to ' + b.textContent;
-    r.onclick = () => {{ if (!v.src) v.src = v.dataset.src; v.currentTime = at; v.play().catch(() => {{}}); }};
+    r.onclick = e => {{ e.stopPropagation(); if (!v.src) v.src = v.dataset.src; v.currentTime = at; v.play().catch(() => {{}}); }};
   }});
-  v.onclick = () => v.paused ? v.play().catch(() => {{}}) : v.pause();
+  v.onclick = e => {{ e.stopPropagation(); v.paused ? v.play().catch(() => {{}}) : v.pause(); }};
   if (chaps.length) v.addEventListener('timeupdate', () => {{
     let on = null; chaps.forEach(c => {{ if (v.currentTime >= c.at) on = c; }});
     chaps.forEach(c => c.r.classList.toggle('now', c === on));
