@@ -11,7 +11,7 @@ Final project.
   - 📄 Notes: [lost-traveler/README.md](lost-traveler/README.md)
   - 🎬 Documents: all the interaction demo videos: [lost-traveler/documentation/](lost-traveler/documentation/)
 - **[presentation/](presentation/)**: the final presentation
-  - 🖥️ Slides (web): https://claude.ai/artifact/D2b5ZDQQCzDWzwfcj2NWmd
+  - 🖥️ Slides (web): https://marie-6.github.io/final/presentation/
   - 📊 PowerPoint: [Lost-Traveler-Final.pptx](https://github.com/Marie-6/final/releases/download/final-presentation/Lost-Traveler-Final.pptx)
 
 ## Who it's for
