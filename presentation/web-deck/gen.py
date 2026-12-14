@@ -23,7 +23,7 @@ raw("cover", f'''<section id="cover" class="cover">
 </section>
 ''')
 
-import sys; sys.path.insert(0, R); import talk; talk.build(S, ptr, V)
+import sys; sys.path.insert(0, R); import talk; talk.build(S, ptr, V); talk.build_voices(S, ptr)
 
 # 2 workflow
 steps=[("Research","How adults learn to talk"),("Topic","Why language learning"),("Case studies","Apps, AI, feedback"),("Competitors","Where the gap is"),("Concept","Three ideas, one pick"),("Build","Nov 19 – Dec 6"),("Demo","Day 1, on video")]
@@ -194,7 +194,7 @@ raw("thanks", f'''<section id="thanks" class="cover">
 for sid,h in slides:
     open(f"{R}/project/slides/{sid}.html","w").write(h)
 ids=[s for s,_ in slides]
-talk=["cover","workflow","problem","cases","gap","timeline","first","reel","choice","system","saw","limit","useful","thanks"]  # Marie's order from the page
+talk=["cover","workflow","problem","cases","gap","timeline","reel","choice","system","saw","voices","limit","useful","thanks"]  # Marie's order from the page
 order=talk+[i for i in ids if i not in talk and i not in ("competitors","concepts","fear","helps","next")]  # deleted on the page
 deck={"v":5,"createdOnFiles":{"v":1,"at":"2026-12-14T16:51:07Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
  "title":"Lost Traveler: final presentation","order":order,"cover":"cover",

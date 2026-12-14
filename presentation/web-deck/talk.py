@@ -50,3 +50,14 @@ def build(S, ptr, V):
      '<div class="col g16"><p class="eyebrow grn">AFTER</p><img alt="After: the ramen shop front is clean" style="width:816px;height:398px;object-fit:contain;background:#1B2740;border-radius:12px"></div></div>'
      '<div class="glass strip row"><p class="lead"><span class="amb"><b>295-coplanar-faces.js</b></span>&#160;&#160;finds overlapping surfaces and nudges the smaller one a few mm: 2,500 fixed at once</p></div></div>',
      "This is called z-fighting: two surfaces sit in exactly the same place, so the renderer keeps switching which one is in front. I found about 2,500 of them. Instead of fixing each one, 295-coplanar-faces.js runs once when the game loads: it finds every pair of surfaces that overlap in the same spot and moves the smaller one a few millimetres. Details come forward, hidden pieces go behind the wall, and new buildings are fixed automatically. Works in any three.js scene.")
+
+def build_voices(S, ptr):
+    cards=[("THE PROBLEM","#F4A9BE","Built-in voice","Robotic: bad for learning how Japanese sounds","The computer’s own text-to-speech",True),
+           ("FIX 1","#FFC93C","Inworld","Native Japanese voices, one per character","田中先生 Haruto · 店員さん Asuka · 駅員さん Olivia · 佐藤さん Rupert",False),
+           ("FIX 2","#6EC6F0","Fish Audio","More voices once Inworld’s four ran out","Konbini clerk · けんた · the bike man · your own replies",False)]
+    cc=""
+    for i,(k,c,t,l,lst,first) in enumerate(cards):
+        cc+=f'<div class="col glass card3" style="{"border-color:#F4A9BE" if first else ""}"><p class="eyebrow" style="color:{c}">{k}</p><h3 class="ct">{t}</h3><p class="lead">{l}</p><div class="grow"></div><hr class="rule"><p class="small muted">{lst}</p></div>'+(ptr(30) if i<2 else "")
+    S("voices","One problem I solved","The built-in voice sounded robotic, so every character now speaks with a real Japanese voice",
+     f'<div class="col grow g32"><div class="row grow g24" style="align-items:stretch">{cc}</div><div class="dim strip row"><p class="lead"><span class="amb"><b>2,132 lines</b></span>&#160;&#160;saved as recordings: the game speaks offline, with no API key, every line at the same loudness</p></div></div>',
+     "The first version used the computer’s built-in voice. It sounded robotic, which is bad when the whole point is to learn how Japanese sounds. I switched to the Inworld text-to-speech API, which has native Japanese voices, and gave each character their own: Haruto for Tanaka-sensei, Asuka for the barista, Olivia for the station staff, Rupert for Sato-san. Inworld only has four native Japanese voices, so for more characters I added Fish Audio: the konbini clerk, Kenta, the bike man, and a voice for your own replies that matches your passport photo. Every line is then saved as a recording, 2,132 of them, so the game speaks offline, needs no API key, and every line plays at the same loudness.")

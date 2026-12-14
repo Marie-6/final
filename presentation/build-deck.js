@@ -244,6 +244,28 @@ B["saw"] = () => {
 
 };
 
+B["voices"] = () => {
+// ONE PROBLEM I SOLVED: the robotic built-in voice
+  const s = slide("One problem I solved", "The built-in voice sounded robotic, so every character now speaks with a real Japanese voice",
+    "The first version used the computer's built-in voice. It sounded robotic, which is bad when the whole point is to learn how Japanese sounds. I switched to the Inworld text-to-speech API, which has native Japanese voices, and gave each character their own: Haruto for Tanaka-sensei, Asuka for the barista, Olivia for the station staff, Rupert for Sato-san. Inworld only has four native Japanese voices, so for more characters I added Fish Audio: the konbini clerk, Kenta, the bike man, and a voice for your own replies that matches your passport photo. Every line is then saved as a recording, 2,132 of them, so the game speaks offline, needs no API key, and every line plays at the same loudness.", sec);
+  const cards = [
+    { k: "THE PROBLEM", c: SAKURA, t: "Built-in voice", l: "Robotic: bad for learning how Japanese sounds", list: "The computer’s own text-to-speech" },
+    { k: "FIX 1", c: AMBER, t: "Inworld", l: "Native Japanese voices, one per character", list: "田中先生 Haruto · 店員さん Asuka · 駅員さん Olivia · 佐藤さん Rupert" },
+    { k: "FIX 2", c: SKY, t: "Fish Audio", l: "More voices once Inworld’s four ran out", list: "Konbini clerk · けんた · the bike man · your own replies" },
+  ];
+  cards.forEach((c, i) => {
+    const x = 0.6 + i * 4.1, w = 3.9;
+    glass(s, x, 2.2, w, 3.4, { line: i === 0 ? SAKURA : KEY, lw: i === 0 ? 2 : 1 });
+    txt(s, c.k, x + 0.35, 2.45, w - 0.7, 0.3, { fontSize: 13, bold: true, color: c.c, charSpacing: 1 });
+    txt(s, c.t, x + 0.35, 2.85, w - 0.7, 0.6, { fontSize: 28, bold: true, fontFace: THEME.headFontFace });
+    txt(s, c.l, x + 0.35, 3.55, w - 0.7, 0.7, { fontSize: 16 });
+    s.addShape(pres.shapes.LINE, { x: x + 0.35, y: 4.4, w: w - 0.7, h: 0, line: { color: KEY, width: 1 }, objectName: id("divider") });
+    txt(s, c.list, x + 0.35, 4.55, w - 0.7, 0.9, { fontSize: 14, color: MUTED });
+    if (i < 2) pointer(s, x + w + 0.04, 3.75, 0.13 * 2, 90);
+  });
+  glass(s, 0.6, 5.85, 12.1, 0.85, { shadow: false, fill: NAVY });
+  txt(s, [{ text: "2,132 lines  ", options: { color: AMBER, bold: true } }, { text: "saved as recordings: the game speaks offline, with no API key, every line at the same loudness" }], 0.95, 5.85, 11.5, 0.85, { valign: "middle", fontSize: 16 });
+};
 B["limit"] = () => {
 // 6. ONE HONEST LIMIT
 {
@@ -659,7 +681,7 @@ B["first"] = () => {
 
 // ---------- slide order (matches the web deck) ----------
 const ORDER = [
-  ["Talk", ["cover", "workflow", "problem", "cases", "gap", "timeline", "first", "reel", "choice", "system", "saw", "limit", "useful", "thanks"]],
+  ["Talk", ["cover", "workflow", "problem", "cases", "gap", "timeline", "reel", "choice", "system", "saw", "voices", "limit", "useful", "thanks"]],
   ["Appendix: from research to game rules", ["rules"]],
   ["Appendix: build", ["iterations"]],
   ["Appendix: Day 1, place by place", ["day1", "videos"]],
