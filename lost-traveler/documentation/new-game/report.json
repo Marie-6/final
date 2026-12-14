@@ -1,0 +1,348 @@
+{
+  "scene": "new-game",
+  "url": "http://localhost:8000/firstperson/?debug",
+  "recorded": "2026-12-13T21:00:19.223Z",
+  "tStart": 6.37,
+  "chapters": [
+    {
+      "t": 6.37,
+      "en": "A new game · the title screen: riding the train toward みなと",
+      "jp": "タイトル"
+    },
+    {
+      "t": 13.38,
+      "en": "Pick on the seat back: A / D, then Enter on はじめる (START)",
+      "jp": "はじめる"
+    },
+    {
+      "t": 18.5,
+      "en": "The announcement: まもなく、みなと… (JA, then EN)",
+      "jp": "まもなく、みなと"
+    },
+    {
+      "t": 30.07,
+      "en": "The passport: write your name",
+      "jp": "パスポート・なまえ"
+    },
+    {
+      "t": 38.04,
+      "en": "Stamp it: the entry stamp comes down",
+      "jp": "入国スタンプ"
+    },
+    {
+      "t": 40.04,
+      "en": "A note from the school slips out: check in at the school",
+      "jp": "学校からのメモ"
+    },
+    {
+      "t": 47.25,
+      "en": "Tour guide 1/9: Welcome to みなと町",
+      "jp": "ようこそ！"
+    },
+    {
+      "t": 54.05,
+      "en": "Tour guide 2/9: Move around",
+      "jp": "あるく"
+    },
+    {
+      "t": 63.17,
+      "en": "Tour guide 3/9: Your mission",
+      "jp": "もくひょう"
+    },
+    {
+      "t": 70.28,
+      "en": "Tour guide 4/9: Find the place",
+      "jp": "みち"
+    },
+    {
+      "t": 77.9,
+      "en": "Tour guide 5/9: Money (円)",
+      "jp": "おかね"
+    },
+    {
+      "t": 84.5,
+      "en": "Tour guide 6/9: Confidence",
+      "jp": "自信"
+    },
+    {
+      "t": 92.12,
+      "en": "Tour guide 7/9: Your notebook",
+      "jp": "手帳"
+    },
+    {
+      "t": 99.73,
+      "en": "Tour guide 8/9: Settings",
+      "jp": "設定"
+    },
+    {
+      "t": 107.85,
+      "en": "Tour guide 9/9: You're ready",
+      "jp": "いってらっしゃい！"
+    },
+    {
+      "t": 115.95,
+      "en": "First mission: stand up and step off onto the platform",
+      "jp": "もくひょう"
+    },
+    {
+      "t": 121.13,
+      "en": "The arrow points the way to the station office (窓口)",
+      "jp": "まどぐち"
+    },
+    {
+      "t": 127.84,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "Fresh player: no name, no save, the menu is 設定 · はじめる",
+      "pass": true,
+      "detail": "set,go",
+      "t": 3.67
+    },
+    {
+      "name": "はじめる pressed: the train speeds up, then brakes",
+      "pass": true,
+      "detail": "",
+      "t": 16
+    },
+    {
+      "name": "The train stops at みなと 1番線 and the title hands over",
+      "pass": true,
+      "detail": "dwell",
+      "t": 30.07
+    },
+    {
+      "name": "The passport comes up after the doors open",
+      "pass": true,
+      "detail": "",
+      "t": 30.07
+    },
+    {
+      "name": "Typed Marie: カタカナ filled in by itself",
+      "pass": true,
+      "detail": "マリー",
+      "t": 36.53
+    },
+    {
+      "name": "Name saved",
+      "pass": true,
+      "detail": "{\"ro\":\"Marie\",\"kana\":\"マリー\",\"kanji\":\"\",\"look\":\"boy\"}",
+      "t": 40.04
+    },
+    {
+      "name": "The school note opens after the passport",
+      "pass": true,
+      "detail": "",
+      "t": 40.04
+    },
+    {
+      "name": "The tour guide starts after the note",
+      "pass": true,
+      "detail": "",
+      "t": 47.25
+    },
+    {
+      "name": "Tour step 1: \"Welcome to みなと町\"",
+      "pass": true,
+      "detail": "{\"i\":0,\"h\":\"Welcome to みなと町\",\"lit\":false}",
+      "t": 47.25
+    },
+    {
+      "name": "Tour step 2: \"Move around\" lights up .help",
+      "pass": true,
+      "detail": "{\"i\":1,\"h\":\"Move around\",\"lit\":true}",
+      "t": 54.05
+    },
+    {
+      "name": "Tour step 3: \"Your mission\" lights up #goal .mid",
+      "pass": true,
+      "detail": "{\"i\":2,\"h\":\"Your mission\",\"lit\":true}",
+      "t": 63.17
+    },
+    {
+      "name": "Tour step 4: \"Find the place\" lights up #goal .where",
+      "pass": false,
+      "detail": "{\"i\":3,\"h\":\"Find the place\",\"lit\":false}",
+      "t": 70.29
+    },
+    {
+      "name": "Tour step 5: \"Money (円)\" lights up #hud .wal",
+      "pass": true,
+      "detail": "{\"i\":4,\"h\":\"Money (円)\",\"lit\":true}",
+      "t": 77.9
+    },
+    {
+      "name": "Tour step 6: \"Confidence\" lights up #hud .cf",
+      "pass": true,
+      "detail": "{\"i\":5,\"h\":\"Confidence\",\"lit\":true}",
+      "t": 84.5
+    },
+    {
+      "name": "Tour step 7: \"Your notebook\" lights up #hud .nb",
+      "pass": true,
+      "detail": "{\"i\":6,\"h\":\"Your notebook\",\"lit\":true}",
+      "t": 92.12
+    },
+    {
+      "name": "Tour step 8: \"Settings\" lights up #hud .gear",
+      "pass": true,
+      "detail": "{\"i\":7,\"h\":\"Settings\",\"lit\":true}",
+      "t": 99.73
+    },
+    {
+      "name": "Tour step 9: \"You're ready\"",
+      "pass": true,
+      "detail": "{\"i\":8,\"h\":\"You're ready\",\"lit\":false}",
+      "t": 107.85
+    },
+    {
+      "name": "Tour finished and remembered",
+      "pass": true,
+      "detail": "",
+      "t": 115.95
+    },
+    {
+      "name": "Moving stands you up",
+      "pass": true,
+      "detail": "",
+      "t": 119.2
+    },
+    {
+      "name": "Stepped off onto the platform",
+      "pass": true,
+      "detail": "{\"x\":29.17,\"z\":-74.64,\"yaw\":-0.08,\"pitch\":0}",
+      "t": 120.33
+    }
+  ],
+  "stills": [
+    {
+      "n": "01-title",
+      "t": 13.38
+    },
+    {
+      "n": "02-title-start",
+      "t": 15.99
+    },
+    {
+      "n": "03-announcement",
+      "t": 30.07
+    },
+    {
+      "n": "04-passport-empty",
+      "t": 32.58
+    },
+    {
+      "n": "05-passport-name",
+      "t": 36.54
+    },
+    {
+      "n": "06-passport-stamp",
+      "t": 39.84
+    },
+    {
+      "n": "07-school-note",
+      "t": 45.54
+    },
+    {
+      "n": "08-tour-1",
+      "t": 52.45
+    },
+    {
+      "n": "09-tour-2",
+      "t": 61.55
+    },
+    {
+      "n": "10-tour-3",
+      "t": 68.67
+    },
+    {
+      "n": "11-tour-4",
+      "t": 76.29
+    },
+    {
+      "n": "12-tour-5",
+      "t": 82.9
+    },
+    {
+      "n": "13-tour-6",
+      "t": 90.51
+    },
+    {
+      "n": "14-tour-7",
+      "t": 98.12
+    },
+    {
+      "n": "15-tour-8",
+      "t": 106.24
+    },
+    {
+      "n": "16-tour-9",
+      "t": 114.35
+    },
+    {
+      "n": "17-platform",
+      "t": 121.13
+    },
+    {
+      "n": "18-arrow",
+      "t": 127.84
+    }
+  ],
+  "log": [
+    {
+      "seatedAt": {
+        "x": 25.3,
+        "z": -71,
+        "yaw": -0.35,
+        "pitch": 0.02
+      },
+      "seated": true,
+      "via": -72
+    },
+    {
+      "aisle": {
+        "x": 28.8,
+        "z": -71.67,
+        "yaw": -1.61,
+        "pitch": 0
+      },
+      "left": 0.3971789560851235
+    },
+    {
+      "platform": {
+        "x": 29.17,
+        "z": -74.64,
+        "yaw": -0.08,
+        "pitch": 0
+      },
+      "left": 0.35870185718728587
+    },
+    {
+      "goal": {
+        "x": 8.6,
+        "y": 0.15,
+        "z": -87.6
+      },
+      "step": 0
+    },
+    {
+      "clapWall": 1797195478227
+    },
+    {
+      "capture": {
+        "frames": 7650,
+        "fps": 59.9,
+        "firstFrameAfter": 0.23
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 5.233333,
+    "beepAudio": 1.522,
+    "offset": 3.711
+  }
+}

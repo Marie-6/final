@@ -5,3 +5,12 @@ lost-traveler/prototype/key.js
 
 lost-traveler/firstperson-backup/
 .voice-cache/
+
+# Documentation videos and the deck live in a GitHub Release (too big for the repo)
+lost-traveler/documentation/**/*.mp4
+lost-traveler/documentation/**/*.webm
+lost-traveler/documentation/tools/node_modules/
+__pycache__/
+presentation/*.pptx
+presentation/media/*.mp4
+presentation/media/web/*.mp4

@@ -1,0 +1,266 @@
+{
+  "scene": "ramen",
+  "url": "http://localhost:8000/firstperson/?debug&title=0&t=hiru",
+  "recorded": "2026-12-10T22:14:30.294Z",
+  "tStart": 9.02,
+  "audioOffset": 5.722,
+  "chapters": [
+    {
+      "t": 9.02,
+      "en": "Daytime · the street front",
+      "jp": "昼・お店の前"
+    },
+    {
+      "t": 11.9,
+      "en": "Read a sign: tap it",
+      "jp": "看板を読む"
+    },
+    {
+      "t": 19.85,
+      "en": "Open the door: E",
+      "jp": "開ける"
+    },
+    {
+      "t": 26.5,
+      "en": "First visit: the ticket guide card",
+      "jp": "はじめて：食券の買い方"
+    },
+    {
+      "t": 29.27,
+      "en": "Ticket machine: E",
+      "jp": "券売機"
+    },
+    {
+      "t": 48.8,
+      "en": "Read the posters inside",
+      "jp": "店内のポスター"
+    },
+    {
+      "t": 55.08,
+      "en": "Sit at the counter: E",
+      "jp": "カウンターに座る"
+    },
+    {
+      "t": 61.06,
+      "en": "The cook takes your ticket",
+      "jp": "大将が食券を取る"
+    },
+    {
+      "t": 64.22,
+      "en": "The cook makes it → お待たせしました！",
+      "jp": ""
+    },
+    {
+      "t": 77.87,
+      "en": "Eat: E (いただきます)",
+      "jp": "食べる"
+    },
+    {
+      "t": 90.18,
+      "en": "Put the bowl back up: E",
+      "jp": "上げる"
+    },
+    {
+      "t": 97.72,
+      "en": "Settings → time of day → 夜",
+      "jp": "設定：時間を夜に"
+    },
+    {
+      "t": 105.28,
+      "en": "Night: listen to さき and りょう",
+      "jp": "夜：さきとりょうの話を聞く"
+    },
+    {
+      "t": 140.06,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "Shop sign opens a reading card",
+      "pass": true,
+      "detail": "ラーメン / Ramen",
+      "t": 14.23
+    },
+    {
+      "name": "Save to notebook",
+      "pass": true,
+      "detail": "",
+      "t": 18.96
+    },
+    {
+      "name": "Cook greets you: いらっしゃいませ",
+      "pass": true,
+      "detail": "大将 · The cookいらっしゃいませ！Irasshaimase! · Welcome! | ",
+      "t": 26.5
+    },
+    {
+      "name": "Ticket guide card shows on the first visit",
+      "pass": true,
+      "detail": "",
+      "t": 26.5
+    },
+    {
+      "name": "Ticket machine opens",
+      "pass": true,
+      "detail": "",
+      "t": 32.35
+    },
+    {
+      "name": "Guide ticks step 1, now step 2",
+      "pass": true,
+      "detail": "",
+      "t": 36.37
+    },
+    {
+      "name": "Two tickets printed, change button glows",
+      "pass": true,
+      "detail": "{\"printed\":2,\"amt\":\"¥120\",\"due\":true}",
+      "t": 43.42
+    },
+    {
+      "name": "おつり returns the change to the wallet",
+      "pass": true,
+      "detail": "1,120 円",
+      "t": 46.43
+    },
+    {
+      "name": "Poster inside reads out",
+      "pass": true,
+      "detail": "本日ほんじつのおすすめ味噌みそラーメン / Today's special: miso ramen",
+      "t": 51.09
+    },
+    {
+      "name": "Seated on a counter stool",
+      "pass": true,
+      "detail": "{\"x\":10.95,\"z\":-18.35,\"yaw\":0,\"pitch\":-0.08}",
+      "t": 60.73
+    },
+    {
+      "name": "Guide card finishes: いただきます！ You did it.",
+      "pass": true,
+      "detail": "glass on fin",
+      "t": 60.73
+    },
+    {
+      "name": "Cook reads your order back",
+      "pass": true,
+      "detail": "大将 · The cookはい、醤油ラーメンと 味玉ですね！Hai, shōyu rāmen to ajitama desu ne! · Okay: Soy-sauce ramen and Seasoned soft-boiled egg, right? | ",
+      "t": 61.53
+    },
+    {
+      "name": "Cook: 少々お待ちください",
+      "pass": true,
+      "detail": "大将 · The cook少々 お待ちください。Shōshō omachi kudasai. · Just a moment, please. | ",
+      "t": 64.22
+    },
+    {
+      "name": "Cook serves the bowl",
+      "pass": true,
+      "detail": "大将 · The cookお待たせしました！Omatase shimashita! · Sorry to keep you waiting! | ",
+      "t": 74.75
+    },
+    {
+      "name": "Four bites, then ごちそうさまでした",
+      "pass": true,
+      "detail": "わたし · Youごちそうさまでした。Gochisōsama deshita. · (Said after eating.) That was delicious, thank you. | ",
+      "t": 87.18
+    },
+    {
+      "name": "Cook takes the bowl: ありがとうございました",
+      "pass": true,
+      "detail": "大将 · The cookありがとうございました！ またどうぞ！Arigatō gozaimashita! Mata dōzo! · Thank you very much! Come again! | ",
+      "t": 92.36
+    },
+    {
+      "name": "Night: さき and りょう are in the shop",
+      "pass": true,
+      "detail": "",
+      "t": 105.28
+    },
+    {
+      "name": "Their chat shows as captions while you listen",
+      "pass": true,
+      "detail": "9 lines",
+      "t": 137.56
+    }
+  ],
+  "heard": [
+    " | りょう · Ryōうん。ぼくは 毎週 来てるよ。Un. Boku wa maishū kiteru yo. · Yeah. I come here every week.",
+    " | さき · Sakiコーヒーは 毎日、ラーメンは 毎週？Kōhī wa mainichi, rāmen wa maishū? · Coffee every day, and ramen every week?",
+    " | りょう · Ryōさきちゃんは 何ラーメン？Saki-chan wa nani rāmen? · What kind of ramen did you get, Saki?",
+    " | さき · Sakiみそラーメン。りょうくんは？Miso rāmen. Ryō-kun wa? · Miso ramen. How about you, Ryō?",
+    " | りょう · Ryōしょうゆ。それから 大盛り！Shōyu. Sorekara ōmori! · Shōyu. And a large serving!",
+    " | さき · Sakiえー！ 多いね！Ē! Ōi ne! · Whoa! That’s a lot!",
+    " | りょう · Ryō昼ごはん、食べなかったから。Hirugohan, tabenakatta kara. · Because I didn’t eat lunch.",
+    " | さき · Sakiもう…。明日は ちゃんと 食べてね。Mō…. Ashita wa chanto tabete ne. · Honestly… Eat properly tomorrow, okay?",
+    " | りょう · Ryōはい、はい。明日も ラーメン！Hai, hai. Ashita mo rāmen! · Okay, okay. Ramen again tomorrow!"
+  ],
+  "log": [
+    {
+      "pairTable": {
+        "x": 12.299999999999999,
+        "z": -16.8
+      }
+    },
+    {
+      "captionSeenWall": 1796940716728,
+      "c": "大将 · The cookいらっしゃいませ！Irasshaimase! · We"
+    },
+    {
+      "hoverNoMoney": "醤油しょうゆラーメン shōyu rāmen · Soy-sauce ramen 780円ななひゃくはちじゅうえん · put in 780 yen more"
+    },
+    {
+      "sync": 34.81,
+      "what": "1000円 note into the machine (hiss)"
+    },
+    {
+      "hoverShoyu": "醤油しょうゆラーメン shōyu rāmen · Soy-sauce ramen 780円ななひゃくはちじゅうえん"
+    },
+    {
+      "captionSeenWall": 1796940751766,
+      "c": "大将 · The cookはい、醤油ラーメンと 味玉ですね！Hai, shōyu"
+    },
+    {
+      "captionSeenWall": 1796940754451,
+      "c": "大将 · The cook少々 お待ちください。Shōshō omachi ku"
+    },
+    {
+      "captionSeenWall": 1796940764984,
+      "c": "大将 · The cookお待たせしました！Omatase shimashita"
+    },
+    {
+      "captionSeenWall": 1796940777408,
+      "c": "わたし · Youごちそうさまでした。Gochisōsama deshita. "
+    },
+    {
+      "captionSeenWall": 1796940782593,
+      "c": "大将 · The cookありがとうございました！ またどうぞ！Arigatō "
+    },
+    {
+      "atPair": 109.23
+    },
+    {
+      "clapWall": 1796940697474,
+      "voiceEvents": []
+    },
+    {
+      "capture": {
+        "frames": 6015,
+        "fps": 43,
+        "firstFrameAfter": 0.5
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 402 ()"
+  ],
+  "audioSync": {
+    "flashVideo": 7.333333,
+    "beepAudio": 0.005,
+    "offset": 7.328
+  }
+}

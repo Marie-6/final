@@ -1,0 +1,893 @@
+{
+  "scene": "room201",
+  "url": "http://localhost:8000/firstperson/?debug&title=0&t=yoru",
+  "recorded": "2026-12-11T00:34:52.430Z",
+  "tStart": 53,
+  "chapters": [
+    {
+      "t": 53,
+      "en": "Night (夜) · さくら荘 2F, room 201",
+      "jp": "夜・201号室"
+    },
+    {
+      "t": 55.69,
+      "en": "Open the door: E",
+      "jp": "開ける"
+    },
+    {
+      "t": 60.49,
+      "en": "Close it behind you",
+      "jp": "閉める"
+    },
+    {
+      "t": 63.11,
+      "en": "Light switch: E",
+      "jp": "電気を消す・つける"
+    },
+    {
+      "t": 68.52,
+      "en": "Shopping onto the table: P",
+      "jp": "テーブルに置く"
+    },
+    {
+      "t": 73.09,
+      "en": "Take them back: P",
+      "jp": "テーブルから取る"
+    },
+    {
+      "t": 74.9,
+      "en": "Cold things into the fridge: P",
+      "jp": "冷蔵庫に入れる"
+    },
+    {
+      "t": 80.99,
+      "en": "Kitchen tap: E (手を洗う)",
+      "jp": "手を洗う"
+    },
+    {
+      "t": 87.95,
+      "en": "Kettle: boil water (お湯を沸かす), then drink the tea",
+      "jp": "お湯を沸かす・飲む"
+    },
+    {
+      "t": 97.49,
+      "en": "Bathroom side: open the door",
+      "jp": "おふろの ドア"
+    },
+    {
+      "t": 102.53,
+      "en": "The toilet: open the door, 流す",
+      "jp": "トイレ・流す"
+    },
+    {
+      "t": 114,
+      "en": "The bath: open the door, お風呂に入る",
+      "jp": "お風呂に入る"
+    },
+    {
+      "t": 125.29,
+      "en": "TV: E",
+      "jp": "テレビをつける"
+    },
+    {
+      "t": 134.91,
+      "en": "Sit on the sofa: E",
+      "jp": "座る"
+    },
+    {
+      "t": 143.53,
+      "en": "Bedroom: the bed says “write your diary first”",
+      "jp": "寝る"
+    },
+    {
+      "t": 152.97,
+      "en": "Sit at the desk: the にっき opens",
+      "jp": "つくえ・にっき"
+    },
+    {
+      "t": 157.01,
+      "en": "Fill in the blanks of today’s page",
+      "jp": "にっきを書く"
+    },
+    {
+      "t": 162.36,
+      "en": "おやすみなさい → the next morning (Day 2)",
+      "jp": "おやすみなさい"
+    },
+    {
+      "t": 169.81,
+      "en": "Morning (朝): sunlight, the view out back",
+      "jp": "朝・あさひ"
+    },
+    {
+      "t": 174.53,
+      "en": "The bed in the morning: lie down a moment",
+      "jp": "寝る（朝）"
+    },
+    {
+      "t": 183.98,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "Prepared: bought at the konbini (real checkout, cut from the video)",
+      "pass": true,
+      "detail": "めんたいこ, シーフード（カップめん）",
+      "t": 45.36
+    },
+    {
+      "name": "Entrance door: prompt /開ける/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 57.71
+    },
+    {
+      "name": "Entrance door: prompt /閉める/",
+      "pass": true,
+      "detail": "E閉めるshimeru · Close the door",
+      "t": 61.31
+    },
+    {
+      "name": "Light off: prompt /電気を消す/",
+      "pass": true,
+      "detail": "E電気を消すdenki o kesu · Turn off the light",
+      "t": 64.18
+    },
+    {
+      "name": "Light on: prompt /電気をつける/",
+      "pass": true,
+      "detail": "E電気をつけるdenki o tsukeru · Turn on the light",
+      "t": 66.61
+    },
+    {
+      "name": "P prompt: テーブルに置く",
+      "pass": true,
+      "detail": "Pテーブルに置くtēburu ni oku · Put it on the table",
+      "t": 70.79
+    },
+    {
+      "name": "Goods are on the table",
+      "pass": true,
+      "detail": "{\"t\":2,\"h\":0}",
+      "t": 73.09
+    },
+    {
+      "name": "P prompt: テーブルから取る (the room verb, after the 取る fix)",
+      "pass": true,
+      "detail": "Pテーブルから取るtēburu kara toru · Take it from the table",
+      "t": 73.09
+    },
+    {
+      "name": "P prompt: 冷蔵庫に入れる",
+      "pass": true,
+      "detail": "P冷蔵庫に入れるreizōko ni ireru · Put it in the fridge",
+      "t": 78.19
+    },
+    {
+      "name": "Onigiri in the fridge, the cup noodle still in hand",
+      "pass": true,
+      "detail": "{\"f\":[\"めんたいこ\"],\"h\":[\"シーフード（カップめん）\"]}",
+      "t": 80.99
+    },
+    {
+      "name": "Kitchen tap: prompt /洗う/",
+      "pass": true,
+      "detail": "E手を洗うte o arau · Wash your hands",
+      "t": 82.83
+    },
+    {
+      "name": "Kettle: prompt /沸かす/",
+      "pass": true,
+      "detail": "Eお湯を沸かすoyu o wakasu · Boil some water",
+      "t": 89.15
+    },
+    {
+      "name": "A mug of tea in hand",
+      "pass": true,
+      "detail": "",
+      "t": 94.89
+    },
+    {
+      "name": "Tea drunk",
+      "pass": true,
+      "detail": "",
+      "t": 97.49
+    },
+    {
+      "name": "Bathroom-side door: prompt /開ける/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 99.61
+    },
+    {
+      "name": "Toilet door: prompt /開ける/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 104.04
+    },
+    {
+      "name": "Toilet: prompt /流す/",
+      "pass": true,
+      "detail": "E流すnagasu · Flush",
+      "t": 107.52
+    },
+    {
+      "name": "Bath door: prompt /開ける/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 115.08
+    },
+    {
+      "name": "Bath: prompt /お風呂/",
+      "pass": true,
+      "detail": "Eお風呂に入るofuro ni hairu · Take a bath",
+      "t": 118.7
+    },
+    {
+      "name": "TV: prompt /テレビをつける/",
+      "pass": true,
+      "detail": "Eテレビをつけるterebi o tsukeru · Turn on the TV",
+      "t": 131.47
+    },
+    {
+      "name": "Sofa: prompt /座る/",
+      "pass": true,
+      "detail": "E座るsuwaru · Sit down",
+      "t": 136.8
+    },
+    {
+      "name": "Bedroom door: prompt /開ける/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 144.65
+    },
+    {
+      "name": "Bed: prompt /寝る/",
+      "pass": true,
+      "detail": "E寝るneru · Go to sleep",
+      "t": 149.09
+    },
+    {
+      "name": "At bedtime the bed tells you to write the diary first",
+      "pass": true,
+      "detail": "ねる まえに、つくえで にっきを かきましょう。 · Before bed, write your diary at the desk.",
+      "t": 150.69
+    },
+    {
+      "name": "Desk chair: prompt /座る/",
+      "pass": true,
+      "detail": "E座るsuwaru · Sit down",
+      "t": 153.94
+    },
+    {
+      "name": "The diary opens",
+      "pass": true,
+      "detail": "on dy",
+      "t": 156.84
+    },
+    {
+      "name": "Diary blanks filled with the right words",
+      "pass": true,
+      "detail": "2 lines",
+      "t": 162.19
+    },
+    {
+      "name": "おやすみなさい button (no TEST label)",
+      "pass": true,
+      "detail": "おやすみなさい",
+      "t": 162.36
+    },
+    {
+      "name": "Wake up on Day 2 (2日目)",
+      "pass": true,
+      "detail": "",
+      "t": 163.26
+    },
+    {
+      "name": "Bed (morning): prompt /寝る/",
+      "pass": true,
+      "detail": "E寝るneru · Go to sleep",
+      "t": 175.34
+    }
+  ],
+  "log": [
+    {
+      "prepHands": {
+        "hands": 2,
+        "basket": null
+      }
+    },
+    {
+      "goal": {
+        "was": 0,
+        "now": 8,
+        "diary": 8
+      }
+    },
+    {
+      "walk": [
+        -9.3,
+        -33
+      ],
+      "left": 0.27,
+      "at": {
+        "x": -9.23,
+        "z": -32.74,
+        "yaw": 0.27,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -9.35,
+        -33.75
+      ],
+      "left": 0.16,
+      "at": {
+        "x": -9.34,
+        "z": -33.59,
+        "yaw": 0.11,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -10.6,
+        -33.95
+      ],
+      "left": 0.3,
+      "at": {
+        "x": -10.32,
+        "z": -33.87,
+        "yaw": 1.29,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walk": [
+        -11.2,
+        -33.9
+      ],
+      "left": 0.26,
+      "at": {
+        "x": -10.94,
+        "z": -33.9,
+        "yaw": 1.53,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -11,
+        -33.1
+      ],
+      "left": 0.13,
+      "at": {
+        "x": -10.94,
+        "z": -33.22,
+        "yaw": 3,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walk": [
+        -12.3,
+        -33.2
+      ],
+      "left": 0.35,
+      "at": {
+        "x": -11.96,
+        "z": -33.14,
+        "yaw": 1.5,
+        "pitch": -0.03
+      }
+    },
+    {
+      "walk": [
+        -12.5,
+        -32.9
+      ],
+      "left": 0.14,
+      "at": {
+        "x": -12.38,
+        "z": -32.97,
+        "yaw": 1.99,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12.6,
+        -34.3
+      ],
+      "left": 0.34,
+      "at": {
+        "x": -12.55,
+        "z": -33.96,
+        "yaw": 0.17,
+        "pitch": -0.04
+      }
+    },
+    {
+      "walk": [
+        -14.3,
+        -34.4
+      ],
+      "left": 0.28,
+      "at": {
+        "x": -14.02,
+        "z": -34.39,
+        "yaw": 1.51,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -14.8,
+        -34.25
+      ],
+      "left": 0.22,
+      "at": {
+        "x": -14.58,
+        "z": -34.3,
+        "yaw": 1.75,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -13,
+        -34.35
+      ],
+      "left": 0.18,
+      "at": {
+        "x": -13.18,
+        "z": -34.38,
+        "yaw": -1.64,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walk": [
+        -12,
+        -34.35
+      ],
+      "left": 0.1,
+      "at": {
+        "x": -12.1,
+        "z": -34.35,
+        "yaw": -1.59,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -13.4,
+        -34.35
+      ],
+      "left": 0.18,
+      "at": {
+        "x": -13.23,
+        "z": -34.39,
+        "yaw": 1.67,
+        "pitch": -0.03
+      }
+    },
+    {
+      "walk": [
+        -12.6,
+        -34.3
+      ],
+      "left": 0.3,
+      "at": {
+        "x": -12.89,
+        "z": -34.4,
+        "yaw": -1.63,
+        "pitch": -0.11
+      }
+    },
+    {
+      "walk": [
+        -11.7,
+        -33.3
+      ],
+      "left": 0.34,
+      "at": {
+        "x": -11.91,
+        "z": -33.57,
+        "yaw": -2.43,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12,
+        -32.5
+      ],
+      "left": 0.22,
+      "at": {
+        "x": -11.96,
+        "z": -32.72,
+        "yaw": -3.26,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12,
+        -31.6
+      ],
+      "left": 0.27,
+      "at": {
+        "x": -11.99,
+        "z": -31.87,
+        "yaw": -3.18,
+        "pitch": -0.01
+      }
+    },
+    {
+      "walk": [
+        -12,
+        -30.9
+      ],
+      "left": 0.12,
+      "at": {
+        "x": -12,
+        "z": -31.02,
+        "yaw": -3.15,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12.25,
+        -30.25
+      ],
+      "left": 0.3,
+      "at": {
+        "x": -12.15,
+        "z": -30.53,
+        "yaw": -3.45,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12.95,
+        -30.25
+      ],
+      "left": 0.02,
+      "at": {
+        "x": -12.94,
+        "z": -30.23,
+        "yaw": -4.51,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12.95,
+        -29.6
+      ],
+      "left": 0.29,
+      "at": {
+        "x": -12.94,
+        "z": -29.89,
+        "yaw": -3.16,
+        "pitch": -0.06
+      }
+    },
+    {
+      "walk": [
+        -12.85,
+        -29
+      ],
+      "left": 0.04,
+      "at": {
+        "x": -12.86,
+        "z": -29.04,
+        "yaw": -3.02,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12.95,
+        -29.6
+      ],
+      "left": 0.25,
+      "at": {
+        "x": -13,
+        "z": -29.35,
+        "yaw": -5.99,
+        "pitch": -0.16
+      }
+    },
+    {
+      "walk": [
+        -12.95,
+        -30.25
+      ],
+      "left": 0.22,
+      "at": {
+        "x": -12.97,
+        "z": -30.03,
+        "yaw": -6.34,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walk": [
+        -12.2,
+        -30.25
+      ],
+      "left": 0.07,
+      "at": {
+        "x": -12.27,
+        "z": -30.27,
+        "yaw": -7.73,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -11.475,
+        -30.5
+      ],
+      "left": 0.03,
+      "at": {
+        "x": -11.5,
+        "z": -30.49,
+        "yaw": -7.56,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -11.475,
+        -29.75
+      ],
+      "left": 0.23,
+      "at": {
+        "x": -11.48,
+        "z": -29.98,
+        "yaw": -9.38,
+        "pitch": -0.04
+      }
+    },
+    {
+      "walk": [
+        -11.5,
+        -28.85
+      ],
+      "left": 0.06,
+      "at": {
+        "x": -11.52,
+        "z": -28.79,
+        "yaw": -9.81,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -11.475,
+        -29.75
+      ],
+      "left": 0.31,
+      "at": {
+        "x": -11.38,
+        "z": -29.45,
+        "yaw": -6.28,
+        "pitch": -0.11
+      }
+    },
+    {
+      "walk": [
+        -11.475,
+        -30.4
+      ],
+      "left": 0.27,
+      "at": {
+        "x": -11.44,
+        "z": -30.13,
+        "yaw": -6.18,
+        "pitch": -0.01
+      }
+    },
+    {
+      "walk": [
+        -12,
+        -30.9
+      ],
+      "left": 0.27,
+      "at": {
+        "x": -11.83,
+        "z": -30.69,
+        "yaw": -5.65,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12,
+        -32.4
+      ],
+      "left": 0.19,
+      "at": {
+        "x": -11.99,
+        "z": -32.21,
+        "yaw": -6.21,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -11.7,
+        -33.3
+      ],
+      "left": 0.33,
+      "at": {
+        "x": -11.8,
+        "z": -32.98,
+        "yaw": -6.55,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -12.5,
+        -34.3
+      ],
+      "left": 0.31,
+      "at": {
+        "x": -12.34,
+        "z": -34.04,
+        "yaw": -5.76,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -15.5,
+        -34.3
+      ],
+      "left": 0.28,
+      "at": {
+        "x": -15.22,
+        "z": -34.29,
+        "yaw": -4.73,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -16.5,
+        -34.25
+      ],
+      "left": 0.14,
+      "at": {
+        "x": -16.36,
+        "z": -34.26,
+        "yaw": -4.67,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -15.4,
+        -33.3
+      ],
+      "left": 0.3,
+      "at": {
+        "x": -15.42,
+        "z": -33.6,
+        "yaw": -9.13,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walk": [
+        -15.9,
+        -32.6
+      ],
+      "left": 0.24,
+      "at": {
+        "x": -15.67,
+        "z": -32.66,
+        "yaw": -10.2,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -14.7,
+        -32.45
+      ],
+      "left": 0.22,
+      "at": {
+        "x": -14.89,
+        "z": -32.57,
+        "yaw": -14.45,
+        "pitch": -0.01
+      }
+    },
+    {
+      "walk": [
+        -14.8,
+        -31.6
+      ],
+      "left": 0.29,
+      "at": {
+        "x": -14.82,
+        "z": -31.89,
+        "yaw": -15.62,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walk": [
+        -15,
+        -30.6
+      ],
+      "left": 0.29,
+      "at": {
+        "x": -14.93,
+        "z": -30.88,
+        "yaw": -15.88,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -16.3,
+        -28.9
+      ],
+      "left": 0.2,
+      "at": {
+        "x": -16.18,
+        "z": -29.05,
+        "yaw": -16.38,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -16.4,
+        -29.5
+      ],
+      "left": 0.18,
+      "at": {
+        "x": -16.38,
+        "z": -29.32,
+        "yaw": -18.31,
+        "pitch": -0.15
+      }
+    },
+    {
+      "wakeAt": {
+        "x": -16.6,
+        "z": -28.8,
+        "yaw": 0.71,
+        "pitch": -0.06
+      }
+    },
+    {
+      "clapWall": 1796949085669
+    },
+    {
+      "capture": {
+        "frames": 10626,
+        "fps": 57.9,
+        "firstFrameAfter": 0.3
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 5.133333,
+    "beepAudio": 0.005,
+    "offset": 5.128
+  }
+}

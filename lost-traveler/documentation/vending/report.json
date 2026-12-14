@@ -1,0 +1,179 @@
+{
+  "scene": "vending",
+  "url": "http://localhost:8000/firstperson/?debug&title=0&t=asa",
+  "recorded": "2026-12-11T00:54:58.588Z",
+  "tStart": 9.14,
+  "chapters": [
+    {
+      "t": 9.14,
+      "en": "A vending machine (自販機) on the street",
+      "jp": "自販機"
+    },
+    {
+      "t": 11.49,
+      "en": "Walk up: E",
+      "jp": "飲み物を買う"
+    },
+    {
+      "t": 17.29,
+      "en": "Point at a drink: the screen reads it out",
+      "jp": "画面"
+    },
+    {
+      "t": 21.8,
+      "en": "Buy a hot one (あたたかい): ガコン！",
+      "jp": ""
+    },
+    {
+      "t": 25.84,
+      "en": "Drink it: E",
+      "jp": "飲む"
+    },
+    {
+      "t": 34.43,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "Street machines found (one each side of the road)",
+      "pass": true,
+      "detail": "{\"M1\":{\"x\":4.85,\"z\":1.4,\"y\":0},\"M2\":{\"x\":-4.85,\"z\":2.6,\"y\":0}}",
+      "t": 3.59
+    },
+    {
+      "name": "Machine: prompt /買う/",
+      "pass": true,
+      "detail": "E飲み物を買うnomimono o kau · Buy a drink",
+      "t": 15.09
+    },
+    {
+      "name": "The machine opens: どれにする？",
+      "pass": true,
+      "detail": "どれにする？",
+      "t": 16.43
+    },
+    {
+      "name": "The screen shows name, rōmaji, English and price",
+      "pass": true,
+      "detail": "カフェオレkafeoreCafé au lait¥130 | 麦茶mugichaBarley tea¥130 | ココアkokoaHot cocoa¥130",
+      "t": 21.64
+    },
+    {
+      "name": "ガコン！ and the price",
+      "pass": true,
+      "detail": "¥130 … ガコン！",
+      "t": 22.35
+    },
+    {
+      "name": "The wallet pays for it",
+      "pass": true,
+      "detail": "2000 → 1870 (¥130)",
+      "t": 22.35
+    },
+    {
+      "name": "It drops into the tray, you pick it up",
+      "pass": true,
+      "detail": "ココアkokoaHot cocoa¥130",
+      "t": 23.86
+    },
+    {
+      "name": "Its name and あたたか〜い",
+      "pass": true,
+      "detail": "ココア (あたたか〜い)",
+      "t": 24.17
+    },
+    {
+      "name": "Drink: E prompt 飲む",
+      "pass": true,
+      "detail": "E飲むnomu · Drink",
+      "t": 27.64
+    },
+    {
+      "name": "Drink: drunk (ごちそうさま)",
+      "pass": true,
+      "detail": "ごちそうさま！ · gochisōsama · That hit the spot!",
+      "t": 29.31
+    }
+  ],
+  "log": [
+    {
+      "machines": [
+        {
+          "x": -4.85,
+          "z": 2.6,
+          "y": 0
+        },
+        {
+          "x": 4.85,
+          "z": 1.4,
+          "y": 0
+        },
+        {
+          "x": 33.6,
+          "z": -77.4,
+          "y": 9.3
+        },
+        {
+          "x": -4.85,
+          "z": -59,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "yen0": 2000,
+      "goalStep": 0
+    },
+    {
+      "walk": [
+        -3.4,
+        5
+      ],
+      "left": 0.33,
+      "at": {
+        "x": -3.32,
+        "z": 5.32,
+        "yaw": 0.24,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        -3.75,
+        2.6
+      ],
+      "left": 0.12,
+      "at": {
+        "x": -3.74,
+        "z": 2.66,
+        "yaw": 0.15,
+        "pitch": 0
+      }
+    },
+    {
+      "items": "cccccccccHHHH"
+    },
+    {
+      "yen0": 2000,
+      "yen1": 1870
+    },
+    {
+      "clapWall": 1796950464283
+    },
+    {
+      "capture": {
+        "frames": 1790,
+        "fps": 52.3,
+        "firstFrameAfter": 0.18
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 5.0,
+    "beepAudio": 0.005,
+    "offset": 4.995
+  }
+}

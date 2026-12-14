@@ -1,0 +1,155 @@
+{
+  "scene": "title-ride",
+  "url": "http://localhost:8000/firstperson/?debug",
+  "recorded": "2026-12-13T20:56:54.614Z",
+  "tStart": 77.38,
+  "chapters": [
+    {
+      "t": 77.38,
+      "en": "The title screen, left alone: nobody presses anything",
+      "jp": "タイトル"
+    },
+    {
+      "t": 81.15,
+      "en": "Out of the 岬トンネル: the old town, wooden houses, a bathhouse chimney",
+      "jp": "岬トンネル・古い町"
+    },
+    {
+      "t": 92.53,
+      "en": "The cherry river: cherry trees, a red footbridge, the sea",
+      "jp": "桜の川"
+    },
+    {
+      "t": 103.71,
+      "en": "The shrine: a red torii, a cedar hill",
+      "jp": "神社"
+    },
+    {
+      "t": 115.6,
+      "en": "Rice paddies, a farmhouse, a scarecrow",
+      "jp": "田んぼ"
+    },
+    {
+      "t": 131.25,
+      "en": "The coast road: black pines, the seawall, the bay",
+      "jp": "海辺の道"
+    },
+    {
+      "t": 144.35,
+      "en": "Onto the town viaduct",
+      "jp": "みなと町"
+    },
+    {
+      "t": 164.14,
+      "en": "Through みなと station without stopping",
+      "jp": "みなと駅"
+    },
+    {
+      "t": 178.63,
+      "en": "Into the tunnel past the station, round to the start",
+      "jp": "トンネル"
+    },
+    {
+      "t": 190.18,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "A full loop with nothing pressed",
+      "pass": true,
+      "detail": "[{\"wrap\":1,\"at\":182.37,\"from\":297.16400000002926,\"to\":-1381.2439999999708},{\"loopAt\":188.65}]",
+      "t": 190.18
+    },
+    {
+      "name": "Still on the title: no START, nothing selected by accident",
+      "pass": true,
+      "detail": "{\"x\":-1256.435999999977,\"title\":true,\"go\":false,\"sel\":1,\"v\":16}",
+      "t": 190.18
+    }
+  ],
+  "stills": [
+    {
+      "n": "01-岬トンネル・古い町",
+      "t": 83.65
+    },
+    {
+      "n": "02-桜の川",
+      "t": 95.03
+    },
+    {
+      "n": "03-神社",
+      "t": 106.21
+    },
+    {
+      "n": "04-田んぼ",
+      "t": 118.1
+    },
+    {
+      "n": "05-海辺の道",
+      "t": 133.75
+    },
+    {
+      "n": "06-みなと町",
+      "t": 146.85
+    },
+    {
+      "n": "07-みなと駅",
+      "t": 166.64
+    },
+    {
+      "n": "08-トンネル",
+      "t": 181.13
+    },
+    {
+      "n": "09-round-again",
+      "t": 190.18
+    }
+  ],
+  "log": [
+    {
+      "sta": {
+        "px0": 6,
+        "px1": 112,
+        "x0": -1305.3,
+        "x1": 374.70000000000005,
+        "west": -1322
+      }
+    },
+    {
+      "start": {
+        "x": -1381.039200000748,
+        "title": true,
+        "go": false,
+        "sel": 1,
+        "v": 16
+      }
+    },
+    {
+      "wrap": 1,
+      "at": 182.37,
+      "from": 297.16400000002926,
+      "to": -1381.2439999999708
+    },
+    {
+      "loopAt": 188.65
+    },
+    {
+      "clapWall": 1797195173573
+    },
+    {
+      "capture": {
+        "frames": 11389,
+        "fps": 59.9,
+        "firstFrameAfter": 0.01
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 5.566667,
+    "beepAudio": 1.53,
+    "offset": 4.037
+  }
+}
