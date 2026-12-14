@@ -142,6 +142,10 @@ html, body { margin: 0; height: 100%; background: #070B14; overflow: hidden; }
 #bar button { font: inherit; color: #F3F5F9; background: #1B2740; border: 1px solid #34405A; border-radius: 16px; padding: 6px 14px; cursor: pointer; }
 #bar button:hover { border-color: #FFC93C; }
 #n { min-width: 64px; text-align: center; }
+.chap { cursor: pointer; border-radius: 12px; margin: -6px -10px; padding: 6px 10px; transition: background .2s; }
+.chap:hover { background: rgba(255,201,60,0.12); }
+.chap.now { background: rgba(255,201,60,0.2); }
+#stage video { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -356,6 +360,24 @@ document.getElementById('next').onclick = () => show(cur + 1);
 document.getElementById('snd').onclick = () => setSound(!sound);
 document.getElementById('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 let t; addEventListener('mousemove', () => { bar.classList.remove('hide'); clearTimeout(t); t = setTimeout(() => bar.classList.add('hide'), 2500); });
+// chapter lists: a row with an m:ss time next to a video jumps the video there; clicking the video pauses / plays
+slides.forEach(s => {
+  const v = s.querySelector('video'); if (!v) return;
+  const chaps = [];
+  s.querySelectorAll('.row').forEach(r => {
+    const b = r.querySelector('p.amb b'), m = b && b.textContent.trim().match(/^(\d+):(\d\d)$/);
+    if (!m) return;
+    const at = +m[1] * 60 + +m[2];
+    chaps.push({ r, at });
+    r.classList.add('chap'); r.title = 'Jump to ' + b.textContent;
+    r.onclick = () => { if (!v.src) v.src = v.dataset.src; v.currentTime = at; v.play().catch(() => {}); };
+  });
+  v.onclick = () => v.paused ? v.play().catch(() => {}) : v.pause();
+  if (chaps.length) v.addEventListener('timeupdate', () => {
+    let on = null; chaps.forEach(c => { if (v.currentTime >= c.at) on = c; });
+    chaps.forEach(c => c.r.classList.toggle('now', c === on));
+  });
+});
 addEventListener('resize', fit);
 fit();
 show((parseInt(location.hash.slice(1)) || 1) - 1);
