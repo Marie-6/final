@@ -1,18 +1,13 @@
 # final
 
-Final project.
+Final project: **Lost Traveler (迷子の旅人)**, a first-person 3D walk through a Tokyo-style town that teaches beginner Japanese.
 
-- **[research/](research/)** — how people learn a new language for daily conversation
-  - 🌐 Website: https://marie-6.github.io/final/research/
-  - 📄 Notes: [research/README.md](research/README.md)
-- **[lost-traveler/](lost-traveler/)** — Lost Traveler (迷子の旅人), a 3D game that teaches beginner Japanese — first version
-  - 🎮 Play: https://marie-6.github.io/final/lost-traveler/firstperson/
-  - 🗣️ Voice interaction prototype: https://marie-6.github.io/final/lost-traveler/prototype/
-  - 📄 Notes: [lost-traveler/README.md](lost-traveler/README.md)
-  - 🎬 Documents: all the interaction demo videos: [lost-traveler/documentation/](lost-traveler/documentation/)
-- **[presentation/](presentation/)**: the final presentation
-  - 🖥️ Slides (web): https://marie-6.github.io/final/presentation/
-  - 📊 PowerPoint: [Lost-Traveler-Final.pptx](https://github.com/Marie-6/final/releases/download/final-presentation/Lost-Traveler-Final.pptx)
+<p align="center"><a href="https://marie-6.github.io/final/lost-traveler/firstperson/"><img src=".github/readme/start.svg" alt="Start the game" width="256"></a></p>
+
+- 🖥️ **Final presentation:** [Open the slides](https://marie-6.github.io/final/presentation/)
+- 🎬 **Demo videos:** [Every interaction, recorded](lost-traveler/documentation/)
+- 🔍 **Research:** [How people learn a language for daily conversation](https://marie-6.github.io/final/research/)
+- 🗣️ **First version:** [Voice interaction prototype](https://marie-6.github.io/final/lost-traveler/prototype/)
 
 ## Who it's for
 Beginners in Japanese who can read and study a little but freeze when they have to talk in real everyday situations. The help language is English or Chinese, and each group is taught a little differently.
