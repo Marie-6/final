@@ -1,0 +1,1159 @@
+{
+  "scene": "day1-mission",
+  "url": "http://localhost:8000/firstperson/?debug",
+  "from": "ekiin",
+  "recorded": "2026-12-14T01:38:32.318Z",
+  "tStart": 33.22,
+  "chapters": [
+    {
+      "t": 33.22,
+      "en": "Lost Traveler · the title screen: riding the train toward みなと",
+      "jp": "タイトル"
+    },
+    {
+      "t": 39.22,
+      "en": "Click つづける (CONTINUE) on the seat back",
+      "jp": "つづける"
+    },
+    {
+      "t": 43.45,
+      "en": "Into みなと, platform 1",
+      "jp": "みなと駅・1番線"
+    },
+    {
+      "t": 53.82,
+      "en": "Stand up and step off onto platform 1",
+      "jp": "1日目・みなと駅"
+    },
+    {
+      "t": 60.01,
+      "en": "Down to the ticket gates, to the station office window (窓口)",
+      "jp": "窓口へ"
+    },
+    {
+      "t": 79.55,
+      "en": "Ask the 駅員さん: E · 日本語学校は どこですか？",
+      "jp": "駅員さんに 聞く"
+    },
+    {
+      "t": 110.58,
+      "en": "Out the east exit, left, straight along the street to the school",
+      "jp": "学校へ"
+    },
+    {
+      "t": 132.51,
+      "en": "Ring the bell at the 受付: E · greet 田中先生",
+      "jp": "受付・あいさつ"
+    },
+    {
+      "t": 228.81,
+      "en": "Down the hallway to the classroom: sit at a desk",
+      "jp": "教室・席に すわる"
+    },
+    {
+      "t": 237.46,
+      "en": "The first lesson: 〜をください",
+      "jp": "授業：〜をください"
+    },
+    {
+      "t": 247.87,
+      "en": "Drinks: コーヒー・お茶・ジュース",
+      "jp": "のみもの"
+    },
+    {
+      "t": 255.77,
+      "en": "Hot or iced? Here or to go?",
+      "jp": "ホット・アイス・店内・持ち帰り"
+    },
+    {
+      "t": 264.68,
+      "en": "Your turn: コーヒーをください",
+      "jp": "いってみよう"
+    },
+    {
+      "t": 275.59,
+      "en": "Across the street to カフェ みなと",
+      "jp": "カフェへ"
+    },
+    {
+      "t": 290.34,
+      "en": "Order a coffee: E · コーヒーを ください · ホットで · 店内で",
+      "jp": "コーヒーを 注文する"
+    },
+    {
+      "t": 336.81,
+      "en": "Drink it: E",
+      "jp": "飲む"
+    },
+    {
+      "t": 339.44,
+      "en": "Back to the school 受付",
+      "jp": "受付に もどる"
+    },
+    {
+      "t": 347.35,
+      "en": "Ring the bell: where will you stay? わかりません → さくら荘",
+      "jp": "どこに とまりますか"
+    },
+    {
+      "t": 392.72,
+      "en": "Night (夜): find さくら荘, toward the station on the left",
+      "jp": "夜・さくら荘を さがす"
+    },
+    {
+      "t": 407.18,
+      "en": "Knock at 101, the manager: E · こんばんは · はじめまして",
+      "jp": "ノック・佐藤さん"
+    },
+    {
+      "t": 455.77,
+      "en": "Dinner: ラーメン 一番, across the street",
+      "jp": "晩ごはん・ラーメン"
+    },
+    {
+      "t": 465.35,
+      "en": "Buy a ticket at the 券売機: 1000円, しょうゆラーメン, おつり",
+      "jp": "食券を 買う"
+    },
+    {
+      "t": 477.05,
+      "en": "Sit at the counter: E · the cook takes the ticket",
+      "jp": "カウンターに すわる"
+    },
+    {
+      "t": 499.14,
+      "en": "Eat: E (いただきます)",
+      "jp": "食べる"
+    },
+    {
+      "t": 519.05,
+      "en": "Home: up the さくら荘 stairs to room 201",
+      "jp": "201号室へ"
+    },
+    {
+      "t": 532.48,
+      "en": "The bedroom: sit at the desk, the にっき opens",
+      "jp": "つくえ・にっき"
+    },
+    {
+      "t": 541.85,
+      "en": "Write today's page: fill in the blanks",
+      "jp": "にっきを 書く"
+    },
+    {
+      "t": 559.95,
+      "en": "おやすみなさい → 1日目 クリア！",
+      "jp": "おやすみなさい"
+    },
+    {
+      "t": 567.34,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "A saved game: the title menu is 設定 · つづける · はじめる",
+      "pass": true,
+      "detail": "set,cont,go",
+      "t": 29.49
+    },
+    {
+      "name": "つづける clicked: the save is loaded, the train runs in to みなと",
+      "pass": true,
+      "detail": "[568.3890063424947,394.19873150105707]",
+      "t": 40.94
+    },
+    {
+      "name": "The train stops at みなと",
+      "pass": true,
+      "detail": "dwell",
+      "t": 50.32
+    },
+    {
+      "name": "Welcome back (おかえりなさい): no passport, note or tour",
+      "pass": true,
+      "detail": "",
+      "t": 51.82
+    },
+    {
+      "name": "The mission card: Day 1, ask the station staff",
+      "pass": true,
+      "detail": "ekiin",
+      "t": 51.82
+    },
+    {
+      "name": "Stepped off onto the platform",
+      "pass": true,
+      "detail": "{\"x\":29.2,\"z\":-74.67,\"yaw\":0,\"pitch\":0}",
+      "t": 56.49
+    },
+    {
+      "name": "窓口: prompt /聞/",
+      "pass": true,
+      "detail": "E聞くkiku · Ask",
+      "t": 79.55
+    },
+    {
+      "name": "The 駅員さん gives the way; the card moves on to the school 受付",
+      "pass": true,
+      "detail": "uketsuke",
+      "t": 110.58
+    },
+    {
+      "name": "受付 bell: prompt /呼|よぶ/",
+      "pass": true,
+      "detail": "E呼び鈴を鳴らすyobirin o narasu · Ring the bell",
+      "t": 132.51
+    },
+    {
+      "name": "After the greeting the card says: take the class",
+      "pass": true,
+      "detail": "class",
+      "t": 228.8
+    },
+    {
+      "name": "Classroom chair: prompt /座/",
+      "pass": true,
+      "detail": "E座るsuwaru · Sit down",
+      "t": 235.04
+    },
+    {
+      "name": "The chime rings and 田中先生's first lesson opens",
+      "pass": true,
+      "detail": "",
+      "t": 237.46
+    },
+    {
+      "name": "Class over: it's noon, and the card says the café",
+      "pass": true,
+      "detail": "cafe",
+      "t": 271.59
+    },
+    {
+      "name": "Barista: prompt /注文/",
+      "pass": true,
+      "detail": "E注文するchūmon suru · Order",
+      "t": 290.34
+    },
+    {
+      "name": "Ordered and paid (300円)",
+      "pass": true,
+      "detail": "2000 → 1700",
+      "t": 335.61
+    },
+    {
+      "name": "Coffee done; the card says back to 田中先生 for a place to stay",
+      "pass": true,
+      "detail": "tanakaRoom",
+      "t": 339.44
+    },
+    {
+      "name": "受付 bell: prompt /呼|よぶ/",
+      "pass": true,
+      "detail": "E呼び鈴を鳴らすyobirin o narasu · Ring the bell",
+      "t": 347.35
+    },
+    {
+      "name": "田中先生 writes さくら荘 on a card; the card says find its sign",
+      "pass": true,
+      "detail": "sakurasou",
+      "t": 389.21
+    },
+    {
+      "name": "Door 101: prompt /ノック|叩/",
+      "pass": true,
+      "detail": "Eノックするnokku suru · Knock",
+      "t": 407.19
+    },
+    {
+      "name": "佐藤さん: room 201 · おやすみなさい; the card says eat dinner",
+      "pass": true,
+      "detail": "dinner",
+      "t": 455.76
+    },
+    {
+      "name": "Ramen shop door: prompt /開/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 460.95
+    },
+    {
+      "name": "Ticket machine opens",
+      "pass": true,
+      "detail": "",
+      "t": 466.57
+    },
+    {
+      "name": "Counter stool: prompt /座/",
+      "pass": true,
+      "detail": "E座るsuwaru · Sit down",
+      "t": 480.1
+    },
+    {
+      "name": "The cook makes it: お待たせしました！",
+      "pass": true,
+      "detail": "大将 · The cookお待たせしました！Omatase shimashita! · Sorry to keep you waiting!",
+      "t": 496.63
+    },
+    {
+      "name": "ごちそうさまでした",
+      "pass": true,
+      "detail": "わたし · Youごちそうさまでした。Gochisōsama deshita. · (Said after eating.) That was delicious, thank you.",
+      "t": 509.59
+    },
+    {
+      "name": "おなか いっぱい: the card says room 201, the diary",
+      "pass": true,
+      "detail": "diary",
+      "t": 510.2
+    },
+    {
+      "name": "Room 201 door: prompt /開/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 529.93
+    },
+    {
+      "name": "Bedroom door: prompt /開/",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 534.95
+    },
+    {
+      "name": "Desk chair: prompt /座/",
+      "pass": true,
+      "detail": "E座るsuwaru · Sit down",
+      "t": 538.93
+    },
+    {
+      "name": "The diary opens",
+      "pass": true,
+      "detail": "",
+      "t": 541.85
+    },
+    {
+      "name": "Diary blanks filled",
+      "pass": true,
+      "detail": "7 blanks",
+      "t": 559.95
+    },
+    {
+      "name": "おやすみなさい button (no TEST label)",
+      "pass": true,
+      "detail": "おやすみなさい",
+      "t": 559.95
+    },
+    {
+      "name": "Day 1 complete: 1日目 クリア！",
+      "pass": true,
+      "detail": "day1done",
+      "t": 560.83
+    },
+    {
+      "name": "Wake up on Day 2 (2日目)",
+      "pass": true,
+      "detail": "",
+      "t": 560.83
+    }
+  ],
+  "stills": [
+    {
+      "n": "01-title",
+      "t": 39.22
+    },
+    {
+      "n": "02-title-continue",
+      "t": 40.63
+    },
+    {
+      "n": "03-okaerinasai",
+      "t": 51.82
+    },
+    {
+      "n": "04-platform",
+      "t": 60.01
+    },
+    {
+      "n": "05-madoguchi",
+      "t": 79.55
+    },
+    {
+      "n": "06-uketsuke",
+      "t": 132.51
+    },
+    {
+      "n": "07-lesson-1",
+      "t": 239.96
+    },
+    {
+      "n": "08-lesson-2",
+      "t": 254.87
+    },
+    {
+      "n": "09-lesson-3",
+      "t": 263.77
+    },
+    {
+      "n": "10-lesson-4",
+      "t": 270.68
+    },
+    {
+      "n": "11-cafe",
+      "t": 290.34
+    },
+    {
+      "n": "12-coffee",
+      "t": 336.81
+    },
+    {
+      "n": "13-night",
+      "t": 392.71
+    },
+    {
+      "n": "14-sakurasou",
+      "t": 407.18
+    },
+    {
+      "n": "15-ticket",
+      "t": 472.22
+    },
+    {
+      "n": "16-ramen",
+      "t": 499.14
+    },
+    {
+      "n": "17-door-201",
+      "t": 529.93
+    },
+    {
+      "n": "18-diary",
+      "t": 541.85
+    },
+    {
+      "n": "19-diary-filled",
+      "t": 559.95
+    },
+    {
+      "n": "20-day2",
+      "t": 562.34
+    }
+  ],
+  "log": [
+    {
+      "paths": {
+        "madoguchi": 12,
+        "school": 11,
+        "desk": 7,
+        "cafe": 11,
+        "school2": 6,
+        "sakura": 13,
+        "ramen": 3,
+        "ticket": 4,
+        "inshop": 1,
+        "stool": 5,
+        "out": 4,
+        "home": 6,
+        "door201": 1
+      }
+    },
+    {
+      "continueButton": [
+        568.3890063424947,
+        394.19873150105707
+      ]
+    },
+    {
+      "walked": "the 窓口",
+      "at": {
+        "x": 6.93,
+        "z": -87.37,
+        "yaw": 0.35,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "ekiin",
+      "from": 60.01,
+      "to": 110.58,
+      "goal": "uketsuke"
+    },
+    {
+      "walked": "the school 受付",
+      "at": {
+        "x": -19.46,
+        "z": 13.57,
+        "yaw": -4.94,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "uketsuke",
+      "from": 110.58,
+      "to": 228.8,
+      "goal": "class"
+    },
+    {
+      "seat": {
+        "x": -18.72960253308043,
+        "z": 20.82193093674813,
+        "yaw": 3.141592653589793,
+        "d": 1.0817676613036802
+      }
+    },
+    {
+      "walked": "a classroom desk",
+      "at": {
+        "x": -17.9,
+        "z": 20.04,
+        "yaw": -3.21,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "class",
+      "from": 228.81,
+      "to": 275.59,
+      "goal": "cafe"
+    },
+    {
+      "walked": "the café counter",
+      "at": {
+        "x": 11.05,
+        "z": 19.39,
+        "yaw": -1.66,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "cafe",
+      "from": 275.59,
+      "to": 339.44,
+      "goal": "tanakaRoom"
+    },
+    {
+      "walked": "the school 受付 again",
+      "at": {
+        "x": -19.56,
+        "z": 13.54,
+        "yaw": 1.36,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "tanakaRoom",
+      "from": 339.44,
+      "to": 392.71,
+      "goal": "sakurasou"
+    },
+    {
+      "walked": "さくら荘, door 101",
+      "at": {
+        "x": -8.8,
+        "z": -33.66,
+        "yaw": 1.16,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "sakurasou",
+      "from": 392.72,
+      "to": 455.76,
+      "goal": "dinner"
+    },
+    {
+      "walked": "the ramen shop door",
+      "at": {
+        "x": 4.75,
+        "z": -17.23,
+        "yaw": 3.72,
+        "pitch": 0
+      }
+    },
+    {
+      "walked": "the ticket machine",
+      "at": {
+        "x": 7.49,
+        "z": -15.39,
+        "yaw": 3.56,
+        "pitch": 0
+      }
+    },
+    {
+      "walked": "into the shop",
+      "at": {
+        "x": 8.03,
+        "z": -16.7,
+        "yaw": -0.75,
+        "pitch": -0.02
+      }
+    },
+    {
+      "walked": "a counter stool",
+      "at": {
+        "x": 10.78,
+        "z": -17.51,
+        "yaw": -1.59,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "dinner",
+      "from": 455.77,
+      "to": 519.05,
+      "goal": "diary"
+    },
+    {
+      "walked": "out of the ramen shop",
+      "at": {
+        "x": 5.64,
+        "z": -16.61,
+        "yaw": 0.68,
+        "pitch": 0
+      }
+    },
+    {
+      "walked": "room 201, upstairs",
+      "at": {
+        "x": -9.31,
+        "z": -32.85,
+        "yaw": -0.04,
+        "pitch": 0
+      }
+    },
+    {
+      "walked": "the 201 door",
+      "at": {
+        "x": -9.33,
+        "z": -33.59,
+        "yaw": 0.06,
+        "pitch": 0
+      }
+    },
+    {
+      "step": "diary",
+      "from": 519.05,
+      "to": 567.34,
+      "goal": "day1done"
+    },
+    {
+      "talks": {
+        "ekiin": [
+          {
+            "t": 79.96,
+            "id": "",
+            "by": "npc",
+            "jp": "こんにちは。"
+          },
+          {
+            "t": 82.13,
+            "id": "ask",
+            "by": "npc",
+            "jp": "どう なさいましたか？",
+            "picked": "1すみません、日本語学校は どこですか？Sumimasen, Nihongo gakkō wa doko desu ka?Excuse me, where is the Japanese school?"
+          },
+          {
+            "t": 87.34,
+            "id": "",
+            "by": "me",
+            "jp": "すみません、{日本語|にほんご}{学校|がっこう}は どこですか？"
+          },
+          {
+            "t": 89.06,
+            "id": "school",
+            "by": "npc",
+            "jp": "{日本語|にほんご}{学校|がっこう}ですね。"
+          },
+          {
+            "t": 91.54,
+            "id": "",
+            "by": "npc",
+            "jp": "{東口|ひがしぐち}を {出|で}て、{左|ひだり}へ まっすぐ {行|い}ってください。"
+          },
+          {
+            "t": 96.13,
+            "id": "",
+            "by": "npc",
+            "jp": "{学校|がっこう}は {道|みち}の {向|む}こう{側|がわ}です。{歩|ある}いて {2|に}{分|ふん}ぐらいです。"
+          },
+          {
+            "t": 101.47,
+            "id": "thanks",
+            "by": "npc",
+            "jp": "わかりましたか？",
+            "picked": "1はい、ありがとうございます！Hai, arigatō gozaimasu!Yes, thank you very much!"
+          },
+          {
+            "t": 106.39,
+            "id": "",
+            "by": "me",
+            "jp": "はい、ありがとうございます！"
+          },
+          {
+            "t": 107.35,
+            "id": "bye",
+            "by": "npc",
+            "jp": "お{気|き}をつけて いってらっしゃいませ。"
+          }
+        ],
+        "tanaka1": [
+          {
+            "t": 132.92,
+            "id": "",
+            "by": "narr",
+            "jp": "チーン♪"
+          },
+          {
+            "t": 134.2,
+            "id": "",
+            "by": "npc",
+            "jp": "はーい！"
+          },
+          {
+            "t": 136.1,
+            "id": "",
+            "by": "npc",
+            "jp": "こんにちは。{日本語|にほんご}{学校|がっこう}へ ようこそ。"
+          },
+          {
+            "t": 140.37,
+            "id": "",
+            "by": "npc",
+            "jp": "はじめまして。{田中|たなか}です。"
+          },
+          {
+            "t": 143.52,
+            "id": "",
+            "by": "npc",
+            "jp": "この{学校|がっこう}の {先生|せんせい}です。"
+          },
+          {
+            "t": 146.38,
+            "id": "ask",
+            "by": "npc",
+            "jp": "あなたは？",
+            "picked": "1はじめまして。マリーです。よろしく おねがいします。Hajimemashite. Marie desu. Yoroshiku onegaishimasu.Nice to meet you. I'm Marie. Please treat me well."
+          },
+          {
+            "t": 151.17,
+            "id": "",
+            "by": "me",
+            "jp": "はじめまして。マリーです。よろしく おねがいします。"
+          },
+          {
+            "t": 153.7,
+            "id": "good",
+            "by": "npc",
+            "jp": "マリーさんですね。よろしく おねがいします！"
+          },
+          {
+            "t": 155.45,
+            "id": "level",
+            "by": "npc",
+            "jp": "マリーさんは {日本語|にほんご}、どのぐらい わかりますか？",
+            "picked": "1ぜんぜん わかりません。はじめてです。Zenzen wakarimasen. Hajimete desu.None at all. It's my first time. (Complete beginner)"
+          },
+          {
+            "t": 160.42,
+            "id": "",
+            "by": "me",
+            "jp": "ぜんぜん わかりません。はじめてです。"
+          },
+          {
+            "t": 162,
+            "id": "lv0",
+            "by": "npc",
+            "jp": "だいじょうぶですよ！まず {発音|はつおん}を いっしょに れんしゅう しましょう。"
+          },
+          {
+            "t": 167.95,
+            "id": "d1a",
+            "by": "npc",
+            "jp": "{日本語|にほんご}の {母音|ぼいん}は {五|いつ}つです。"
+          },
+          {
+            "t": 171.72,
+            "id": "d1a1",
+            "by": "npc",
+            "jp": "あ、い、う、え、お。"
+          },
+          {
+            "t": 176.1,
+            "id": "",
+            "by": "npc",
+            "jp": "どうぞ。",
+            "picked": "1あ、い、う、え、お。a, i, u, e, o.a, i, u, e, o."
+          },
+          {
+            "t": 180.75,
+            "id": "",
+            "by": "me",
+            "jp": "あ、い、う、え、お。"
+          },
+          {
+            "t": 182.2,
+            "id": "d1a2",
+            "by": "npc",
+            "jp": "いいですね！「う」は {口|くち}を あまり まるく しません。"
+          },
+          {
+            "t": 187.89,
+            "id": "d1next",
+            "by": "npc",
+            "jp": "つぎは さしすせそ です。"
+          },
+          {
+            "t": 190.92,
+            "id": "d1sa",
+            "by": "npc",
+            "jp": "さ、し、す、せ、そ。"
+          },
+          {
+            "t": 195.33,
+            "id": "d1sa1",
+            "by": "npc",
+            "jp": "「し」は「si」じゃなくて「shi」です。"
+          },
+          {
+            "t": 199.75,
+            "id": "",
+            "by": "npc",
+            "jp": "どうぞ。",
+            "picked": "1さ、し、す、せ、そ。sa, shi, su, se, so.sa, shi, su, se, so."
+          },
+          {
+            "t": 204.4,
+            "id": "",
+            "by": "me",
+            "jp": "さ、し、す、せ、そ。"
+          },
+          {
+            "t": 205.68,
+            "id": "d1sa2",
+            "by": "npc",
+            "jp": "じょうずです！じゃあ、「すし」。"
+          },
+          {
+            "t": 209.15,
+            "id": "",
+            "by": "npc",
+            "jp": "どうぞ。",
+            "picked": "1すし。sushi.sushi."
+          },
+          {
+            "t": 213.8,
+            "id": "",
+            "by": "me",
+            "jp": "すし。"
+          },
+          {
+            "t": 214.78,
+            "id": "d1sa3",
+            "by": "npc",
+            "jp": "ばっちりです！"
+          },
+          {
+            "t": 216.99,
+            "id": "lvok",
+            "by": "npc",
+            "jp": "よく できました！{発音|はつおん}の れんしゅうは いつでも {職員室|しょくいんしつ}で できますよ。"
+          },
+          {
+            "t": 223.25,
+            "id": "class",
+            "by": "npc",
+            "jp": "{初級|しょきゅう}クラスは あちらです。"
+          },
+          {
+            "t": 226.57,
+            "id": "",
+            "by": "npc",
+            "jp": "がんばってください！"
+          }
+        ],
+        "cafe": [
+          {
+            "t": 290.75,
+            "id": "",
+            "by": "npc",
+            "jp": "いらっしゃいませ！"
+          },
+          {
+            "t": 292.84,
+            "id": "order",
+            "by": "npc",
+            "jp": "ご{注文|ちゅうもん}は？",
+            "picked": "1コーヒーを ください。Kōhī o kudasai.A coffee, please."
+          },
+          {
+            "t": 297.76,
+            "id": "",
+            "by": "me",
+            "jp": "コーヒーを ください。"
+          },
+          {
+            "t": 298.62,
+            "id": "coffee",
+            "by": "npc",
+            "jp": "コーヒーですね。ホットと アイス、どちらに しますか？",
+            "picked": "1ホットで おねがいします。Hotto de onegaishimasu.Hot, please."
+          },
+          {
+            "t": 305.82,
+            "id": "",
+            "by": "me",
+            "jp": "ホットで おねがいします。"
+          },
+          {
+            "t": 306.68,
+            "id": "hot",
+            "by": "npc",
+            "jp": "ホットですね。"
+          },
+          {
+            "t": 308.59,
+            "id": "here",
+            "by": "npc",
+            "jp": "{店内|てんない}で お{召|め}し{上|あ}がりですか？ お{持|も}ち{帰|かえ}りですか？",
+            "picked": "1店内で おねがいします。Tennai de onegaishimasu.For here, please."
+          },
+          {
+            "t": 315.49,
+            "id": "",
+            "by": "me",
+            "jp": "{店内|てんない}で おねがいします。"
+          },
+          {
+            "t": 316.34,
+            "id": "in",
+            "by": "npc",
+            "jp": "{店内|てんない}ですね。{300|さんびゃく}{円|えん}です。"
+          },
+          {
+            "t": 319.48,
+            "id": "pay",
+            "by": "narr",
+            "jp": "（{300|さんびゃく}{円|えん}を はらう）"
+          },
+          {
+            "t": 320.64,
+            "id": "",
+            "by": "npc",
+            "jp": "ちょうど いただきます。{少々|しょうしょう} お{待|ま}ちください。"
+          },
+          {
+            "t": 324.23,
+            "id": "",
+            "by": "narr",
+            "jp": "……"
+          },
+          {
+            "t": 330.58,
+            "id": "",
+            "by": "npc",
+            "jp": "お{待|ま}たせしました。どうぞ！"
+          },
+          {
+            "t": 333.33,
+            "id": "",
+            "by": "npc",
+            "jp": "ありがとうございました！"
+          }
+        ],
+        "tanaka2": [
+          {
+            "t": 347.76,
+            "id": "",
+            "by": "narr",
+            "jp": "チーン♪"
+          },
+          {
+            "t": 349.03,
+            "id": "",
+            "by": "npc",
+            "jp": "あ、マリーさん。おかえりなさい。"
+          },
+          {
+            "t": 350.66,
+            "id": "",
+            "by": "npc",
+            "jp": "カフェは どうでしたか？"
+          },
+          {
+            "t": 353.23,
+            "id": "",
+            "by": "me",
+            "jp": "おいしかったです！"
+          },
+          {
+            "t": 354.98,
+            "id": "",
+            "by": "npc",
+            "jp": "よかったですね。"
+          },
+          {
+            "t": 357.38,
+            "id": "ask",
+            "by": "npc",
+            "jp": "ところで、{今日|きょう}は どこに とまりますか？",
+            "picked": "1わかりません。Wakarimasen.I don't know."
+          },
+          {
+            "t": 364.06,
+            "id": "",
+            "by": "me",
+            "jp": "わかりません。"
+          },
+          {
+            "t": 365.04,
+            "id": "dunno",
+            "by": "npc",
+            "jp": "えっ、わからない？ {大変|たいへん}ですね！"
+          },
+          {
+            "t": 368.84,
+            "id": "",
+            "by": "npc",
+            "jp": "だいじょうぶ。わたしの {友|とも}だちの {佐藤|さとう}さんが、さくら{荘|そう}を やっています。"
+          },
+          {
+            "t": 375.16,
+            "id": "",
+            "by": "narr",
+            "jp": "（{田中|たなか}{先生|せんせい}が カードに「さくら{荘|そう}」と {書|か}いた）"
+          },
+          {
+            "t": 376.93,
+            "id": "",
+            "by": "npc",
+            "jp": "この カードと {同|おな}じ {看板|かんばん}を さがしてください。"
+          },
+          {
+            "t": 380.88,
+            "id": "",
+            "by": "npc",
+            "jp": "{駅|えき}の ほうですよ。{似|に}ている {看板|かんばん}に {気|き}をつけてね。"
+          },
+          {
+            "t": 386.22,
+            "id": "",
+            "by": "npc",
+            "jp": "じゃあ、また あした！"
+          }
+        ],
+        "sato": [
+          {
+            "t": 407.59,
+            "id": "",
+            "by": "narr",
+            "jp": "コンコン。"
+          },
+          {
+            "t": 410.78,
+            "id": "",
+            "by": "npc",
+            "jp": "はーい。"
+          },
+          {
+            "t": 412.65,
+            "id": "greet",
+            "by": "npc",
+            "jp": "おや、こんばんは。",
+            "picked": "1こんばんは。Konbanwa.Good evening."
+          },
+          {
+            "t": 417.88,
+            "id": "",
+            "by": "me",
+            "jp": "こんばんは。"
+          },
+          {
+            "t": 418.84,
+            "id": "who",
+            "by": "npc",
+            "jp": "どちらさまですか？",
+            "picked": "1はじめまして。マリーです。田中先生の 学生です。Hajimemashite. Marie desu. Tanaka-sensei no gakusei desu.Nice to meet you. I'm Marie. I'm Tanaka-sensei's student."
+          },
+          {
+            "t": 423.77,
+            "id": "",
+            "by": "me",
+            "jp": "はじめまして。マリーです。{田中|たなか}{先生|せんせい}の {学生|がくせい}です。"
+          },
+          {
+            "t": 426.85,
+            "id": "ok",
+            "by": "npc",
+            "jp": "{田中|たなか}さんから {聞|き}いています。さくら{荘|そう}へ ようこそ！"
+          },
+          {
+            "t": 430.84,
+            "id": "",
+            "by": "npc",
+            "jp": "{佐藤|さとう}です。よろしく おねがいします。"
+          },
+          {
+            "t": 434.07,
+            "id": "",
+            "by": "npc",
+            "jp": "お{部屋|へや}は 2{階|かい}の {201|にまるいち}です。"
+          },
+          {
+            "t": 437.3,
+            "id": "",
+            "by": "npc",
+            "jp": "あしたの {朝|あさ}、コンビニで {朝|あさ}ごはんを {買|か}ってきてくださいね。"
+          },
+          {
+            "t": 442.35,
+            "id": "",
+            "by": "npc",
+            "jp": "{晩|ばん}ごはんは まだですか？ ラーメン{屋|や}さんか コンビニが ありますよ。"
+          },
+          {
+            "t": 447.26,
+            "id": "night",
+            "by": "npc",
+            "jp": "じゃあ、ゆっくり {休|やす}んでください。",
+            "picked": "1おやすみなさい。Oyasuminasai.Good night."
+          },
+          {
+            "t": 452.93,
+            "id": "",
+            "by": "me",
+            "jp": "おやすみなさい。"
+          },
+          {
+            "t": 453.89,
+            "id": "gn",
+            "by": "npc",
+            "jp": "おやすみなさい！"
+          }
+        ]
+      },
+      "stalls": [],
+      "clapWall": 1797211682414
+    },
+    {
+      "capture": {
+        "frames": 34026,
+        "fps": 60,
+        "firstFrameAfter": 0.21
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 402 ()",
+    "Failed to load resource: the server responded with a status of 402 ()",
+    "Failed to load resource: the server responded with a status of 402 ()",
+    "Failed to load resource: the server responded with a status of 402 ()",
+    "Failed to load resource: the server responded with a status of 402 ()",
+    "Failed to load resource: the server responded with a status of 402 ()",
+    "Failed to load resource: the server responded with a status of 402 ()"
+  ],
+  "audioSync": {
+    "flashVideo": 30.833333,
+    "beepAudio": 1.235,
+    "offset": 29.598
+  }
+}

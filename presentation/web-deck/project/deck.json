@@ -1,0 +1,91 @@
+{
+  "v": 5,
+  "attachments": {},
+  "cover": "cover",
+  "createdOnFiles": {
+    "at": "2026-12-14T16:51:07Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "faces": {
+    "zen-maru-gothic": {
+      "family": "Zen Maru Gothic",
+      "href": "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+    }
+  },
+  "format": {
+    "shared": [
+      "project/deck.css"
+    ],
+    "v": 1
+  },
+  "lists": "css",
+  "order": [
+    "cover",
+    "workflow",
+    "problem",
+    "cases",
+    "gap",
+    "timeline",
+    "first",
+    "reel",
+    "choice",
+    "system",
+    "saw",
+    "limit",
+    "useful",
+    "thanks",
+    "rules",
+    "iterations",
+    "day1",
+    "v-arrival",
+    "v-askway",
+    "v-lesson",
+    "v-cafe",
+    "v-mistakes",
+    "v-konbini",
+    "v-ramen",
+    "v-diary",
+    "v-settings",
+    "v-vending"
+  ],
+  "sections": {
+    "s1": {
+      "description": "The talk: experience, one choice, how it works, what I saw, a limit, a takeaway",
+      "start": "cover"
+    },
+    "s2": {
+      "before": "rules",
+      "description": "Appendix: workflow and research",
+      "seq": 0,
+      "start": null
+    },
+    "s3": {
+      "before": "rules",
+      "description": "Appendix: case studies and the gap",
+      "seq": 0,
+      "start": null
+    },
+    "s4": {
+      "before": null,
+      "description": "Appendix: from research to game rules",
+      "start": "rules"
+    },
+    "s5": {
+      "before": null,
+      "description": "Appendix: build",
+      "start": "iterations"
+    },
+    "s6": {
+      "description": "Appendix: Day 1, place by place",
+      "start": "day1"
+    },
+    "s7": {
+      "before": null,
+      "description": "Appendix: what's next",
+      "seq": 0,
+      "start": null
+    }
+  },
+  "title": "Lost Traveler: final presentation"
+}

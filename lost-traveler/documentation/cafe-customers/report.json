@@ -1,0 +1,239 @@
+{
+  "scene": "cafe-people",
+  "url": "http://localhost:8000/firstperson/?debug&title=0&t=asa",
+  "recorded": "2026-12-11T02:35:35.454Z",
+  "tStart": 19.7,
+  "stills": [
+    {
+      "n": "01-outside",
+      "t": 22.21
+    },
+    {
+      "n": "02-kenta",
+      "t": 63.59
+    },
+    {
+      "n": "03-pair",
+      "t": 78.18
+    },
+    {
+      "n": "04-night",
+      "t": 110.84
+    },
+    {
+      "n": "05-end",
+      "t": 114.85
+    }
+  ],
+  "chapters": [
+    {
+      "t": 19.7,
+      "en": "Morning (朝) · カフェ みなと",
+      "jp": "朝"
+    },
+    {
+      "t": 25.31,
+      "en": "けんた, a customer: E",
+      "jp": "けんたさんと 話す"
+    },
+    {
+      "t": 31.78,
+      "en": "A wrong reply: he corrects you",
+      "jp": "まちがい"
+    },
+    {
+      "t": 71.04,
+      "en": "Noon (昼): さき and りょう, chatting by the window",
+      "jp": "昼"
+    },
+    {
+      "t": 107.11,
+      "en": "Night (夜): the café after dark",
+      "jp": "夜"
+    },
+    {
+      "t": 114.85,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "けんた: prompt /話す/",
+      "pass": true,
+      "detail": "E話すhanasu · Talk",
+      "t": 26.53
+    },
+    {
+      "name": "Talk with けんた to the end, with one corrected wrong reply",
+      "pass": true,
+      "detail": "first > first > first > first > good > good > mata > mata",
+      "t": 63.59
+    },
+    {
+      "name": "Overheard their chat (caption + voice)",
+      "pass": true,
+      "detail": "10 lines: さき · Sakiここの コーヒー、おいしいね。Koko no kōhī, oishii ne. · The coffee here is good, isn’t it? | りょう · Ryōうん。ぼくは 毎日 来てるよ。Un. Boku wa mainichi kiteru yo. · Yeah. I come here every day. | さき · Saki毎日？ すごいね！Mainichi? Sugoi",
+      "t": 102.19
+    },
+    {
+      "name": "At night the window seats are empty (さき and りょう only come at noon)",
+      "pass": true,
+      "detail": "{\"kenta\":true,\"saki\":false,\"ryo\":false,\"barista\":true}",
+      "t": 114.85
+    }
+  ],
+  "log": [
+    {
+      "settle": {
+        "fps": 60,
+        "waited": 1
+      }
+    },
+    {
+      "asa": {
+        "kenta": true,
+        "saki": false,
+        "ryo": false,
+        "barista": true
+      }
+    },
+    {
+      "walk": [
+        5.2,
+        19.5
+      ],
+      "left": 0.35,
+      "at": {
+        "x": 4.85,
+        "z": 19.5,
+        "yaw": -1.57,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        7.4,
+        19.5
+      ],
+      "left": 0.39,
+      "at": {
+        "x": 7.01,
+        "z": 19.5,
+        "yaw": -1.57,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        9.6,
+        19.3
+      ],
+      "left": 0.33,
+      "at": {
+        "x": 9.27,
+        "z": 19.33,
+        "yaw": -1.49,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        10.9,
+        19.7
+      ],
+      "left": 0.21,
+      "at": {
+        "x": 10.7,
+        "z": 19.62,
+        "yaw": -1.82,
+        "pitch": 0
+      }
+    },
+    {
+      "walk": [
+        9.6,
+        19.3
+      ],
+      "left": 0.35,
+      "at": {
+        "x": 9.92,
+        "z": 19.44,
+        "yaw": -5,
+        "pitch": -0.05
+      }
+    },
+    {
+      "walk": [
+        7.6,
+        19.6
+      ],
+      "left": 0.27,
+      "at": {
+        "x": 7.87,
+        "z": 19.57,
+        "yaw": -4.62,
+        "pitch": 0
+      }
+    },
+    {
+      "hiru": {
+        "kenta": true,
+        "saki": true,
+        "ryo": true,
+        "barista": true
+      }
+    },
+    {
+      "walk": [
+        8.1,
+        20.9
+      ],
+      "left": 0.11,
+      "at": {
+        "x": 8.08,
+        "z": 20.79,
+        "yaw": -2.97,
+        "pitch": -0.01
+      }
+    },
+    {
+      "pairCaptions": [
+        "さき · Sakiここの コーヒー、おいしいね。Koko no kōhī, oishii ne. · The coffee here is good, isn’t it?",
+        "りょう · Ryōうん。ぼくは 毎日 来てるよ。Un. Boku wa mainichi kiteru yo. · Yeah. I come here every day.",
+        "さき · Saki毎日？ すごいね！Mainichi? Sugoi ne! · Every day? Wow!",
+        "りょう · Ryō今日の 昼ごはんは 何を 食べた？Kyō no hirugohan wa nani o tabeta? · What did you have for lunch today?",
+        "さき · Sakiサンドイッチ。りょうくんは？Sandoitchi. Ryō-kun wa? · A sandwich. How about you, Ryō?",
+        "りょう · Ryōまだ。コーヒーだけ。Mada. Kōhī dake. · Nothing yet. Just coffee.",
+        "さき · Sakiえー！ ちゃんと 食べて！Ē! Chanto tabete! · What! Eat properly!",
+        "りょう · Ryōはい、はい。あとで ラーメンを 食べるよ。Hai, hai. Ato de rāmen o taberu yo. · Okay, okay. I’ll have ramen later.",
+        "さき · Sakiいいね！ わたしも 行きたい！Ii ne! Watashi mo ikitai! · Nice! I want to go too!",
+        "りょう · Ryōじゃあ、いっしょに 行こう。Jā, issho ni ikō. · Then let’s go together."
+      ]
+    },
+    {
+      "yoru": {
+        "kenta": true,
+        "saki": false,
+        "ryo": false,
+        "barista": true
+      }
+    },
+    {
+      "clapWall": 1796956406008
+    },
+    {
+      "capture": {
+        "frames": 5409,
+        "fps": 47.5,
+        "firstFrameAfter": 0.9
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 16.233333,
+    "beepAudio": 0.005,
+    "offset": 16.228
+  }
+}

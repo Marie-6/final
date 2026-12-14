@@ -1,0 +1,451 @@
+{
+  "scene": "settings",
+  "url": "http://localhost:8000/firstperson/?debug&title=0&t=hiru",
+  "recorded": "2026-12-13T21:58:47.337Z",
+  "tStart": 12.97,
+  "chapters": [],
+  "checks": [
+    {
+      "name": "Default sign card: furigana, romaji and English, read aloud",
+      "pass": true,
+      "detail": "{\"open\":true,\"furi\":true,\"ro\":\"madoguchi\",\"tr\":\"Ticket office window (ask the staff here)\",\"voice\":true}",
+      "t": 16.15
+    },
+    {
+      "name": "Default talk: furigana, romaji and English",
+      "pass": true,
+      "detail": "{\"line\":2,\"furi\":true,\"ro\":\"Dō nasaimashita ka?\",\"tr\":\"How can I help you?\"}",
+      "t": 22.53
+    },
+    {
+      "name": "Translation \"after the voice\": shown once she has finished speaking",
+      "pass": true,
+      "detail": "{\"line\":1,\"furi\":false,\"ro\":\"Konnichiwa.\",\"tr\":\"Hello.\",\"trAt\":1076,\"voiceEnd\":1161}",
+      "t": 22.53
+    },
+    {
+      "name": "翻訳 is off",
+      "pass": true,
+      "detail": "",
+      "t": 27.32
+    },
+    {
+      "name": "Sign card without translation, romaji still there",
+      "pass": true,
+      "detail": "{\"open\":true,\"furi\":true,\"ro\":\"madoguchi\",\"tr\":\"\",\"voice\":true}",
+      "t": 30.5
+    },
+    {
+      "name": "Talk without translation",
+      "pass": true,
+      "detail": "{\"line\":2,\"furi\":true,\"ro\":\"Dō nasaimashita ka?\",\"tr\":\"\"}",
+      "t": 38.05
+    },
+    {
+      "name": "Romaji and furigana off",
+      "pass": true,
+      "detail": "",
+      "t": 44.05
+    },
+    {
+      "name": "Sign card: no furigana, no romaji, no translation",
+      "pass": true,
+      "detail": "{\"open\":true,\"furi\":false,\"ro\":\"\",\"tr\":\"\",\"voice\":true}",
+      "t": 47.24
+    },
+    {
+      "name": "Talk: no furigana, no romaji, no translation",
+      "pass": true,
+      "detail": "{\"line\":2,\"furi\":false,\"ro\":\"\",\"tr\":\"\"}",
+      "t": 54.8
+    },
+    {
+      "name": "All help on, Chinese translation",
+      "pass": true,
+      "detail": "",
+      "t": 60.8
+    },
+    {
+      "name": "Sign card: Chinese translation, no romaji",
+      "pass": true,
+      "detail": "{\"open\":true,\"furi\":true,\"ro\":\"\",\"tr\":\"人工窗口（可以问工作人员）\",\"voice\":true}",
+      "t": 63.99
+    },
+    {
+      "name": "Talk: Chinese translation",
+      "pass": true,
+      "detail": "{\"line\":2,\"furi\":true,\"ro\":\"\",\"tr\":\"请问有什么事吗？\"}",
+      "t": 71.55
+    },
+    {
+      "name": "Translation \"right away\": shown before her voice ends",
+      "pass": true,
+      "detail": "{\"line\":1,\"furi\":false,\"ro\":\"A, mata irasshaimashita ne.\",\"tr\":\"Oh, you came back.\",\"trAt\":1,\"voiceEnd\":2332}",
+      "t": 85.1
+    },
+    {
+      "name": "Tab only: hidden, shown while Tab is held",
+      "pass": true,
+      "detail": "[{\"line\":2,\"furi\":true,\"ro\":\"Dō nasaimashita ka?\",\"tr\":\"\"},{\"line\":2,\"peek\":true,\"furi\":true,\"ro\":\"Dō nasaimashita ka?\",\"tr\":\"How can I help you?\"}]",
+      "t": 99.91
+    },
+    {
+      "name": "Back to the default help",
+      "pass": true,
+      "detail": "",
+      "t": 104.68
+    }
+  ],
+  "segments": [
+    {
+      "a": 14.22,
+      "b": 15.81,
+      "en": "Settings · default (はじめて): the sign with furigana, romaji, English",
+      "jp": "はじめて",
+      "still": "sign-default",
+      "out": 0
+    },
+    {
+      "a": 17.02,
+      "b": 19.15,
+      "en": "Her line: the English comes in after her voice",
+      "jp": "声のあと",
+      "still": "talk-after",
+      "out": 1.59
+    },
+    {
+      "a": 19.1,
+      "b": 22.03,
+      "en": "Her question and your replies, all with help",
+      "jp": "会話",
+      "still": "talk-default",
+      "out": 3.72
+    },
+    {
+      "a": 25.64,
+      "b": 26.92,
+      "en": "⚙ 翻訳 (translation): off",
+      "jp": "翻訳 オフ",
+      "still": "",
+      "out": 6.65
+    },
+    {
+      "a": 28.57,
+      "b": 30.16,
+      "en": "Sign: no English, the romaji stays",
+      "jp": "",
+      "still": "sign-no-trans",
+      "out": 7.93
+    },
+    {
+      "a": 34.61,
+      "b": 37.55,
+      "en": "Talk: no English",
+      "jp": "",
+      "still": "talk-no-trans",
+      "out": 9.52
+    },
+    {
+      "a": 41.13,
+      "b": 42.41,
+      "en": "⚙ ローマ字 off, ふりがな off",
+      "jp": "ローマ字・ふりがな オフ",
+      "still": "",
+      "out": 12.46
+    },
+    {
+      "a": 42.36,
+      "b": 43.65,
+      "en": "",
+      "jp": "",
+      "still": "",
+      "out": 13.74
+    },
+    {
+      "a": 45.3,
+      "b": 46.91,
+      "en": "Sign: Japanese only, no reading over 窓口",
+      "jp": "",
+      "still": "sign-japanese-only",
+      "out": 15.03
+    },
+    {
+      "a": 51.36,
+      "b": 54.29,
+      "en": "Talk: Japanese only",
+      "jp": "",
+      "still": "talk-japanese-only",
+      "out": 16.64
+    },
+    {
+      "a": 57.88,
+      "b": 59.16,
+      "en": "⚙ Preset はじめて, then 中文",
+      "jp": "中文",
+      "still": "",
+      "out": 19.57
+    },
+    {
+      "a": 59.12,
+      "b": 60.4,
+      "en": "",
+      "jp": "",
+      "still": "",
+      "out": 20.85
+    },
+    {
+      "a": 62.06,
+      "b": 63.66,
+      "en": "Sign: in Chinese (romaji only comes with English)",
+      "jp": "",
+      "still": "sign-zh",
+      "out": 22.13
+    },
+    {
+      "a": 68.12,
+      "b": 71.05,
+      "en": "Talk: in Chinese",
+      "jp": "",
+      "still": "talk-zh",
+      "out": 23.73
+    },
+    {
+      "a": 74.63,
+      "b": 75.91,
+      "en": "⚙ EN, translation timing: すぐ (right away)",
+      "jp": "すぐ",
+      "still": "",
+      "out": 26.66
+    },
+    {
+      "a": 75.86,
+      "b": 77.14,
+      "en": "",
+      "jp": "",
+      "still": "",
+      "out": 27.94
+    },
+    {
+      "a": 78.41,
+      "b": 81.71,
+      "en": "Her line: the English is there while she speaks",
+      "jp": "すぐ",
+      "still": "talk-now",
+      "out": 29.22
+    },
+    {
+      "a": 88.18,
+      "b": 89.46,
+      "en": "⚙ Translation timing: Tab だけ",
+      "jp": "Tab だけ",
+      "still": "",
+      "out": 32.52
+    },
+    {
+      "a": 93.98,
+      "b": 96.91,
+      "en": "Talk: no English…",
+      "jp": "",
+      "still": "talk-tab",
+      "out": 33.8
+    },
+    {
+      "a": 96.86,
+      "b": 99.41,
+      "en": "…until you hold Tab",
+      "jp": "Tab",
+      "still": "talk-tab-peek",
+      "out": 36.73
+    },
+    {
+      "a": 103,
+      "b": 104.28,
+      "en": "⚙ Preset はじめて: all the help back",
+      "jp": "はじめて",
+      "still": "",
+      "out": 39.28
+    }
+  ],
+  "log": [
+    {
+      "sign": "warm-up",
+      "open": true,
+      "furi": true,
+      "ro": "madoguchi",
+      "tr": "Ticket office window (ask the staff here)",
+      "voice": true
+    },
+    {
+      "warmUp": true
+    },
+    {
+      "sign": "default",
+      "open": true,
+      "furi": true,
+      "ro": "madoguchi",
+      "tr": "Ticket office window (ask the staff here)",
+      "voice": true
+    },
+    {
+      "talk": "default",
+      "seen": [
+        {
+          "line": 1,
+          "furi": false,
+          "ro": "Konnichiwa.",
+          "tr": "Hello.",
+          "trAt": 1076,
+          "voiceEnd": 1161
+        },
+        {
+          "line": 2,
+          "furi": true,
+          "ro": "Dō nasaimashita ka?",
+          "tr": "How can I help you?"
+        }
+      ]
+    },
+    {
+      "sign": "no-trans",
+      "open": true,
+      "furi": true,
+      "ro": "madoguchi",
+      "tr": "",
+      "voice": true
+    },
+    {
+      "talk": "no-trans",
+      "seen": [
+        {
+          "line": 1,
+          "furi": false,
+          "ro": "A, mata irasshaimashita ne.",
+          "tr": "",
+          "trAt": null,
+          "voiceEnd": 2328
+        },
+        {
+          "line": 2,
+          "furi": true,
+          "ro": "Dō nasaimashita ka?",
+          "tr": ""
+        }
+      ]
+    },
+    {
+      "sign": "japanese-only",
+      "open": true,
+      "furi": false,
+      "ro": "",
+      "tr": "",
+      "voice": true
+    },
+    {
+      "talk": "japanese-only",
+      "seen": [
+        {
+          "line": 1,
+          "furi": false,
+          "ro": "",
+          "tr": "",
+          "trAt": null,
+          "voiceEnd": 2331
+        },
+        {
+          "line": 2,
+          "furi": false,
+          "ro": "",
+          "tr": ""
+        }
+      ]
+    },
+    {
+      "sign": "zh",
+      "open": true,
+      "furi": true,
+      "ro": "",
+      "tr": "人工窗口（可以问工作人员）",
+      "voice": true
+    },
+    {
+      "talk": "zh",
+      "seen": [
+        {
+          "line": 1,
+          "furi": false,
+          "ro": "",
+          "tr": "啊，您又来了。",
+          "trAt": 2164,
+          "voiceEnd": 2331
+        },
+        {
+          "line": 2,
+          "furi": true,
+          "ro": "",
+          "tr": "请问有什么事吗？"
+        }
+      ]
+    },
+    {
+      "talk": "now",
+      "seen": [
+        {
+          "line": 1,
+          "furi": false,
+          "ro": "A, mata irasshaimashita ne.",
+          "tr": "Oh, you came back.",
+          "trAt": 1,
+          "voiceEnd": 2332
+        },
+        {
+          "line": 2,
+          "furi": true,
+          "ro": "Dō nasaimashita ka?",
+          "tr": "How can I help you?"
+        }
+      ]
+    },
+    {
+      "talk": "tab",
+      "seen": [
+        {
+          "line": 1,
+          "furi": false,
+          "ro": "A, mata irasshaimashita ne.",
+          "tr": "",
+          "trAt": null,
+          "voiceEnd": 2332
+        },
+        {
+          "line": 2,
+          "furi": true,
+          "ro": "Dō nasaimashita ka?",
+          "tr": ""
+        },
+        {
+          "line": 2,
+          "peek": true,
+          "furi": true,
+          "ro": "Dō nasaimashita ka?",
+          "tr": "How can I help you?"
+        }
+      ]
+    },
+    {
+      "clapWall": 1797199021189
+    },
+    {
+      "capture": {
+        "frames": 6091,
+        "fps": 58.3,
+        "firstFrameAfter": 0.21
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 8.8,
+    "beepAudio": 1.532,
+    "offset": 7.268
+  }
+}

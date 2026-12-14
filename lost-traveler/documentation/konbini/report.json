@@ -1,0 +1,610 @@
+{
+  "scene": "konbini",
+  "url": "http://localhost:8000/firstperson/?debug&title=0&t=asa&nightShop=.25",
+  "recorded": "2026-12-10T23:26:07.512Z",
+  "tStart": 6.8,
+  "chapters": [
+    {
+      "t": 6.8,
+      "en": "Morning (朝) · みなとマート",
+      "jp": "朝・コンビニの前"
+    },
+    {
+      "t": 9.38,
+      "en": "Read a sign: tap it",
+      "jp": "看板を読む"
+    },
+    {
+      "t": 14.9,
+      "en": "The automatic door opens as you come near",
+      "jp": "自動ドア"
+    },
+    {
+      "t": 20.66,
+      "en": "Morning only: the おばあさん shopping",
+      "jp": "朝だけ：おばあさん"
+    },
+    {
+      "t": 28.89,
+      "en": "Talk to her: E",
+      "jp": "話す"
+    },
+    {
+      "t": 76.84,
+      "en": "Eat her 肉まん: E",
+      "jp": "食べる"
+    },
+    {
+      "t": 84.43,
+      "en": "Look at a product, E: 取る (take)",
+      "jp": "取る"
+    },
+    {
+      "t": 90.5,
+      "en": "Drinks fridge: E opens the glass door",
+      "jp": "開ける"
+    },
+    {
+      "t": 99.94,
+      "en": "Hands full: a third thing needs a かご",
+      "jp": "かごが いる"
+    },
+    {
+      "t": 106.47,
+      "en": "Take a basket from the stack: E",
+      "jp": "かごを持つ"
+    },
+    {
+      "t": 115.8,
+      "en": "Put it back: look at the empty spot, E: 戻す",
+      "jp": "戻す"
+    },
+    {
+      "t": 128.26,
+      "en": "At the register: E → お会計、お願いします",
+      "jp": "お会計"
+    },
+    {
+      "t": 146.41,
+      "en": "He scans each item; point card? bag? the total",
+      "jp": "ポイントカード・袋・合計"
+    },
+    {
+      "t": 184.71,
+      "en": "Order a hot snack: listen for the price",
+      "jp": "ホットスナック・値段を聞く"
+    },
+    {
+      "t": 233.92,
+      "en": "Eat it: E",
+      "jp": "食べる"
+    },
+    {
+      "t": 243.14,
+      "en": "Settings → time of day → 夜",
+      "jp": "設定：時間を夜に"
+    },
+    {
+      "t": 249.66,
+      "en": "Night: listen to ディエゴ and やまださん",
+      "jp": "夜：ディエゴとやまださんの話を聞く"
+    },
+    {
+      "t": 287.23,
+      "en": "Then they shop and pay the clerk (overheard)",
+      "jp": "お会計を聞く"
+    },
+    {
+      "t": 332.97,
+      "en": "End",
+      "jp": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "Pole sign opens a reading card",
+      "pass": true,
+      "detail": "コンビニ24にじゅうよ時間じかん / Convenience store, open 24 hours",
+      "t": 11.6
+    },
+    {
+      "name": "Clerk calls いらっしゃいませ",
+      "pass": true,
+      "detail": "店員さん · The clerkいらっしゃいませ！Irasshaimase! · Welcome!",
+      "t": 17.95
+    },
+    {
+      "name": "おばあさん is in the shop in the morning",
+      "pass": true,
+      "detail": "{\"x\":-13.139800000000008,\"z\":-7.75,\"vis\":true}",
+      "t": 20.66
+    },
+    {
+      "name": "Talk prompt (話す) near her",
+      "pass": true,
+      "detail": "E話すhanasu · Talk",
+      "t": 28.89
+    },
+    {
+      "name": "Her talk ran to the end (she gives you a 肉まん)",
+      "pass": true,
+      "detail": "あら、おはようございます。 / おはようございます。 / きょうは さむいですね。 / そうですね。さむいですね。 / わたしは {毎朝|まいあさ} コンビニで かいものを します。 / あなたは {朝|あさ}ごはんに なにを {食|た}べましたか？ / なにも {食|た}べませんでした。 / えっ！ なにも？ だめですよ！ / はい、{肉|にく}まん。どうぞ {食|た}べて ください。 / あり",
+      "t": 76.63
+    },
+    {
+      "name": "肉まん eaten",
+      "pass": true,
+      "detail": "",
+      "t": 82.93
+    },
+    {
+      "name": "Prompt for an onigiri reads 取る",
+      "pass": true,
+      "detail": "E取るtoru · Pick up · めんたいこ",
+      "t": 88.58
+    },
+    {
+      "name": "Take an onigiri (取る)",
+      "pass": true,
+      "detail": "めんたいこ → hands 1, basket null",
+      "t": 90.38
+    },
+    {
+      "name": "Fridge door opens (開ける)",
+      "pass": true,
+      "detail": "E開けるakeru · Open the door",
+      "t": 97.24
+    },
+    {
+      "name": "Prompt for a drink from the fridge reads 取る",
+      "pass": true,
+      "detail": "E取るtoru · Pick up · むぎ茶",
+      "t": 98.01
+    },
+    {
+      "name": "Take a drink from the fridge (取る)",
+      "pass": true,
+      "detail": "むぎ茶 → hands 2, basket null",
+      "t": 99.81
+    },
+    {
+      "name": "Two in your hands: the third is refused, a toast says get a basket",
+      "pass": true,
+      "detail": "手がいっぱい！ かごを 持ってきてね · Your hands are full! Grab a shopping basket (かご) by the door",
+      "t": 104.7
+    },
+    {
+      "name": "Basket in hand: what you held goes in it",
+      "pass": true,
+      "detail": "{\"hands\":0,\"basket\":2} Eかごを持つkago o motsu · Take a basket",
+      "t": 110.69
+    },
+    {
+      "name": "Prompt for a cup noodle (into the basket) reads 取る",
+      "pass": true,
+      "detail": "E取るtoru · Pick up · シーフード（カップめん）",
+      "t": 113.99
+    },
+    {
+      "name": "Take a cup noodle (into the basket) (取る)",
+      "pass": true,
+      "detail": "シーフード（カップめん） → hands 0, basket 3",
+      "t": 115.79
+    },
+    {
+      "name": "Prompt for an ice cream reads 取る",
+      "pass": true,
+      "detail": "E取るtoru · Pick up · アイスバー（チョコ）",
+      "t": 120.78
+    },
+    {
+      "name": "Take an ice cream (取る)",
+      "pass": true,
+      "detail": "アイスバー（チョコ） → hands 0, basket 4",
+      "t": 122.58
+    },
+    {
+      "name": "戻す puts the ice cream back",
+      "pass": true,
+      "detail": "E戻すmodosu · Put it back {\"hands\":0,\"basket\":3}",
+      "t": 128.1
+    },
+    {
+      "name": "Talk prompt at the register",
+      "pass": true,
+      "detail": "E話すhanasu · Talk",
+      "t": 131.09
+    },
+    {
+      "name": "Paid at the checkout (wallet went down)",
+      "pass": true,
+      "detail": "2000 → 1579",
+      "t": 183.36
+    },
+    {
+      "name": "Goods are now yours (bought)",
+      "pass": true,
+      "detail": "[\"hands\",\"basket\",\"aim\",\"frame\",\"view\",\"ray\",\"max\",\"bought\",\"bag\"]",
+      "t": 183.38
+    },
+    {
+      "name": "Price quiz: heard the kana price, picked the matching ticket",
+      "pass": true,
+      "detail": "{\"heard\":\"にひゃくにじゅう{円|えん}です。\",\"options\":[\"12200円ですね。2200 en desu ne.2200 yen, right?\",\"2220円ですね。220 en desu ne.220 yen, right?\",\"3202円ですね。202 en desu ne.202 yen, right?\"],\"right\":1}",
+      "t": 233.79
+    },
+    {
+      "name": "He hands over the からあげ",
+      "pass": true,
+      "detail": "",
+      "t": 233.79
+    },
+    {
+      "name": "Night: ディエゴ and やまださん are in the shop",
+      "pass": true,
+      "detail": "{\"on\":true}",
+      "t": 249.66
+    },
+    {
+      "name": "Their chat shows as captions while you listen",
+      "pass": true,
+      "detail": "9 lines",
+      "t": 287.23
+    },
+    {
+      "name": "One of them pays at the register, with captions",
+      "pass": true,
+      "detail": "8 lines",
+      "t": 330.47
+    }
+  ],
+  "log": [
+    {
+      "SPOTS": {
+        "onigiri": {
+          "x": -7.78000020980835,
+          "z": -6.778201103210449,
+          "yaw": 1.5707963267948966,
+          "pitch": -0.5224126837813746,
+          "name": "めんたいこ"
+        },
+        "noodle": {
+          "x": -9.361000061035156,
+          "z": -11.205000019073486,
+          "yaw": -3.141592653589793,
+          "pitch": -0.8635794953569127,
+          "name": "シーフード（カップめん）"
+        },
+        "ice": {
+          "x": -8.861098384721661,
+          "z": -18.59466991411009,
+          "yaw": 0.7853981633974483,
+          "pitch": -0.9,
+          "name": "アイスバー（バニラ）"
+        },
+        "fridge": {
+          "x": -13.950000000000001,
+          "z": -12.9859375,
+          "yaw": 1.5707963267948966,
+          "dz": -12.9859375,
+          "dx": -14.9
+        }
+      }
+    },
+    {
+      "eatPrompt": "E食べるtaberu · Eat"
+    },
+    {
+      "emptySpot": "(empty spot) アイスバー（チョコ）"
+    },
+    {
+      "talkLog": [
+        {
+          "t": 29.7,
+          "id": "hi",
+          "by": "npc",
+          "jp": "あら、おはようございます。"
+        },
+        {
+          "t": 34.92,
+          "id": "",
+          "by": "me",
+          "jp": "おはようございます。"
+        },
+        {
+          "t": 36.1,
+          "id": "samui",
+          "by": "npc",
+          "jp": "きょうは さむいですね。"
+        },
+        {
+          "t": 41.6,
+          "id": "",
+          "by": "me",
+          "jp": "そうですね。さむいですね。"
+        },
+        {
+          "t": 43.38,
+          "id": "kaimono",
+          "by": "npc",
+          "jp": "わたしは {毎朝|まいあさ} コンビニで かいものを します。"
+        },
+        {
+          "t": 47.94,
+          "id": "asagohan",
+          "by": "npc",
+          "jp": "あなたは {朝|あさ}ごはんに なにを {食|た}べましたか？"
+        },
+        {
+          "t": 53.9,
+          "id": "",
+          "by": "me",
+          "jp": "なにも {食|た}べませんでした。"
+        },
+        {
+          "t": 55.06,
+          "id": "ee",
+          "by": "npc",
+          "jp": "えっ！ なにも？ だめですよ！"
+        },
+        {
+          "t": 59.47,
+          "id": "niku",
+          "by": "npc",
+          "jp": "はい、{肉|にく}まん。どうぞ {食|た}べて ください。"
+        },
+        {
+          "t": 66.07,
+          "id": "",
+          "by": "me",
+          "jp": "ありがとうございます！ いただきます。"
+        },
+        {
+          "t": 67.86,
+          "id": "mata",
+          "by": "npc",
+          "jp": "じゃあ、また あした。"
+        },
+        {
+          "t": 73.22,
+          "id": "",
+          "by": "me",
+          "jp": "はい、また あした。"
+        },
+        {
+          "t": 74.38,
+          "id": "bye",
+          "by": "npc",
+          "jp": "{気|き}を つけてね。"
+        },
+        {
+          "t": 132.01,
+          "id": "",
+          "by": "npc",
+          "jp": "いらっしゃいませ！"
+        },
+        {
+          "t": 135.83,
+          "id": "",
+          "by": "me",
+          "jp": "お{会計|かいけい}、お{願|ねが}いします。"
+        },
+        {
+          "t": 136.99,
+          "id": "kaikei",
+          "by": "npc",
+          "jp": "はい、お{預|あず}かりします。"
+        },
+        {
+          "t": 139.68,
+          "id": "",
+          "by": "narr",
+          "jp": "（ピッ、ピッ…）"
+        },
+        {
+          "t": 146.41,
+          "id": "kup",
+          "by": "npc",
+          "jp": "ご{一緒|いっしょ}に {肉|にく}まんや ホットスナックは いかがですか？"
+        },
+        {
+          "t": 152.66,
+          "id": "",
+          "by": "me",
+          "jp": "いいえ、{大丈夫|だいじょうぶ}です。"
+        },
+        {
+          "t": 153.83,
+          "id": "kpt",
+          "by": "npc",
+          "jp": "ポイントカードは お{持|も}ちですか？"
+        },
+        {
+          "t": 159.03,
+          "id": "",
+          "by": "me",
+          "jp": "いいえ、ありません。"
+        },
+        {
+          "t": 160.18,
+          "id": "kbag",
+          "by": "npc",
+          "jp": "{袋|ふくろ}は ご{利用|りよう}ですか？"
+        },
+        {
+          "t": 165.08,
+          "id": "",
+          "by": "me",
+          "jp": "はい、お{願|ねが}いします。"
+        },
+        {
+          "t": 166.24,
+          "id": "kt1",
+          "by": "npc",
+          "jp": "お{会計|かいけい}、{421|よんひゃくにじゅういち}{円|えん}です。"
+        },
+        {
+          "t": 171.89,
+          "id": "",
+          "by": "me",
+          "jp": "はい。"
+        },
+        {
+          "t": 173.05,
+          "id": "kp1",
+          "by": "narr",
+          "jp": "（{421|よんひゃくにじゅういち}{円|えん}を はらう）"
+        },
+        {
+          "t": 174.81,
+          "id": "kchodo",
+          "by": "npc",
+          "jp": "ちょうど いただきます。"
+        },
+        {
+          "t": 177.05,
+          "id": "",
+          "by": "npc",
+          "jp": "こちら、レシートです。"
+        },
+        {
+          "t": 179.58,
+          "id": "bye",
+          "by": "npc",
+          "jp": "ありがとうございました！ また お{越|こ}しくださいませ。"
+        },
+        {
+          "t": 186.43,
+          "id": "",
+          "by": "npc",
+          "jp": "いらっしゃいませ！"
+        },
+        {
+          "t": 190.26,
+          "id": "",
+          "by": "me",
+          "jp": "ホットスナックを ください。"
+        },
+        {
+          "t": 191.43,
+          "id": "snack",
+          "by": "npc",
+          "jp": "はい、どれに なさいますか？"
+        },
+        {
+          "t": 196.63,
+          "id": "",
+          "by": "me",
+          "jp": "からあげを ください。"
+        },
+        {
+          "t": 197.79,
+          "id": "c_karaage1",
+          "by": "npc",
+          "jp": "からあげ おひとつですね。{少々|しょうしょう} お{待|ま}ちください。"
+        },
+        {
+          "t": 201.69,
+          "id": "f_karaage1",
+          "by": "narr",
+          "jp": "……"
+        },
+        {
+          "t": 204.89,
+          "id": "p_karaage1",
+          "by": "npc",
+          "jp": "ポイントカードは お{持|も}ちですか？"
+        },
+        {
+          "t": 210.23,
+          "id": "",
+          "by": "me",
+          "jp": "いいえ、ありません。"
+        },
+        {
+          "t": 211.39,
+          "id": "b_karaage1",
+          "by": "npc",
+          "jp": "{袋|ふくろ}は ご{利用|りよう}ですか？"
+        },
+        {
+          "t": 216.28,
+          "id": "",
+          "by": "me",
+          "jp": "いいえ、{大丈夫|だいじょうぶ}です。"
+        },
+        {
+          "t": 217.44,
+          "id": "y0_karaage1",
+          "by": "npc",
+          "jp": "にひゃくにじゅう{円|えん}です。"
+        },
+        {
+          "t": 222.18,
+          "id": "",
+          "by": "me",
+          "jp": "220{円|えん}ですね。"
+        },
+        {
+          "t": 223.34,
+          "id": "pay0_karaage1",
+          "by": "narr",
+          "jp": "（{220|にひゃくにじゅう}{円|えん}を はらう）"
+        },
+        {
+          "t": 224.96,
+          "id": "chodo",
+          "by": "npc",
+          "jp": "ちょうど いただきます。"
+        },
+        {
+          "t": 227.19,
+          "id": "",
+          "by": "npc",
+          "jp": "お{待|ま}たせしました。どうぞ！"
+        },
+        {
+          "t": 230.03,
+          "id": "bye",
+          "by": "npc",
+          "jp": "ありがとうございました！ また お{越|こ}しくださいませ。"
+        }
+      ],
+      "heard": [
+        "やまだ · Yamadaうん。毎日 乗ってるよ。ディエゴくんは 何を 買うの？Un. Mainichi notteru yo. Diego-kun wa nani o kau no? · Yep. I ride it every day. What are you buying, Diego?",
+        "ディエゴ · Diego晩ごはんです。おにぎりと コーヒー。Bangohan desu. Onigiri to kōhī. · Dinner. Onigiri and coffee.",
+        "やまだ · Yamadaまた コーヒー？ 夜、寝られないよ。Mata kōhī? Yoru, nerarenai yo. · Coffee again? You won’t be able to sleep tonight.",
+        "ディエゴ · Diego宿題が ありますから…Shukudai ga arimasu kara… · I have homework, so…",
+        "やまだ · Yamadaそうか。がんばってね。Sō ka. Ganbatte ne. · I see. Good luck with it.",
+        "ディエゴ · Diegoありがとうございます。やまださんは？Arigatō gozaimasu. Yamada-san wa? · Thank you. How about you, Mr. Yamada?",
+        "やまだ · Yamadaぼくは おでん。寒いからね。Boku wa oden. Samui kara ne. · Oden for me. Because it’s cold.",
+        "ディエゴ · Diegoいいですね！ ぼくも おでんを 食べたいです。Ii desu ne! Boku mo oden o tabetai desu. · Nice! I want to eat oden too.",
+        "やまだ · Yamadaいいね。じゃあ、買いもの しようか。Ii ne. Jā, kaimono shiyō ka. · Sounds good. Well then, shall we do our shopping?"
+      ],
+      "payHeard": [
+        "店員さん · Clerkいらっしゃいませ。Irasshaimase. · Welcome.",
+        "店員さん · Clerkふくろは いりますか？Fukuro wa irimasu ka? · Do you need a bag?",
+        "ディエゴ · Diegoはい、おねがいします。Hai, onegai shimasu. · Yes, please.",
+        "店員さん · Clerkぜんぶで 680円です。Zenbu de roppyaku-hachijū en desu. · That’s 680 yen altogether.",
+        "ディエゴ · Diegoカードで おねがいします。Kādo de onegai shimasu. · By card, please.",
+        "店員さん · Clerkはい。こちらに タッチして ください。Hai. Kochira ni tatchi shite kudasai. · Sure. Please tap here.",
+        "店員さん · Clerkありがとうございました！Arigatō gozaimashita! · Thank you very much!",
+        "ディエゴ · Diegoどうも。Dōmo. · Thanks."
+      ],
+      "clapWall": 1796944737211
+    },
+    {
+      "capture": {
+        "frames": 19544,
+        "fps": 58.7,
+        "firstFrameAfter": 0.25
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "audioSync": {
+    "flashVideo": 4.966667,
+    "beepAudio": 0.005,
+    "offset": 4.962
+  }
+}
