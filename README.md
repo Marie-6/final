@@ -10,6 +10,40 @@ Final project.
   - 🗣️ Voice interaction prototype: https://marie-6.github.io/final/lost-traveler/prototype/
   - 📄 Notes: [lost-traveler/README.md](lost-traveler/README.md)
 
+## Who it's for
+Beginners in Japanese who can read and study a little but freeze when they have to talk in real everyday situations. The help language is English or Chinese, and each group is taught a little differently.
+
+## How to play
+You arrive by train at みなと, a Tokyo-style town, and follow the goal sign through Day 1: make your passport, find the language school, ask the station staff the way, order at the café, find a room at さくら荘 and write your diary. People talk to you in Japanese, and you answer by tapping a reply or saying it out loud. New phrases and stamps are collected in your 手帳 (notebook).
+
+| Key | Action |
+|---|---|
+| WASD / arrow keys, mouse | Walk and look around (Shift to walk faster) |
+| E | Talk, sit, eat, open, pick up |
+| P | Put things away (fridge, table) or take them back out |
+| Hold M | Answer out loud with the mic |
+| Space | Next line in a conversation |
+| N | Open the 手帳 notebook |
+| Tab (hold) | Peek at hidden translations |
+| Esc | Settings |
+
+## Run it locally
+The game loads three.js and fonts from the internet, so you need a connection.
+
+1. `cd lost-traveler`
+2. `python3 -m http.server 8000`
+3. Open http://localhost:8000/firstperson/ in **Chrome or Edge**.
+
+Use `localhost` rather than opening the file by double-clicking it: browsers only allow the microphone on `https://` or `localhost` pages. Without a mic, tapping replies still works.
+
+**Voices:** most lines play from saved recordings in `firstperson/sounds/voice/`, so no key is needed. If `lost-traveler/prototype/key.js` holds an Inworld API key, any line without a recording is spoken by Inworld text-to-speech. Without either, the game falls back to the browser's built-in Japanese voice. `key.js` is in `.gitignore`, so the key never goes to GitHub.
+
+## How it works
+- **3D:** three.js 0.160 loaded from a CDN, with no framework and no bundler. Every street, building, room, prop and the train is built in code from simple shapes and canvas-drawn textures. One extra step when the game loads removes flickering surfaces (z-fighting), and static meshes are merged so the game runs fast.
+- **Code layout:** the game is split into small numbered files in `lost-traveler/firstperson/src/`, one per place, system or interaction. `node lost-traveler/firstperson/build.mjs` joins them in order into `firstperson/game.js`, the file the page loads.
+- **Talking:** each character has a scripted conversation with reply choices. When you hold M, the browser's speech recognition (Web Speech API) listens, and the reply closest to what you said is chosen. Mouths move and the text types in step with the voice.
+- **Saving:** progress (money, 自信 confidence, story step, what you carry and what's in your room) is saved in the browser's localStorage, so つづける / CONTINUE picks up where you stopped.
+
 ## How I built Lost Traveler, step by step
 
 ### 1. Research first (Nov 17)
