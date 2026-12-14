@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64" viewBox="0 0 256 64" role="img" aria-label="Start the game">
+  <rect x="2" y="2" width="252" height="60" rx="30" fill="#0E1626" stroke="#FFC93C" stroke-width="3"/>
+  <path d="M40 20 L62 32 L40 44 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="6" stroke-linejoin="round"/>
+  <text x="84" y="42" font-family="'Arial Rounded MT Bold', 'Zen Maru Gothic', Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="3" fill="#F3F5F9">START</text>
+  <text x="198" y="41" font-family="'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif" font-size="18" fill="#FFC93C">出発</text>
+</svg>
