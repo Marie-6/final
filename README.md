@@ -9,6 +9,10 @@ Final project.
   - 🎮 Play: https://marie-6.github.io/final/lost-traveler/firstperson/
   - 🗣️ Voice interaction prototype: https://marie-6.github.io/final/lost-traveler/prototype/
   - 📄 Notes: [lost-traveler/README.md](lost-traveler/README.md)
+  - 🎬 Documents: all the interaction demo videos: [lost-traveler/documentation/](lost-traveler/documentation/)
+- **[presentation/](presentation/)**: the final presentation
+  - 🖥️ Slides (web): https://claude.ai/artifact/D2b5ZDQQCzDWzwfcj2NWmd
+  - 📊 PowerPoint: [Lost-Traveler-Final.pptx](https://github.com/Marie-6/final/releases/download/final-presentation/Lost-Traveler-Final.pptx)
 
 ## Who it's for
 Beginners in Japanese who can read and study a little but freeze when they have to talk in real everyday situations. The help language is English or Chinese, and each group is taught a little differently.
