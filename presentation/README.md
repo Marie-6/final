@@ -1,7 +1,7 @@
 # Final presentation
 
 - **PowerPoint:** [Lost-Traveler-Final.pptx](https://github.com/Marie-6/final/releases/download/final-presentation/Lost-Traveler-Final.pptx) (download from the release; 166 MB with the videos embedded). The cover video, the Day 1 recording and the thank-you background start by themselves in the slideshow.
-- **Web version:** made with claude.ai Slides: https://claude.ai/artifact/D2b5ZDQQCzDWzwfcj2NWmd (private until it's shared from claude.ai).
+- **Web version:** https://marie-6.github.io/final/presentation/ (arrow keys or the buttons at the bottom to move, F for full screen, the Sound button to hear the videos). It is a public copy of the claude.ai Slides deck (https://claude.ai/artifact/D2b5ZDQQCzDWzwfcj2NWmd, MFA ixD only), built by `web-deck/public.py` into `index.html` + `video/`.
 
 ## What's here
 - `build-deck.js`: builds the PowerPoint with pptxgenjs, in the game's navy-glass UI style.

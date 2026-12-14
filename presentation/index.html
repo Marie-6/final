@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost Traveler: final presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* Lost Traveler navy glass, from lost-traveler/design/08-ui-style.md */
+body { font-family: 'Zen Maru Gothic', Arial, sans-serif; color: #F3F5F9; }
+section { background: #0E1626; color: #F3F5F9; font-family: 'Zen Maru Gothic', Arial, sans-serif; }
+.slide { padding: 96px 128px 128px; display: flex; flex-direction: column; box-sizing: border-box; }
+.cover { padding: 0; background: #0E1626; }
+.t { font-size: 64px; font-weight: 900; line-height: 1.1; color: #F3F5F9; margin: 0; }
+.sum { font-size: 32px; font-weight: 500; line-height: 1.35; color: #C5D0E6; margin: 16px 0 0; }
+.slide .t + .sum + * { margin-top: 48px; }
+p { margin: 0; }
+.lead { font-size: 32px; line-height: 1.3; font-weight: 500; }
+.small { font-size: 26px; line-height: 1.3; font-weight: 500; }
+.tiny { font-size: 24px; line-height: 1.3; }
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 2px; }
+.muted { color: #C5D0E6; }
+.amb { color: #FFC93C; }
+.c { text-align: center; }
+.row { display: flex; flex-direction: row; align-items: center; }
+.col { display: flex; flex-direction: column; }
+.grow { flex: 1; }
+.g24 { gap: 24px; } .g32 { gap: 32px; }
+.glass { background: #1B2740; border: 2px solid #34405A; border-radius: 20px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+.dim { background: #0E1626; border: 2px solid #34405A; border-radius: 20px; }
+.hi { border-color: #FFC93C; }
+.badge { width: 64px; height: 64px; border-radius: 32px; background: #FFC93C; color: #0E1626; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex: none; }
+.badge.white { background: #F3F5F9; }
+.badge.key { background: #34405A; color: #F3F5F9; }
+.badge.sm { width: 52px; height: 52px; border-radius: 26px; font-size: 24px; }
+.badge.big { width: 96px; height: 96px; border-radius: 48px; font-size: 40px; }
+.rule { border: none; border-top: 2px solid #34405A; margin: 0 0 20px; width: 100%; }
+.take { gap: 16px; }
+/* workflow */
+.steps { display: flex; flex-direction: row; margin-top: 40px; }
+.step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.step .badge { width: 104px; height: 104px; border-radius: 52px; font-size: 44px; }
+.stept { font-size: 32px; font-weight: 700; text-align: center; margin: 0; }
+.strip { padding: 28px 40px; margin-top: auto; }
+/* pairs */
+.heads { margin-bottom: 20px; }
+.w1 { width: 760px; } .w2 { margin-left: 112px; }
+.pair { gap: 40px; margin-bottom: 24px; }
+.cell { width: 680px; padding: 22px 36px; box-sizing: border-box; }
+.pair .cell.glass { flex: 1; }
+/* fear loop */
+.loop { position: relative; width: 1664px; height: 560px; }
+.node { width: 420px; padding: 28px 0; box-sizing: border-box; background: #1B2740; border: 2px solid #34405A; border-radius: 60px; }
+.node.sak { border: 3px solid #F4A9BE; }
+/* helps */
+.panel { padding: 40px 44px; gap: 36px; }
+.item { gap: 28px; }
+/* cards */
+.card3 { flex: 1; padding: 40px 44px; gap: 16px; }
+.big { font-size: 80px; font-weight: 900; line-height: 1.1; }
+/* map */
+.map { position: relative; width: 1664px; height: 600px; background: #0E1626; border: 2px solid #34405A; border-radius: 20px; }
+/* gap */
+.gaprow { gap: 24px; margin-top: 24px; }
+.circ { width: 340px; height: 340px; border-radius: 170px; background: #1B2740; border: 4px solid #C5D0E6; justify-content: center; align-items: center; gap: 12px; box-sizing: border-box; flex: none; }
+.circ.hi { border-color: #FFC93C; }
+.jp { font-size: 96px; font-weight: 900; line-height: 1.1; }
+.dash { border-top: 4px dashed #FFC93C; height: 0; }
+.pill { font-size: 36px; font-weight: 900; color: #FFC93C; background: #1B2740; border: 3px solid #FFC93C; border-radius: 48px; padding: 20px 44px; }
+.under { margin-top: 16px; }
+/* concepts */
+.mono { height: 300px; border: 2px dashed #34405A; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.mono.on { border: 2px solid #FFC93C; background: #0E1626; }
+.mono-t { font-size: 110px; font-weight: 900; color: #34405A; }
+.mono.on .mono-t { color: #FFC93C; }
+.ct { font-size: 44px; font-weight: 900; margin: 0; line-height: 1.15; }
+.stamp { width: 190px; height: 190px; border-radius: 95px; border: 6px solid #D8433F; transform: rotate(-12deg); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.stamp-t { font-size: 28px; font-weight: 900; color: #D8433F; text-align: center; line-height: 1.2; }
+/* timeline */
+.tl { justify-content: center; }
+.trow { align-items: stretch; }
+.trow.top { align-items: flex-end; }
+.tcell { flex: 1; display: flex; justify-content: center; }
+.tcard { width: 190px; padding: 18px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.tmid { height: 120px; }
+.tmid .tcell { align-items: center; }
+.bar { height: 4px; background: #34405A; }
+.bar.off { background: #0E1626; }
+.tdot { width: 40px; height: 40px; border-radius: 20px; background: #F3F5F9; flex: none; }
+.tdot.amber { background: #FFC93C; }
+/* iterations */
+.irow { gap: 24px; }
+.icard { flex: 1; padding: 22px 30px; gap: 6px; }
+/* day 1 */
+.d1grid { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 32px; }
+.d1 { padding: 32px 40px; gap: 12px; }
+.jp2 { font-size: 56px; font-weight: 900; line-height: 1.2; margin-top: 8px; }
+/* video slides */
+.vrow { gap: 48px; align-items: stretch; }
+.phr { flex: 1; padding: 40px 36px; gap: 18px; }
+.jp3 { font-size: 52px; font-weight: 900; line-height: 1.25; }
+/* next */
+.nrow { gap: 20px; }
+.card4 { flex: 1; padding: 40px 36px; gap: 24px; height: 100%; box-sizing: border-box; }
+/* cover */
+.name { font-size: 36px; font-weight: 700; color: #F3F5F9; background: rgba(14,22,38,0.75); border: 2px solid #34405A; border-radius: 40px; padding: 14px 44px; }
+.thanks-t { font-size: 96px; font-weight: 900; line-height: 1.1; margin: 0; color: #F3F5F9; }
+a { color: #FFC93C; }
+/* talk slides */
+.g16 { gap: 16px; }
+.badge.sak { background: #F4A9BE; }
+.rec { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #F3F5F9; background: #D8433F; border-radius: 30px; padding: 10px 28px; align-self: flex-start; }
+.snode { flex: 1; padding: 28px 32px; gap: 14px; }
+.ct2 { font-size: 40px; font-weight: 900; margin: 0; line-height: 1.15; }
+.sgap { height: 96px; padding: 0 0; }
+.sv { width: 500px; display: flex; justify-content: center; align-items: center; height: 96px; }
+.crow { gap: 24px; }
+.cbox { padding: 14px 28px; }
+.cards-n { padding: 40px 36px; gap: 12px; border-color: #F4A9BE; }
+.sakc { color: #F4A9BE; }
+.grn { color: #7DB83A; }
+.standin { border: 2px dashed #F4A9BE; border-radius: 14px; padding: 14px 16px; }
+/* system map */
+.mpill { width: 150px; flex: none; font-size: 26px; font-weight: 900; color: #0E1626; background: #FFC93C; border-radius: 24px; padding: 14px 0; text-align: center; display: flex; align-items: center; justify-content: center; }
+.mpill.white { background: #F3F5F9; }
+.mcard { padding: 14px 20px; }
+.newday { border: 3px dashed #FFC93C; border-radius: 20px; display: flex; flex-direction: column; justify-content: center; }
+.ipanel { padding: 22px 32px; gap: 8px; }
+
+/* viewer */
+html, body { margin: 0; height: 100%; background: #070B14; overflow: hidden; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: none; }
+#stage > section.slide { display: none; }
+#stage > section.on { display: flex; }
+#stage > section.cover.on { display: block; }
+#bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center;
+  font: 500 15px 'Zen Maru Gothic', Arial, sans-serif; color: #C5D0E6; background: rgba(14,22,38,0.85); border: 1px solid #34405A;
+  border-radius: 24px; padding: 6px 10px; transition: opacity .4s; z-index: 5; }
+#bar.hide { opacity: 0; }
+#bar button { font: inherit; color: #F3F5F9; background: #1B2740; border: 1px solid #34405A; border-radius: 16px; padding: 6px 14px; cursor: pointer; }
+#bar button:hover { border-color: #FFC93C; }
+#n { min-width: 64px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="cover">
+<video data-src="video/00-title-ride.mp4" playsinline preload="none" loop data-sound aria-label="The game’s title screen: a train rides past the old town, a cherry-lined river, a shrine, rice paddies and the coast into みなと station" style="position:absolute;left:0;width:1920px;height:1080px;object-fit:cover;background:#0E1626;top:1px"></video>
+<p class="name" style="position:absolute;left:128px;bottom:96px">Marie</p>
+
+</section>
+<section id="workflow" class="slide ">
+<h2 class="t">My workflow</h2>
+<div class="col grow"><div class="steps"><div class="step"><div class="badge white" style="transform:translate(16px, 156px)">1</div><h3 class="stept" style="transform:translate(16px, 156px)">Research</h3><p class="small muted c" style="transform:translate(16px, 156px)">How adults learn to talk</p></div><div class="step"><div class="badge white" style="transform:translate(16px, 156px)">2</div><h3 class="stept" style="transform:translate(16px, 156px)">Topic</h3><p class="small muted c" style="transform:translate(16px, 156px)">Why language learning</p></div><div class="step"><div class="badge white" style="transform:translate(16px, 156px)">3</div><h3 class="stept" style="transform:translate(16px, 156px)">Case studies</h3><p class="small muted c" style="transform:translate(16px, 156px)">Apps, AI, feedback</p></div><div class="step"><div class="badge white" style="transform:translate(16px, 156px)">4</div><h3 class="stept" style="transform:translate(16px, 156px)">Competitors</h3><p class="small muted c" style="transform:translate(16px, 156px)">Where the gap is</p></div><div class="step"><div class="badge white" style="transform:translate(16px, 156px)">5</div><h3 class="stept" style="transform:translate(16px, 156px)">Concept</h3><p class="small muted c" style="transform:translate(16px, 156px)">Three ideas, one pick</p></div><div class="step"><div class="badge white" style="transform:translate(16px, 156px)">6</div><h3 class="stept" style="transform:translate(16px, 156px)">Build</h3><p class="small muted c" style="transform:translate(16px, 156px)">Nov 19 – Dec 6</p></div><div class="step"><div class="badge amber" style="transform:translate(16px, 156px)">7</div><h3 class="stept" style="transform:translate(16px, 156px)">Demo</h3><p class="small muted c" style="transform:translate(16px, 156px)">Day 1, on video</p></div></div><div class="glass row strip"><p class="lead"><span class="amb"><b>Throughline</b></span>&#160;&#160;Learners can study Japanese but freeze when they have to speak it</p></div></div>
+
+</section>
+<section id="problem" class="slide ">
+<h2 class="t">Research: why learners freeze</h2>
+<p class="sum" data-fit="shrink">Most learners don't get stuck because they know too little. They get stuck because they almost never practice speaking, and they're scared to.</p>
+<div class="col grow"><div class="row heads"><p class="eyebrow muted w1" style="transform:translate(0, 40px)">WHAT MOST LEARNERS PRACTISE</p><p class="eyebrow amb w2" style="transform:translate(0, 40px)">WHAT CONVERSATION NEEDS</p></div><div class="row pair"><div class="cell dim" style="transform:translate(0, 40px)"><p class="lead muted">Recognising words</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="flex:none;transform:translate(0, 40px) rotate(0deg)"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass hi" style="transform:translate(0, 40px)"><p class="lead"><b>Coming up with words fast</b></p></div></div><div class="row pair"><div class="cell dim" style="transform:translate(0, 40px)"><p class="lead muted">Tapping the right answer</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="flex:none;transform:translate(0, 40px) rotate(0deg)"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass hi" style="transform:translate(0, 40px)"><p class="lead"><b>Speaking out loud</b></p></div></div><div class="row pair"><div class="cell dim" style="transform:translate(0, 40px)"><p class="lead muted">Alone, no time pressure</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="flex:none;transform:translate(0, 40px) rotate(0deg)"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass hi" style="transform:translate(0, 40px)"><p class="lead"><b>With a person, in real time</b></p></div></div></div>
+<p id="c4886419" style="box-sizing:border-box; position:absolute; bottom:128px; left:128px; width:1044.18px; font-family:'Zen Maru Gothic', Arial, sans-serif; font-weight:500; line-height:1.3">Why people study a language for months and still can't order a coffee?<br><a href="https://github.com/Marie-6/final/tree/main/research" style="color:inherit">https://github.com/Marie-6/final/tree/main/research</a></p>
+
+</section>
+<section id="cases" class="slide ">
+<h2 class="t">Case studies</h2>
+<p class="sum">Apps build vocabulary and AI lowers fear, but neither gets a beginner to a real conversation</p>
+<div class="row grow g32"><div class="col glass card3"><p class="small muted"><b>Duolingo speaking study, 2021</b></p><p class="big" style="color:#FFC93C">~50%</p><p class="lead">reached basic speaking (A2)</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Great for words, weak for talking</b></p></div></div><div class="col glass card3"><p class="small muted"><b>AI conversation partners, 2025–26</b></p><p class="big" style="color:#6EC6F0">Less fear</p><p class="lead">but small studies, no real people</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>A rehearsal space, not the real thing</b></p></div></div><div class="col glass card3"><p class="small muted"><b>Corrective feedback, Lyster &amp; Saito</b></p><p class="big" style="color:#7DB83A">Self-fix</p><p class="lead">beats being given the answer</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Let players correct themselves</b></p></div></div></div>
+
+</section>
+<section id="gap" class="slide ">
+<h2 class="t">The gap I chose</h2>
+<p class="sum">Learning should feel fun: everyday situations, not a textbook to memorise</p>
+<div class="col grow g32"><div class="row grow g32" style="align-items:stretch"><div class="col glass card3 hi"><div class="badge big" style="background:#FFC93C">1</div><h3 class="ct">Fun first</h3><p class="lead muted">Learning should feel enjoyable</p></div><div class="col glass card3 "><div class="badge big" style="background:#F4A9BE">2</div><h3 class="ct">Everyday situations</h3><p class="lead muted">The least stressful way in</p></div><div class="col glass card3 "><div class="badge big" style="background:#6EC6F0">3</div><h3 class="ct">Hear it again</h3><p class="lead muted">Not understood at first? It sticks as you play</p></div></div><div class="dim strip row"><p class="lead"><span class="amb"><b>“</b></span><i>A low-pressure way to learn everyday conversation, without having to memorise a textbook.</i><span class="amb"><b>”</b></span></p></div></div>
+
+</section>
+<section id="timeline" class="slide ">
+<h2 class="t">Build timeline</h2>
+<p class="sum">Three weeks of small, playable steps, from a toy-like slice to a real street</p>
+<div class="col grow tl"><div class="row trow top"><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Nov 17</b></p><p class="small c">Research site</p></div></div><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Nov 20–22</b></p><p class="small c">First-person street</p></div></div><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Nov 24</b></p><p class="small c">UI style</p></div></div><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Dec 3–4</b></p><p class="small c">Konbini</p></div></div><div class="tcell"></div></div><div class="row tmid"><div class="tcell row"><div class="bar grow off"></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot "></div><div class="bar grow "></div></div><div class="tcell row"><div class="bar grow "></div><div class="tdot amber"></div><div class="bar grow off"></div></div></div><div class="row trow"><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Nov 19</b></p><p class="small c">First slice + voices</p></div></div><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Nov 23</b></p><p class="small c">3D people who talk</p></div></div><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Nov 28–30</b></p><p class="small c">Sound, train, story</p></div></div><div class="tcell"></div><div class="tcell"><div class="tcard glass"><p class="small amb c"><b>Dec 6</b></p><p class="small c">Ramen shop</p></div></div></div></div>
+
+</section>
+<section id="reel" class="slide ">
+<h2 class="t">Day 1, every mission</h2>
+<p class="sum">Recording of the real game: all seven missions, from the train to the diary</p>
+<div class="row vrow"><video data-src="video/00-day1-full.mp4" playsinline preload="none" data-sound aria-label="The full Day 1 run: asking the station staff the way, Tanaka at the school, the first lesson, ordering coffee, finding a room at さくら荘, ramen dinner, and writing the diary in room 201" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col grow g16"><p class="rec">RECORDING · 8:56</p><div class="row g16"><div class="badge sm">1</div><p class="tiny amb" style="width:64px"><b>0:21</b></p><p class="tiny grow">Ask the station staff the way</p></div><div class="row g16"><div class="badge sm">2</div><p class="tiny amb" style="width:64px"><b>1:40</b></p><p class="tiny grow">Talk with Tanaka</p></div><div class="row g16"><div class="badge sm">3</div><p class="tiny amb" style="width:64px"><b>3:16</b></p><p class="tiny grow">Classroom: the first lesson</p></div><div class="row g16"><div class="badge sm">4</div><p class="tiny amb" style="width:64px"><b>4:03</b></p><p class="tiny grow">Order a coffee</p></div><div class="row g16"><div class="badge sm">5</div><p class="tiny amb" style="width:64px"><b>5:06</b></p><p class="tiny grow">Ask Tanaka for a place to stay</p></div><div class="row g16"><div class="badge sm">6</div><p class="tiny amb" style="width:64px"><b>6:00</b></p><p class="tiny grow">Sato-san, ramen, your room</p></div><div class="row g16"><div class="badge sm">7</div><p class="tiny amb" style="width:64px"><b>8:06</b></p><p class="tiny grow">Write the diary · go to bed</p></div></div></div>
+
+</section>
+<section id="choice" class="slide ">
+<h2 class="t">One choice that mattered</h2>
+<p class="sum">Speaking out loud is the main input, and a wrong answer costs nothing, because fear is what stops beginners</p>
+<div class="row grow g32" style="align-items:stretch"><div class="col glass hi panel" style="width:820px"><p class="eyebrow amb">THE CHOICE</p><div class="row item"><div class="badge">1</div><div class="col"><p class="lead"><b>Hold M and answer out loud</b></p><p class="small muted">Tapping a reply is only the backup</p></div></div><div class="row item"><div class="badge">2</div><div class="col"><p class="lead"><b>Mistakes are safe</b></p><p class="small muted">A laugh and a second try, never a red X</p></div></div></div><div class="col panel grow"><p class="eyebrow muted">WHY</p><div class="row g24" style="align-items:flex-start"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col"><p class="lead "><b>Fear, not vocabulary</b></p><p class="small muted">is why learners freeze (research)</p></div></div><div class="row g24" style="align-items:flex-start"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col"><p class="lead amb"><b>~50%</b></p><p class="small muted">reach basic speaking on Duolingo</p></div></div><div class="row g24" style="align-items:flex-start"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col"><p class="lead "><b>Fixing it yourself</b></p><p class="small muted">teaches more than being corrected</p></div></div></div></div>
+
+</section>
+<section id="system" class="slide ">
+<h2 class="t">How it works</h2>
+<p class="sum">Start, then each day is a chain of missions; people and objects to use are everywhere along the way</p>
+<div class="col grow g16"><div class="row g24"><p class="mpill">START</p><div class="row grow g24"><div class="glass mcard grow"><p class="small"><b>New</b>&#160;&#160;<span class="muted">passport + your name</span></p></div><div class="glass mcard grow"><p class="small"><b>Continue</b>&#160;&#160;<span class="muted">where you left off</span></p></div><div class="glass mcard grow"><p class="small"><b>Settings</b>&#160;&#160;<span class="muted">help, language, time</span></p></div><div class="glass mcard grow"><p class="small"><b>Main keys</b>&#160;&#160;<span class="muted">walk, talk, mic</span></p></div></div></div><div class="row g24" style="align-items:stretch"><p class="mpill white">DAY 1</p><div class="col grow g16"><div class="row g16"><div class="glass mcard grow row g16 hi"><div class="badge sm">1</div><p class="small">Find the school · ask the station staff</p></div><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass mcard grow row g16 "><div class="badge sm">2</div><p class="small">Talk with Tanaka</p></div><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass mcard grow row g16 "><div class="badge sm">3</div><p class="small">Classroom: learn phrases and words</p></div><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass mcard grow row g16 "><div class="badge sm">4</div><p class="small">Order a coffee</p></div></div><div class="row" style="justify-content:flex-end;padding-right:150px"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(90deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg></div><div class="row g16"><div class="mcard grow newday"><p class="small amb"><b>New day</b></p><p class="small muted">Day 2 → Day 3 → …</p></div><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(180deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass mcard grow row g16 "><div class="badge sm">7</div><p class="small">Write the diary · go to bed</p></div><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(180deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass mcard grow row g16 "><div class="badge sm">6</div><p class="small">Talk to Sato-san · go to your room</p></div><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" style="transform:rotate(180deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass mcard grow row g16 "><div class="badge sm">5</div><p class="small">Ask Tanaka for a place to stay</p></div></div></div></div><div class="row g32" style="align-items:stretch"><div class="col glass grow ipanel"><p class="lead sakc"><b>Interaction with people</b></p><p class="small">田中先生 · 佐藤さん · the barista (店員さん) · station staff (駅員さん)</p></div><div class="col glass grow ipanel"><p class="lead" style="color:#6EC6F0"><b>Interaction with items</b></p><p class="small">Vending machines · seats and drinks · restroom · everything in my room: bath, kettle, bed…</p></div></div></div>
+
+</section>
+<section id="voices" class="slide ">
+<h2 class="t">One problem I solved</h2>
+<p class="sum">The built-in voice sounded robotic, so every character now speaks with a real Japanese voice</p>
+<div class="col grow g32"><div class="row grow g24" style="align-items:stretch"><div class="col glass card3" style="border-color:#F4A9BE"><p class="eyebrow" style="color:#F4A9BE">THE PROBLEM</p><h3 class="ct">Built-in voice</h3><p class="lead">Robotic: bad for learning how Japanese sounds</p><div class="grow"></div><hr class="rule"><p class="small muted">The computer’s own text-to-speech</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col glass card3" style=""><p class="eyebrow" style="color:#FFC93C">FIX 1</p><h3 class="ct">Inworld</h3><p class="lead">Native Japanese voices, one per character</p><div class="grow"></div><hr class="rule"><p class="small muted">田中先生 Haruto · 店員さん Asuka · 駅員さん Olivia · 佐藤さん Rupert</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col glass card3" style=""><p class="eyebrow" style="color:#6EC6F0">FIX 2</p><h3 class="ct">Fish Audio</h3><p class="lead">More voices once Inworld’s four ran out</p><div class="grow"></div><hr class="rule"><p class="small muted">Konbini clerk · けんた · the bike man · your own replies</p></div></div><div class="dim strip row"><p class="lead"><span class="amb"><b>2,132 lines</b></span>&#160;&#160;saved as recordings: the game speaks offline, with no API key, every line at the same loudness</p></div></div>
+
+</section>
+<section id="saw" class="slide ">
+<h2 class="t">What I saw, and what I changed</h2>
+<p class="sum">Six changes I made after watching people play the first version</p>
+<div class="col grow g24"><p class="eyebrow amb">SINCE THE FIRST PLAYTEST</p><div class="row crow"><p class="lead muted" style="width:720px">Drink names were Japanese only</p><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass grow cbox"><p class="lead"><b>Translations on the vending machines</b></p></div></div><div class="row crow"><p class="lead muted" style="width:720px">Mission places were hard to find</p><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass grow cbox"><p class="lead"><b>Hints with direction and distance</b></p></div></div><div class="row crow"><p class="lead muted" style="width:720px">Staff were hard to spot</p><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass grow cbox"><p class="lead"><b>Staff and teachers stand at their windows</b></p></div></div><div class="row crow"><p class="lead muted" style="width:720px">Flickering stripes on buildings</p><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass grow cbox"><p class="lead"><b>The z-fighting fix</b></p></div></div><div class="row crow"><p class="lead muted" style="width:720px">Few things to interact with</p><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass grow cbox"><p class="lead"><b>Classmates, pedestrians and cars</b></p></div></div><div class="row crow"><p class="lead muted" style="width:720px">Camera on the mouse only</p><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="glass grow cbox"><p class="lead"><b>Arrow keys turn it; sensitivity tuned</b></p></div></div></div>
+
+</section>
+<section id="limit" class="slide ">
+<h2 class="t">One honest limit</h2>
+<p class="sum">It’s a rehearsal: replies are scripted, so the mic picks the closest answer and can’t judge pronunciation</p>
+<div class="col grow g32"><div class="row g32" style="align-items:stretch"><div class="col glass panel grow" style="border-color:#34405A"><h3 class="ct2" style="color:#7DB83A">What it does</h3><div class="row g24"><div class="badge sm" style="background:#7DB83A">1</div><p class="lead">Hears you say a reply out loud</p></div><div class="row g24"><div class="badge sm" style="background:#7DB83A">2</div><p class="lead">Picks the closest scripted answer</p></div><div class="row g24"><div class="badge sm" style="background:#7DB83A">3</div><p class="lead">Lowers the fear of speaking</p></div></div><div class="col glass panel grow" style="border-color:#F4A9BE"><h3 class="ct2" style="color:#F4A9BE">What it can’t do yet</h3><div class="row g24"><div class="badge sm" style="background:#F4A9BE">1</div><p class="lead">Judge your pronunciation</p></div><div class="row g24"><div class="badge sm" style="background:#F4A9BE">2</div><p class="lead">Understand an off-script answer</p></div><div class="row g24"><div class="badge sm" style="background:#F4A9BE">3</div><p class="lead">Replace a real person</p></div></div></div><div class="dim strip row"><p class="lead"><span class="amb"><b>Next</b></span>&#160;&#160;playtest with beginners, then a pronunciation check on the replies</p></div></div>
+
+</section>
+<section id="useful" class="slide ">
+<h2 class="t">One thing you can use</h2>
+<p class="sum">Flickering stripes in a 3D scene? Fix them all in one step when the scene loads, not one by one</p>
+<div class="col grow g24"><div class="row g32" style="align-items:flex-start"><div class="col g16"><p class="eyebrow sakc">BEFORE</p><img alt="Before: dark dashed stripes flicker under the ramen shop roof" style="width:816px;height:398px;object-fit:contain;background:#1B2740;border-radius:12px"></div><div class="col g16"><p class="eyebrow grn">AFTER</p><img alt="After: the ramen shop front is clean" style="width:816px;height:398px;object-fit:contain;background:#1B2740;border-radius:12px"></div></div><div class="glass strip row"><p class="lead"><span class="amb"><b>295-coplanar-faces.js</b></span>&#160;&#160;finds overlapping surfaces and nudges the smaller one a few mm: 2,500 fixed at once</p></div></div>
+<img src="../lost-traveler/firstperson/shots/zfight_before.png" alt="" id="aa247c03" style="position:absolute; top:calc(50% - 22.17px); left:128px; width:816.76px; height:398.17px; transform:translateY(-50%)">
+<img src="../lost-traveler/firstperson/shots/zfight_after.jpg" alt="" id="84fca158" style="position:absolute; top:calc(50% + 10.33px); left:calc(50% + 424.82px); width:814.36px; height:463.17px; transform:translate(-50%, -50%)">
+
+</section>
+<section id="thanks" class="cover">
+<video data-src="video/00-room-bg.mp4" playsinline preload="none" muted loop aria-label="A walk through room 201 at さくら荘: the door, the kitchen and kettle, the bathroom, the sofa and TV, and the desk with the diary" style="position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover;background:#0E1626"></video>
+<div style="position:absolute;left:0;top:560px;width:1920px;height:520px;background:linear-gradient(180deg, rgba(14,22,38,0) 0%, rgba(14,22,38,0.88) 45%)"></div>
+<p class="eyebrow amb" style="position:absolute;left:128px;top:700px;width:1200px">PLAY IT IN THE BROWSER</p>
+<h1 class="thanks-t" style="position:absolute;left:128px;top:752px;width:1664px">Thank you</h1>
+<p class="sum" style="position:absolute;left:128px;top:880px;width:1664px;color:#F3F5F9"><a href="https://marie-6.github.io/final/lost-traveler/firstperson/">marie-6.github.io/final/lost-traveler/firstperson</a></p>
+
+</section>
+<section id="rules" class="slide ">
+<h2 class="t">From research to game rules</h2>
+<p class="sum">Each research finding became one rule the whole game follows</p>
+<div class="col grow"><div class="row heads"><p class="eyebrow muted" style="width:616px">RESEARCH FINDING</p><p class="eyebrow amb">GAME RULE</p></div><div class="row pair"><div class="cell" style="width:560px;padding-left:0"><p class="lead muted">Speaking builds the skill</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass row g24 grow"><div class="badge amber sm">1</div><p class="lead"><b>Speaking is the main input: hold M and answer</b></p></div></div><div class="row pair"><div class="cell" style="width:560px;padding-left:0"><p class="lead muted">Phrases must be used, not read</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass row g24 grow"><div class="badge amber sm">2</div><p class="lead"><b>Every phrase is needed for a real errand</b></p></div></div><div class="row pair"><div class="cell" style="width:560px;padding-left:0"><p class="lead muted">Fear blocks practice</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass row g24 grow"><div class="badge amber sm">3</div><p class="lead"><b>Soft mistakes: a laugh and a second try</b></p></div></div><div class="row pair"><div class="cell" style="width:560px;padding-left:0"><p class="lead muted">Learn what you need first</p></div><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="cell glass row g24 grow"><div class="badge amber sm">4</div><p class="lead"><b>The map is the curriculum: café → konbini → ramen</b></p></div></div></div>
+
+</section>
+<section id="iterations" class="slide ">
+<h2 class="t">Three things I changed my mind about</h2>
+<p class="sum">Each first try failed a real test, so I kept going until it didn’t</p>
+<div class="col grow g32"><div class="row irow"><p class="lead amb" style="width:200px"><b>Voices</b></p><div class="col icard dim"><p class="lead muted"><b>Built-in voice</b></p><p class="small muted">robotic</p></div><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col icard dim"><p class="lead muted"><b>ElevenLabs</b></p><p class="small muted">English voice reading Japanese</p></div><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col icard glass hi"><p class="lead "><b>Inworld</b></p><p class="small muted">native Japanese voices</p></div></div><div class="row irow"><p class="lead amb" style="width:200px"><b>3D look</b></p><div class="col icard dim"><p class="lead muted"><b>Simple 3D</b></p><p class="small muted">looked like a toy</p></div><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col icard dim"><p class="lead muted"><b>Unity toon</b></p><p class="small muted">left the browser</p></div><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col icard glass hi"><p class="lead "><b>three.js street</b></p><p class="small muted">first-person, detailed</p></div></div><div class="row irow"><p class="lead amb" style="width:200px"><b>UI</b></p><div class="col icard dim"><p class="lead muted"><b>v1 navy glass</b></p><p class="small muted">a good start</p></div><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col icard dim"><p class="lead muted"><b>v2 travel paper</b></p><p class="small muted">clashed with the 3D</p></div><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><div class="col icard glass hi"><p class="lead "><b>v3 glass + signs</b></p><p class="small muted">matches the street</p></div></div></div>
+
+</section>
+<section id="day1" class="slide ">
+<h2 class="t">Demo: Day 1, start to finish</h2>
+<p class="sum">Arrive by train, find the school, order coffee, eat ramen and write your diary, all in Japanese</p>
+<div class="d1grid grow"><div class="col glass d1"><div class="badge white">1</div><p class="jp2">みなと駅</p><p class="lead muted">Arrive by train</p></div><div class="col glass d1"><div class="badge white">2</div><p class="jp2">教室</p><p class="lead muted">First lesson</p></div><div class="col glass d1"><div class="badge white">3</div><p class="jp2">カフェ</p><p class="lead muted">Order a coffee</p></div><div class="col glass d1"><div class="badge white">4</div><p class="jp2">ラーメン</p><p class="lead muted">Ramen dinner</p></div><div class="col glass d1"><div class="badge white">5</div><p class="jp2">にっき</p><p class="lead muted">Write the diary</p></div><div class="col glass d1"><div class="badge amber">6</div><p class="jp2">2日目</p><p class="lead muted">Wake up: Day 2</p></div></div>
+
+</section>
+<section id="v-arrival" class="slide ">
+<h2 class="t">Arrival: the train and the passport</h2>
+<p class="sum">The game opens on a moving train; you arrive, name yourself and get a stamped passport</p>
+<div class="row vrow"><video data-src="video/01-new-game.mp4" playsinline preload="none" loop data-sound aria-label="The title screen, the voiced arrival announcement, the passport and the start of the tour guide" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">まもなく、<br>みなと</p><p class="lead muted">Arriving at Minato</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:41</b></p></div><p class="tiny muted">Full video: documentation/new-game</p></div></div>
+
+</section>
+<section id="v-askway" class="slide ">
+<h2 class="t">Asking the way</h2>
+<p class="sum">The first real conversation: ask the station staff, by tapping a reply or saying it</p>
+<div class="row vrow"><video data-src="video/02-ask-way.mp4" playsinline preload="none" loop data-sound aria-label="Walking through the ticket gates to the station window and asking the staff the way to the language school" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">日本語学校は<br>どこですか？</p><p class="lead muted">Where is the language school?</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:57</b></p></div><p class="tiny muted">Full video: documentation/day1-mission</p></div></div>
+
+</section>
+<section id="v-lesson" class="slide ">
+<h2 class="t">The first lesson</h2>
+<p class="sum">Class teaches exactly what the next errand needs, then sends you out to use it</p>
+<div class="row vrow"><video data-src="video/03-lesson.mp4" playsinline preload="none" loop data-sound aria-label="Sitting at a classroom desk as the first blackboard lesson opens and steps through ordering phrases" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">コーヒーを<br>ください</p><p class="lead muted">A coffee, please</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:47</b></p></div><p class="tiny muted">Full video: documentation/day1-mission</p></div></div>
+
+</section>
+<section id="v-cafe" class="slide ">
+<h2 class="t">Ordering at the café</h2>
+<p class="sum">The lesson is used straight away: order, choose hot or iced, and pay from your wallet</p>
+<div class="row vrow"><video data-src="video/04-cafe-order.mp4" playsinline preload="none" loop data-sound aria-label="Ordering a hot coffee for here at the café counter, paying 300 yen and drinking it" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">ホットで、<br>店内で</p><p class="lead muted">Hot, for here</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:55</b></p></div><p class="tiny muted">Full video: documentation/cafe-order</p></div></div>
+
+</section>
+<section id="v-mistakes" class="slide ">
+<h2 class="t">Mistakes are safe</h2>
+<p class="sum">A wrong reply gets a laugh and a second try, never a red X</p>
+<div class="row vrow"><video data-src="video/05-cafe-customers.mp4" playsinline preload="none" loop data-sound aria-label="Talking to the café customer Kenta, giving a wrong reply on purpose, and getting a laugh and a second try" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">はい、<br>はじめてです</p><p class="lead muted">Yes, it’s my first time</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:46</b></p></div><p class="tiny muted">Full video: documentation/cafe-customers</p></div></div>
+
+</section>
+<section id="v-konbini" class="slide ">
+<h2 class="t">Listening for the price</h2>
+<p class="sum">The konbini clerk says the price in kana only, so you have to hear the number</p>
+<div class="row vrow"><video data-src="video/06-konbini.mp4" playsinline preload="none" loop data-sound aria-label="Ordering fried chicken at the konbini register; the clerk says the price aloud and you pick the number you heard" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">２２０円</p><p class="lead muted">Pick the price you heard</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:49</b></p></div><p class="tiny muted">Full video: documentation/konbini</p></div></div>
+
+</section>
+<section id="v-ramen" class="slide ">
+<h2 class="t">Buying a ramen ticket</h2>
+<p class="sum">A guide card walks first-timers through the ticket machine and ticks itself off</p>
+<div class="row vrow"><video data-src="video/07-ramen.mp4" playsinline preload="none" loop data-sound aria-label="Walking into the ramen shop, buying a ticket at the machine, sitting at the counter and being served" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">いただきます</p><p class="lead muted">Let’s eat</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:58</b></p></div><p class="tiny muted">Full video: documentation/ramen</p></div></div>
+
+</section>
+<section id="v-diary" class="slide ">
+<h2 class="t">Writing the diary</h2>
+<p class="sum">Day 1 ends at your desk: fill in the diary with the words you used today</p>
+<div class="row vrow"><video data-src="video/08-room.mp4" playsinline preload="none" loop data-sound aria-label="Sitting at the desk in room 201, filling in the diary, then waking up on Day 2" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">おやすみ<br>なさい</p><p class="lead muted">Good night</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:31</b></p></div><p class="tiny muted">Full video: documentation/room</p></div></div>
+
+</section>
+<section id="v-settings" class="slide ">
+<h2 class="t">Help you can turn down</h2>
+<p class="sum">English or 中文, romaji, furigana and translation timing can each be turned down as you improve</p>
+<div class="row vrow"><video data-src="video/09-settings.mp4" playsinline preload="none" loop data-sound aria-label="The same station sign and conversation shown with translation, romaji and furigana turned off step by step, then in Chinese" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">翻訳・<br>ふりがな・<br>ローマ字</p><p class="lead muted">Translation, readings, romaji</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:41</b></p></div><p class="tiny muted">Full video: documentation/settings</p></div></div>
+
+</section>
+<section id="v-vending" class="slide ">
+<h2 class="t">Small everyday moments</h2>
+<p class="sum">Point at a drink to hear its name, buy one, and watch the wallet change</p>
+<div class="row vrow"><video data-src="video/10-vending.mp4" playsinline preload="none" loop data-sound aria-label="Pointing at drinks in a street vending machine, buying a hot cocoa for 130 yen and drinking it" style="width:1120px;height:630px;object-fit:cover;background:#000;border:3px solid #34405A;border-radius:12px"></video><div class="col glass phr"><p class="eyebrow amb">KEY PHRASE</p><p class="jp3">あたたか〜い</p><p class="lead muted">Hot drinks</p><div class="grow"></div><hr class="rule"><div class="row take"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" style="transform:rotate(0deg);flex:none"><path d="M8 5 L27 16 L8 27 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="5" stroke-linejoin="round"/></svg><p class="lead"><b>Clip 0:26</b></p></div><p class="tiny muted">Full video: documentation/vending</p></div></div>
+
+</section>
+</div>
+<div id="bar"><button id="prev" aria-label="Previous slide">&#9664;</button><span id="n"></span><button id="next" aria-label="Next slide">&#9654;</button><button id="snd" aria-label="Sound">Sound off</button><button id="fs" aria-label="Full screen">Full screen</button></div>
+<script>
+const stage = document.getElementById('stage'), slides = [...stage.children], bar = document.getElementById('bar');
+let cur = 0, sound = false;
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+}
+function play(v) {
+  if (!v.src) v.src = v.dataset.src;
+  v.muted = !(sound && 'sound' in v.dataset);
+  v.currentTime = 0;
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+}
+function show(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  slides[cur].classList.remove('on');
+  slides[cur].querySelectorAll('video').forEach(v => v.pause());
+  cur = i;
+  slides[cur].classList.add('on');
+  slides[cur].querySelectorAll('video').forEach(play);
+  const nx = slides[cur + 1];  // start loading the next slide's video
+  if (nx) nx.querySelectorAll('video').forEach(v => { if (!v.src) { v.src = v.dataset.src; v.preload = 'metadata'; } });
+  document.getElementById('n').textContent = `${cur + 1} / ${slides.length}`;
+  history.replaceState(null, '', '#' + (cur + 1));
+}
+function setSound(on) {
+  sound = on;
+  document.getElementById('snd').textContent = on ? 'Sound on' : 'Sound off';
+  slides[cur].querySelectorAll('video').forEach(v => { v.muted = !(sound && 'sound' in v.dataset); });
+}
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key === 'f') document.documentElement.requestFullscreen?.();
+  else if (e.key === 'm') setSound(!sound);
+});
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+document.getElementById('snd').onclick = () => setSound(!sound);
+document.getElementById('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+let t; addEventListener('mousemove', () => { bar.classList.remove('hide'); clearTimeout(t); t = setTimeout(() => bar.classList.add('hide'), 2500); });
+addEventListener('resize', fit);
+fit();
+show((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>
