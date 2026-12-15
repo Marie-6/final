@@ -27,6 +27,15 @@ VIDEOS = {
     "cfdb6ac2d002a398415d7adba2e478a0": "media/08-room.mp4",
     "f2a1119c421e8d8002ec7f2f80a6361d": "media/09-settings.mp4",
     "b4adef03af2c1c44ab1514be23406392": "media/10-vending.mp4",
+    # 2026-12-14: sharper title ride, and Day 1 split into one clip per mission (claude.ai's 20 MB clip limit)
+    "71366ad776eb61e2ec53aa3d020a37a8": "media/web/00-title-ride.mp4",
+    "3224ec9cff1f7d4392f167af8ed5eeee": "media/web/day1-mission1.mp4",
+    "f1b90287501727adbd3b6573ea1d0c5a": "media/web/day1-mission2.mp4",
+    "2899e18a1c5bc565557f87a31ec43341": "media/web/day1-mission3.mp4",
+    "bc7f0939ca9e6f09a2170c91d32ec6a1": "media/web/day1-mission4.mp4",
+    "5ba6292cc3e07bad338445c6d2b2e19d": "media/web/day1-mission5.mp4",
+    "571290d0601a27e4fd528ed2be6fe01d": "media/web/day1-mission6.mp4",
+    "2ce739c43be3858690e59183f42fe2dc": "media/web/day1-mission7.mp4",
 }
 # pictures added on the claude.ai page -> the same pictures in the repo (paths relative to presentation/)
 IMAGES = {
@@ -43,9 +52,13 @@ def read(name):
     raise FileNotFoundError(name)
 
 
+USED = []
+
+
 def video_tag(m):
     attrs = m.group(1)
     blob = re.search(r'data-video="/_blob/([0-9a-f]+)"', attrs).group(1)
+    USED.append(VIDEOS[blob])
     src = "video/" + os.path.basename(VIDEOS[blob])
     sound = 'data-video-sound="on"' in attrs
     loop = 'data-video-loop="off"' not in attrs
@@ -67,7 +80,7 @@ for sid in deck["order"]:
     sections.append(s.strip())
 
 os.makedirs(os.path.join(PRES, "video"), exist_ok=True)
-for f in VIDEOS.values():
+for f in sorted(set(USED)):  # copy only the clips the slides use
     dst = os.path.join(PRES, "video", os.path.basename(f))
     if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(os.path.join(PRES, f)):
         shutil.copyfile(os.path.join(PRES, f), dst)
